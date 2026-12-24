@@ -132,23 +132,27 @@ function Canvas() {
   }, [nodes, selectedId, camera]);
 
   // After opening or closing a screen's details, look at the screen with what is left around it.
-  const lookAt = useRef<string>(null);
+  const lookAt = useRef<{ id: string; layout: typeof layout; nodes?: FlowNode[] }>(null);
   useEffect(() => {
     useCanvasStore.setState({
       openDetails: (id, open) => {
-        lookAt.current = id;
+        lookAt.current = { id, layout };
         // Something selected inside would keep it open.
         if (!open && details.get(id)?.some((screen) => screen.id === selectedId)) select(id);
         openDetails(id, open);
       },
     });
-  }, [openDetails, details, selectedId, select]);
+  }, [openDetails, details, layout, selectedId, select]);
   useEffect(() => {
-    if (!lookAt.current) return;
-    const ids = [lookAt.current, ...(details.get(lookAt.current) ?? []).map((screen) => screen.id)];
+    // First the new arrangement arrives, then the nodes move to it. Before that there is nothing to look at.
+    const wanted = lookAt.current;
+    if (!wanted || wanted.layout === layout) return;
+    wanted.nodes ??= nodes;
+    if (wanted.nodes === nodes) return;
+    const { id } = wanted;
     lookAt.current = null;
-    camera.toNodes(ids, { maxZoom: 0.6, padding: "10%" });
-  }, [layout, details, camera]);
+    camera.toNodes([id, ...(details.get(id) ?? []).map((screen) => screen.id)], { maxZoom: 0.6, padding: "10%" });
+  }, [nodes, layout, details, camera]);
 
   // Editing
   const { mutate: save } = useMoveScreens(project);
