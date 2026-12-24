@@ -156,3 +156,6 @@ button:hover {
   width: 30px;
   height: 30px;
 }
+#canvas.focus .arrow.near[data-extra] {
+  display: inline;
+}

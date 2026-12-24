@@ -8,6 +8,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { type FlowMode, mainScreens } from "@/logic/simplify";
@@ -84,6 +87,19 @@ export function CanvasToolbar({ onTidy }: { onTidy: (positions: Omit<ScreenPosit
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-60">
+            <DropdownMenuLabel>Arrows</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={display.arrows} onValueChange={(arrows) => setDisplay({ arrows: arrows as "main" | "all" })}>
+              <DropdownMenuRadioItem value="main" className="items-start" onSelect={(event) => event.preventDefault()}>
+                <span>
+                  Main arrows
+                  <span className="block text-xs text-muted-foreground">Select a screen to see its others</span>
+                </span>
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="all" onSelect={(event) => event.preventDefault()}>
+                All arrows
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
             <DropdownMenuLabel>Show on the map</DropdownMenuLabel>
             <DropdownMenuCheckboxItem
               checked={display.showBack}

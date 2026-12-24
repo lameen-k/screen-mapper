@@ -121,3 +121,28 @@ test("the simplified flow tucks details into their screen, and opens them on req
   await page.getByRole("button", { name: "Detailed" }).click();
   await expect(settings).toBeVisible();
 });
+
+test("only main arrows show until a screen is selected, unless all are asked for", async ({ app, page }) => {
+  await app.sync((input) => {
+    input.connections.push({ from: "settings", to: "details", trigger: "Tap a recent item" });
+  });
+  await app.open();
+  const { connections, screens } = await app.map();
+  const id = (key: string) => screens.find((screen) => screen.key === key)!.id;
+  const arrow = (from: string, to: string) => {
+    const link = connections.find((item) => item.fromId === id(from) && item.toId === id(to))!;
+    return page.locator(`.react-flow__edge[data-id="${link.id}"] .screen-edge`);
+  };
+  const extra = arrow("settings", "details");
+  await expect(arrow("home", "details")).toHaveCSS("display", "inline");
+  await expect(extra).toHaveCSS("display", "none");
+
+  await (await app.node("settings")).click();
+  await expect(extra).toHaveCSS("display", "inline");
+  await page.keyboard.press("Escape");
+  await expect(extra).toHaveCSS("display", "none");
+
+  await page.getByRole("button", { name: "Display" }).click();
+  await page.getByRole("menuitemradio", { name: "All arrows" }).click();
+  await expect(extra).toHaveCSS("display", "inline");
+});

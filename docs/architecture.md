@@ -39,4 +39,6 @@ React Flow draws, ELK lays out. Screens with a stored position stay there; the r
 
 The **simplified flow** leaves out details, such as sheets and confirmations (`ui/src/logic/simplify.ts`). Where a path runs through hidden screens, one arrow stands for it. A screen's `level` overrides the automatic choice, and each flow has its own positions.
 
+By default only **main arrows** are drawn: one into each screen, from its parent or else along the shortest way from the start (`ui/src/logic/main-arrows.ts`). Selecting a screen shows its other arrows. The Display menu can show all of them.
+
 WebKit draws a layer with `will-change: transform` once at normal size and stretches it. That makes moving around fast but blurs anything enlarged, so the canvas is only a layer up to 100% zoom.

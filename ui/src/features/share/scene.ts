@@ -31,6 +31,8 @@ export interface SceneArrow {
   kind: ConnectionKind;
   trigger: string;
   crossesGroups: boolean;
+  /** Beside the main direction. Only shown for the selected screen. */
+  extra: boolean;
   path: EdgePath;
 }
 
@@ -72,12 +74,12 @@ export function buildScene(map: ProjectMap, target: Target, part: SharedPart, la
   }
   for (const edge of edges) {
     if (edge.type !== "connection" || !edge.data) continue;
-    const { route, trigger, kind, crossesGroups } = edge.data;
+    const { route, trigger, kind, crossesGroups, extra } = edge.data;
     const from = corners.get(edge.source)!;
     const to = corners.get(edge.target)!;
     const box = (corner: { x: number; y: number }): Rect => ({ x: corner.x, y: corner.y + TITLE_HEIGHT, ...frame });
     const path = routeStillFits(route, from, to) ? routedPath(route.points) : curvedPath(box(from), box(to));
-    scene.arrows.push({ id: edge.id, from: edge.source, to: edge.target, kind, trigger, crossesGroups, path });
+    scene.arrows.push({ id: edge.id, from: edge.source, to: edge.target, kind, trigger, crossesGroups, extra, path });
   }
   scene.bounds = surround(scene.groups, MARGIN);
   return scene;

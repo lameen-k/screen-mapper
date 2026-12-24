@@ -33,6 +33,7 @@ export const ConnectionEdge = memo(function ConnectionEdge({ id, source, target,
         data-bright={bright || undefined}
         data-mark={mark}
         data-crossing={data.crossesGroups || undefined}
+        data-extra={data.extra || undefined}
         data-off={data.removed || undefined}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
@@ -49,6 +50,7 @@ export const ConnectionEdge = memo(function ConnectionEdge({ id, source, target,
             data-step={step ?? undefined}
             data-mark={mark}
             data-crossing={data.crossesGroups || undefined}
+            data-extra={data.extra || undefined}
             style={{ transform: `translate(-50%, -50%) translate(${path.label.x}px, ${path.label.y}px)` }}
           >
             {step && <b>{step}</b>}

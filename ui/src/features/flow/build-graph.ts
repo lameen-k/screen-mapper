@@ -2,6 +2,7 @@ import type { Edge, Node } from "@xyflow/react";
 import type { Connection, Screen, ScreenKind, Target } from "@/api/types";
 import { groupColor } from "@/lib/colors";
 import { type AutoLayout, groupArea, type Point, placeScreens, type Route, type Size, TITLE_HEIGHT } from "@/logic/layout";
+import { mainArrows } from "@/logic/main-arrows";
 import { screenFlags, type ShotIndex } from "@/logic/shots";
 import type { GroupSection } from "@/logic/tree";
 import { type DisplayOptions, groupLinks, isDrawn, isHiddenOn } from "@/logic/view";
@@ -24,7 +25,7 @@ export type ScreenNodeData = {
   opened: boolean;
 };
 export type GroupNodeData = { name: string; color: string; screenCount: number; attention: number };
-export type FlowEdgeData = { trigger: string; kind: Connection["kind"]; removed: boolean; crossesGroups: boolean; route?: Route };
+export type FlowEdgeData = { trigger: string; kind: Connection["kind"]; removed: boolean; crossesGroups: boolean; extra: boolean; route?: Route };
 export type GroupEdgeData = { count: number };
 
 export type ScreenFlowNode = Node<ScreenNodeData, "screen">;
@@ -117,6 +118,9 @@ export function buildEdges({ screens, connections, layout, display, pointedOut }
   const drawn = connections.filter(
     (connection) => (isDrawn(connection, display) || always.has(connection.id)) && connection.fromId !== connection.toId,
   );
+  // Back and tab connections have their own switches, so whoever turned those on wants to see them.
+  const main = display.arrows === "main" ? mainArrows(screens, connections) : null;
+  const isExtra = ({ id, kind }: Connection) => main !== null && kind !== "back" && kind !== "tab" && !main.has(id);
   const titles = new Map(screens.map((screen) => [screen.id, screen.title]));
   const single = drawn.map((connection): ScreenFlowEdge => ({
     id: connection.id,
@@ -129,10 +133,11 @@ export function buildEdges({ screens, connections, layout, display, pointedOut }
       kind: connection.kind,
       removed: connection.lifecycle === "removed",
       crossesGroups: groupOf.get(connection.fromId) !== groupOf.get(connection.toId),
+      extra: isExtra(connection),
       route: layout.routes.get(connection.id),
     },
   }));
-  const merged = groupLinks(screens, drawn).map((link): GroupFlowEdge => ({
+  const merged = groupLinks(screens, drawn.filter((connection) => !isExtra(connection))).map((link): GroupFlowEdge => ({
     id: `groups:${link.id}`,
     ariaLabel: `${link.count} connections between groups`,
     type: "groups",

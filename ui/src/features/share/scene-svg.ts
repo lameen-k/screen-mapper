@@ -48,7 +48,7 @@ const ends = ({ from, to }: SceneArrow) => `data-from="${escapeText(from)}" data
 function drawArrow(arrow: SceneArrow): string {
   const { d, head } = arrow.path;
   return (
-    `<g class="arrow" data-kind="${arrow.kind}" ${ends(arrow)}${arrow.crossesGroups ? ' data-crossing=""' : ""}><path d="${d}"/>` +
+    `<g class="arrow" data-kind="${arrow.kind}" ${ends(arrow)}${arrow.crossesGroups ? ' data-crossing=""' : ""}${arrow.extra ? ' data-extra=""' : ""}><path d="${d}"/>` +
     `<g transform="translate(${head.x} ${head.y}) rotate(${head.angle})"><path class="head" d="M-11,-6L0,0L-11,6Z"/></g></g>`
   );
 }
@@ -59,7 +59,7 @@ function drawLabel(arrow: SceneArrow): string {
   const width = Math.round(textWidth(text, LABEL) + 20);
   const { x, y } = arrow.path.label;
   return (
-    `<g class="label" ${ends(arrow)}${arrow.crossesGroups ? ' data-crossing=""' : ""} transform="translate(${x} ${y})">` +
+    `<g class="label" ${ends(arrow)}${arrow.crossesGroups ? ' data-crossing=""' : ""}${arrow.extra ? ' data-extra=""' : ""} transform="translate(${x} ${y})">` +
     `<rect x="${-width / 2}" y="-13" width="${width}" height="26" rx="13"/><text class="trigger" y="5">${escapeText(text)}</text></g>`
   );
 }
@@ -76,6 +76,7 @@ svg { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, 
 .blank { fill: var(--muted); }
 .arrow path { fill: none; stroke: var(--edge); stroke-width: calc(2px * var(--scale)); }
 .arrow .head { fill: var(--edge); stroke: none; scale: var(--scale); }
+[data-extra] { display: none; }
 .arrow[data-crossing] { opacity: 0.45; }
 .arrow[data-kind="modal"] path:not(.head) { stroke-dasharray: 9 7; }
 .arrow:is([data-kind="back"], [data-kind="tab"], [data-kind="deep_link"], [data-kind="external"]) path:not(.head) { stroke-dasharray: 2 8; stroke-linecap: round; }

@@ -2,12 +2,14 @@ import type { Connection, ProjectMap, Screen } from "@/api/types";
 
 /** What the display menu controls. */
 export interface DisplayOptions {
+  /** Only the main direction, with the other arrows of a screen when it is selected, or all of them. */
+  arrows: "main" | "all";
   showBack: boolean;
   showTabs: boolean;
   showHidden: boolean;
 }
 
-export const defaultDisplay: DisplayOptions = { showBack: false, showTabs: false, showHidden: false };
+export const defaultDisplay: DisplayOptions = { arrows: "main", showBack: false, showTabs: false, showHidden: false };
 
 export function isHiddenOn(screen: Screen, targetId: string): boolean {
   return screen.hiddenTargetIds.includes(targetId);
