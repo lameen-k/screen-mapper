@@ -1,6 +1,5 @@
-# Push a tag such as v0.2.0 to publish a draft release and a Docker image.
-# The Mac app is signed and notarized when these secrets are set: APPLE_CERTIFICATE,
-# APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY, APPLE_ID, APPLE_PASSWORD, APPLE_TEAM_ID.
+# Push a tag such as v0.2.0 to make a draft release with the Mac app, and a Docker image.
+# See docs/releasing.md for the steps and the Apple secrets.
 name: Release
 
 on:
@@ -11,19 +10,42 @@ permissions:
   contents: read
 
 jobs:
+  # Lists the licences of everything inside the app. Both builds include the file.
+  licenses:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag matches the version in Cargo.toml
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm third-party
+      - uses: actions/upload-artifact@v7
+        with:
+          name: licenses
+          path: ui/public/third-party-licenses.txt
+
   mac:
+    needs: licenses
     runs-on: macos-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
-          version: 12
-      - uses: actions/setup-node@v4
+          name: licenses
+          path: ui/public
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
+      - run: rustup update stable --no-self-update
       - run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
       - run: pnpm install --frozen-lockfile
       - name: Build one app for Apple silicon and Intel
@@ -44,22 +66,54 @@ jobs:
       - name: Create a draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --draft --generate-notes target/universal-apple-darwin/release/bundle/dmg/*.dmg
+        run: |
+          # The same name in every release, so that the Homebrew cask can find it.
+          mv target/universal-apple-darwin/release/bundle/dmg/*.dmg Screen-Mapper.dmg
+          shasum -a 256 Screen-Mapper.dmg | tee Screen-Mapper.dmg.sha256
+          gh release create "$GITHUB_REF_NAME" --draft --generate-notes Screen-Mapper.dmg Screen-Mapper.dmg.sha256
 
+  # One image per kind of processor, each built on its own kind of machine.
   docker:
-    runs-on: ubuntu-latest
+    needs: licenses
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: licenses
+          path: ui/public
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
       - name: Build and push
         run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_REF_NAME#v}-${{ matrix.arch }}"
+          docker build -t "$image" .
+          docker push "$image"
+
+  docker-tags:
+    needs: docker
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    steps:
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Join both images under one name
+        run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
-          docker build -t "$image:${GITHUB_REF_NAME#v}" -t "$image:latest" .
-          docker push --all-tags "$image"
+          version="${GITHUB_REF_NAME#v}"
+          docker buildx imagetools create -t "$image:$version" -t "$image:latest" "$image:$version-amd64" "$image:$version-arm64"

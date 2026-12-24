@@ -15,6 +15,9 @@
     "active": true,
     "targets": ["app", "dmg"],
     "category": "DeveloperTool",
+    "copyright": "Copyright © 2026 Amine Kacem. MIT license.",
+    "shortDescription": "Your whole mobile app on one map",
+    "homepage": "https://github.com/lameen-k/screen-mapper",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
   }
 }

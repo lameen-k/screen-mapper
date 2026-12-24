@@ -8,3 +8,4 @@ One short file per choice that closes off alternatives: what we chose, why, and 
 - [004: Agents report source fingerprints](004-source-hash.md)
 - [005: Items stored as JSON documents](005-json-documents.md)
 - [006: The simplified flow is worked out, not stored](006-simplified-flow.md)
+- [007: A Mac app through Homebrew, and Docker for servers](007-mac-app-and-docker.md)

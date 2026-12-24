@@ -4,6 +4,7 @@ dist
 .DS_Store
 *.log
 /data
+/ui/public/third-party-licenses.txt
 test-results
 playwright-report
 .claude/settings.local.json

@@ -18,10 +18,9 @@ Update this file in the pull request that changes the status of something.
 
 ## Next
 
-- Try the Dockerfile: it is written, but has not been built yet
+- First release, following [releasing.md](releasing.md). The workflow has not run yet
+- Homebrew: a cask for the Mac app in `lameen-k/homebrew-tap`, once there is a release to point at
 - Zooming in with 100 screens: a few frames in WebKit still take up to 60 ms
-- First release. The workflow is written but has never run: it builds the Mac app and the Docker image from a tag. Signing needs Apple secrets
-- Homebrew: a tap with a formula for the server program and a cask for the Mac app, once there is a release to point at
 
 ## Later
 

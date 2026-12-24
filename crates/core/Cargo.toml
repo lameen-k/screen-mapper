@@ -4,6 +4,8 @@ description = "Data model, storage and sync for Screen Mapper. No HTTP, no UI."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+publish = false
 
 [dependencies]
 serde.workspace = true

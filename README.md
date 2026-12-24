@@ -1,38 +1,55 @@
 # Screen Mapper
 
+[![Check](https://github.com/lameen-k/screen-mapper/actions/workflows/check.yml/badge.svg)](https://github.com/lameen-k/screen-mapper/actions/workflows/check.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 See your whole mobile app on one map: every screen as a real screenshot, joined by arrows that show how people get from one to the next.
 
-![The flow of a sample hiking app, with its screens grouped by feature](docs/images/flow.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-dark.webp">
+  <img src="docs/images/flow-light.webp" alt="The flow of a sample hiking app, with its screens grouped by feature">
+</picture>
 
-Your coding agent builds the map and keeps it true to the code. You look around, tidy up and add notes. It works for any app, whatever it is written in.
+Your coding agent builds the map from your code and keeps it current. You look around, tidy up and add notes. It works for any mobile app, whatever it is written in, because the agent does the reading.
 
-- **Zoomable canvas** that stays readable with dozens of screens: feature groups, focus on one screen, and a path finder between any two.
+## What it does
+
+- **Stays readable with dozens of screens.** The simplified flow shows the main screens and tucks sheets and dialogs into the screen they belong to. Select a screen to see everything that leads to it and away from it.
 - **One flow, many devices.** Compare the same screen on iPhone, Android and tablet.
 - **Knows what is out of date.** Screenshots are flagged when a screen's code changes.
 - **Your edits are safe.** An agent's sync never overwrites or deletes your work.
-- **See what changed.** History shows on the map what an agent added, changed or removed, and any step can be undone.
-- **Easy to share.** Save the map as an image or as one web page that works offline.
-- **Yours.** Runs on your computer, keeps data in one folder and sends nothing anywhere.
+- **Shows what changed.** The history points out on the map what an agent added, changed or removed, and any step can be undone.
+- **Answers questions.** Find the path between two screens, or click through the app like a prototype.
+- **Easy to share.** Save the map as an image, or as one web page that works offline.
+- **Private.** It runs on your computer, keeps everything in one folder and sends nothing anywhere.
 
-## Run it
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screen-dark.webp">
+  <img src="docs/images/screen-light.webp" alt="One selected screen with its connections, and its details at the side">
+</picture>
 
-There are no downloads yet, so build it from source. You need [Rust](https://rustup.rs) and [Node](https://nodejs.org) 22 or newer with [pnpm](https://pnpm.io).
+## Install
+
+> [!NOTE]
+> The first release is on its way, with a Mac app through Homebrew and a Docker image. Until then, build it from source.
+
+You need [Rust](https://rustup.rs) and [Node](https://nodejs.org) 22 or newer with [pnpm](https://pnpm.io).
+
+**Mac app**
 
 ```sh
+git clone https://github.com/lameen-k/screen-mapper.git
+cd screen-mapper
 pnpm install
-pnpm desktop                        # the desktop app
+pnpm desktop:build
+open "target/release/bundle/macos/Screen Mapper.app"
 ```
 
-Or without the desktop app:
+Drag it to Applications to keep it. Closing the window leaves it in the menu bar, so that your agent can still connect; choose Quit there to stop it.
 
-```sh
-pnpm build
-./target/release/screen-mapper        # then open http://127.0.0.1:4747
-```
+**In the browser**, on a Mac or Linux: run `pnpm build` instead, start `./target/release/screen-mapper` and open http://127.0.0.1:4747.
 
-To look around with a sample app, run `pnpm demo` while it is running.
-
-### On a server, with Docker
+**On a server, with Docker**
 
 ```sh
 docker build -t screen-mapper .
@@ -41,22 +58,39 @@ docker run -p 4747:4747 -e SCREEN_MAPPER_TOKEN=choose-a-long-secret -v screen-ma
 
 Put it behind HTTPS before you open it to the internet. Everyone who has the token can see and change everything.
 
+**Just looking?** With Screen Mapper running, `pnpm demo` adds the sample app from the pictures.
+
 ## Connect your agent
 
-Any agent that supports MCP over HTTP can connect to `http://127.0.0.1:4747/mcp`. For Claude Code:
+Any coding agent that supports MCP over HTTP can connect to `http://127.0.0.1:4747/mcp` while Screen Mapper is open. For Claude Code:
 
 ```sh
 claude mcp add --transport http --scope user screen-mapper http://127.0.0.1:4747/mcp
 ```
 
-Then, in your app's folder, ask it:
+For agents that are set up with a JSON file, it usually looks like this:
+
+```json
+{ "mcpServers": { "screen-mapper": { "type": "http", "url": "http://127.0.0.1:4747/mcp" } } }
+```
+
+If your server has a token, also send the header `Authorization: Bearer <token>`.
+
+Then, in your app's folder, ask:
 
 > Map this app in Screen Mapper, with screenshots.
 
-To keep the map current, add a line to the instructions your agent reads in that project, such as `AGENTS.md`: "After changing screens or navigation, update the map in Screen Mapper."
+The agent gets its instructions from Screen Mapper itself. To keep the map current, add a line to the file your agent reads in that project, such as `AGENTS.md`: "After changing screens or navigation, update the map in Screen Mapper."
+
+## Good to know
+
+- **Your data** is in `~/Library/Application Support/screen-mapper` on a Mac and `~/.local/share/screen-mapper` on Linux. Copy that folder to back it up.
+- **Settings** are environment variables: `SCREEN_MAPPER_DATA` (folder), `SCREEN_MAPPER_PORT`, `SCREEN_MAPPER_HOST` and `SCREEN_MAPPER_TOKEN`.
+- **Other tools** can use the [HTTP API](docs/api.md).
+- **It is young.** Expect rough edges, and please [report them](https://github.com/lameen-k/screen-mapper/issues). See the [roadmap](docs/roadmap.md) for what is next.
 
 ## Contribute
 
-Contributions are welcome, from people and their agents. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Agents find what they need in [AGENTS.md](AGENTS.md).
+Contributions are welcome, from people and their agents. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Agents find what they need in [AGENTS.md](AGENTS.md), and [docs](docs/architecture.md) explains how it works.
 
 [MIT license](LICENSE)

@@ -1,6 +1,6 @@
 FROM node:24-slim AS ui
 WORKDIR /app
-RUN corepack enable && corepack prepare pnpm@12.14.0 --activate
+RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY ui/package.json ui/
 COPY apps/desktop/package.json apps/desktop/
@@ -16,6 +16,7 @@ COPY --from=ui /app/ui/dist ui/dist
 RUN cargo build --release --locked -p screenmapper-server
 
 FROM debian:stable-slim
+LABEL org.opencontainers.image.source=https://github.com/lameen-k/screen-mapper org.opencontainers.image.licenses=MIT
 RUN useradd --uid 10001 --user-group app && mkdir /data && chown app:app /data
 COPY --from=server /app/target/release/screen-mapper /usr/local/bin/screen-mapper
 USER app

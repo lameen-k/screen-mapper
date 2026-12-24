@@ -6,6 +6,7 @@ members = ["crates/core", "crates/server", "apps/desktop/src-tauri"]
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
+repository = "https://github.com/lameen-k/screen-mapper"
 
 [workspace.dependencies]
 screenmapper-core = { path = "crates/core" }

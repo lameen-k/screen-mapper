@@ -156,6 +156,9 @@
 }
 
 /* Sheets and dialogs tucked into a screen of the simplified flow */
+.screen-node:has(> .screen-details) .screen-badges {
+  bottom: calc(24px * min(var(--scale), 3.2));
+}
 .screen-details {
   position: absolute;
   right: -10px;

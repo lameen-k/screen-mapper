@@ -29,6 +29,7 @@ pnpm e2e            # interface tests in Chromium and WebKit
 pnpm types          # regenerate TypeScript types after changing model.rs
 pnpm build          # UI, then the single server program in target/release
 pnpm desktop        # run the desktop app
+pnpm desktop:build  # build Screen Mapper.app into target/release/bundle/macos
 ```
 
 ## Rules that must hold
@@ -50,6 +51,7 @@ Rules 1 to 3 and 8 have tests in `crates/core/src/tests.rs`. If one fails, fix t
 - Database changes: add a new migration at the end of `MIGRATIONS` in `store.rs`. Never edit an old one.
 - Behaviour changes update the matching doc in the same pull request. A choice that closes off alternatives gets a file in `docs/decisions/`.
 - Changes to MCP tools also update `crates/server/src/guide.md`, which is what agents *using* Screen Mapper read.
+- Add what users will notice to `CHANGELOG.md`, under Unreleased. Releases follow [docs/releasing.md](docs/releasing.md).
 - Run `pnpm check` before you say something is done. For UI changes, also run `pnpm e2e` (once before that: `pnpm --filter ui exec playwright install chromium webkit`) and look at it with the demo data, in light and dark.
 
 ## Style

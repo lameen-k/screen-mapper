@@ -1,7 +1,11 @@
 {
   "name": "screen-mapper",
+  "description": "See your whole mobile app on one map: every screen as a real screenshot, joined by arrows.",
+  "license": "MIT",
+  "repository": "github:lameen-k/screen-mapper",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.14.0",
   "engines": {
     "node": ">=22"
   },
@@ -13,7 +17,9 @@
     "e2e": "pnpm --filter ui build && cargo build -p screenmapper-server && pnpm --filter ui e2e",
     "types": "cargo test -p screenmapper-core export_bindings",
     "build": "pnpm --filter ui build && cargo build --release -p screenmapper-server",
-    "desktop": "pnpm --filter desktop tauri dev"
+    "desktop": "pnpm --filter desktop tauri dev",
+    "desktop:build": "pnpm --filter desktop tauri build --bundles app",
+    "third-party": "node scripts/licenses.mjs"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",

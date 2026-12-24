@@ -1,0 +1,14 @@
+# Changelog
+
+What changed for people who use Screen Mapper. Versions follow [semantic versioning](https://semver.org).
+
+## Unreleased
+
+The first version:
+
+- A zoomable map of an app's screens with real screenshots, grouped by feature, with a simplified and a detailed flow
+- An MCP server through which a coding agent creates the map, uploads screenshots and keeps both current
+- Several devices per app, side by side comparison, a site map, a path finder and a mode to click through the app
+- Editing by hand that a sync never overwrites, with undo and a history of what changed
+- Sharing as an image, an offline web page or JSON
+- A Mac app, and a Docker image for servers
