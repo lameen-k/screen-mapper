@@ -24,11 +24,13 @@ If the server has a token, send `Authorization: Bearer <token>`. Browsers `POST 
 | `PUT /api/projects/:project/positions` | `ScreenPosition[]` | 204 |
 | `POST /api/projects/:project/connections` | `ConnectionInput` (`fromId`, `toId` required) | `Connection` |
 | `PATCH`, `DELETE /api/connections/:id` | `ConnectionInput` | `Connection`, 204 |
-| `PUT /api/projects/:project/shots?screen=&target=&state=&sourceHash=` | Raw PNG, JPEG or WebP bytes, up to 25 MB | `Shot`. Replaces the one for that screen, target and state. `screen` and `target` accept a key or an id. `state` defaults to `default` |
+| `PUT /api/projects/:project/shots?screen=&target=&state=&sourceHash=&by=` | Raw PNG, JPEG or WebP bytes, up to 25 MB | `Shot`. Replaces the one for that screen, target and state. `screen` and `target` accept a key or an id. `state` defaults to `default`. `by` is `agent` unless the interface says `user` |
 | `GET /api/shots/:id/image?size=full\|thumb` | | The image. `thumb` is 480 px wide at most |
 | `DELETE /api/shots/:id` | | 204 |
 | `POST /api/projects/:project/sync` | `SyncInput` | `SyncReport` |
 | `GET /api/projects/:project/export` | | The map as JSON in the `SyncInput` format, sorted so diffs stay small. No images, positions or notes |
+| `GET /api/projects/:project/changes` | | `Change[]`, newest first. The last 300 are kept |
+| `POST /api/projects/:project/undo`, `/redo` | `UndoInput` | The `Change`. Without `changeId`, the latest one a person made. 409 when there is nothing to undo, or later changes depend on it |
 | `GET /api/events` | | Server-sent events named `change`, each a `ChangeEvent` |
 
 Edits made here count as a person's: each field changed on a screen is added to `lockedFields`, and a changed connection becomes `locked`. Edits made over MCP, and `/sync`, count as an agent's.

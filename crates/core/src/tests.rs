@@ -3,7 +3,7 @@ use std::io::Cursor;
 use tempfile::TempDir;
 
 use crate::model::*;
-use crate::{Error, ImageSize, Store};
+use crate::{Error, ImageSize, ShotPlace, Store};
 
 struct Fixture {
     store: Store,
@@ -29,6 +29,11 @@ fn link(from: &str, to: &str, trigger: &str) -> SyncConnection {
 
 fn full(screens: Vec<SyncScreen>, connections: Vec<SyncConnection>) -> SyncInput {
     SyncInput { mode: SyncMode::Full, screens, connections, ..Default::default() }
+}
+
+/// The default screenshot of a screen on the iPhone.
+fn on(screen: &str) -> ShotPlace<'_> {
+    ShotPlace { screen, target: "iphone", state: "" }
 }
 
 fn png(width: u32, height: u32) -> Vec<u8> {
@@ -197,19 +202,19 @@ fn screenshots_go_stale_when_source_changes() {
     let f = fixture();
     let with_hash = |hash: &str| full(vec![SyncScreen { source_hash: Some(hash.into()), ..screen("a") }], vec![]);
     f.sync(&with_hash("one"));
-    let shot = f.store.put_shot(&f.slug, "a", "iphone", "default", None, &png(1200, 2600)).unwrap();
+    let shot = f.store.put_shot(&f.slug, Actor::Agent, on("a"), None, &png(1200, 2600)).unwrap();
     assert_eq!((shot.width, shot.stale), (1200, false));
     assert_eq!(f.sync(&with_hash("two")).stale_screenshots, ["a/iphone/default"]);
     assert!(f.map().shots[0].stale);
 
-    let replaced = f.store.put_shot(&f.slug, "a", "iphone", "default", None, &png(600, 1300)).unwrap();
+    let replaced = f.store.put_shot(&f.slug, Actor::Agent, on("a"), None, &png(600, 1300)).unwrap();
     assert_eq!((replaced.id.as_str(), replaced.stale), (shot.id.as_str(), false));
-    assert_eq!(f.image_count(), 2, "the replaced files are gone");
+    assert_eq!(f.image_count(), 4, "the replaced files stay while it can be undone");
 
     let (thumb, mime) = f.store.shot_file(&shot.id, ImageSize::Thumb).unwrap();
     assert_eq!(mime, "image/jpeg");
     assert_eq!(image::open(thumb).unwrap().width(), 480);
-    f.store.delete_screen(&f.screen("a").id).unwrap();
+    f.store.delete_project(&f.slug).unwrap();
     assert_eq!(f.image_count(), 0);
 }
 
@@ -217,7 +222,7 @@ fn screenshots_go_stale_when_source_changes() {
 fn rejects_files_that_are_not_images() {
     let f = fixture();
     f.sync(&full(vec![screen("a")], vec![]));
-    let result = f.store.put_shot(&f.slug, "a", "iphone", "default", None, b"<svg></svg>");
+    let result = f.store.put_shot(&f.slug, Actor::Agent, on("a"), None, b"<svg></svg>");
     assert!(matches!(result, Err(Error::Invalid(_))));
     assert_eq!(f.image_count(), 0);
 }
@@ -295,4 +300,112 @@ fn hotspots_are_kept_per_target() {
     let hotspots = f.store.update_connection(&connection.id, &clear).unwrap().hotspots;
     assert_eq!(hotspots.keys().collect::<Vec<_>>(), [ipad]);
     assert!(f.store.sync(&f.slug, &with("ipad", 0.95)).is_err(), "it would pass the edge");
+}
+
+fn title(text: &str) -> ScreenInput {
+    ScreenInput { title: Some(text.into()), ..Default::default() }
+}
+
+#[test]
+fn undo_and_redo_walk_through_a_persons_edits() {
+    let f = fixture();
+    f.sync(&full(vec![screen("a")], vec![]));
+    let id = f.screen("a").id;
+    f.store.update_screen(&id, &title("One")).unwrap();
+    f.store.update_screen(&id, &title("Two")).unwrap();
+
+    f.store.undo(&f.slug, None).unwrap();
+    assert_eq!(f.screen("a").title, "One");
+    f.store.undo(&f.slug, None).unwrap();
+    assert_eq!((f.screen("a").title.as_str(), f.screen("a").locked_fields.len()), ("A", 0));
+    assert!(f.store.undo(&f.slug, None).is_err(), "the agent's sync is not undone by accident");
+
+    f.store.redo(&f.slug, None).unwrap();
+    assert_eq!(f.screen("a").title, "One");
+    f.store.update_screen(&id, &title("Three")).unwrap();
+    assert!(f.store.redo(&f.slug, None).is_err(), "a new edit ends redo");
+}
+
+#[test]
+fn undoing_a_deletion_brings_everything_back() {
+    let f = fixture();
+    let input = full(vec![screen("a"), screen("b")], vec![link("a", "b", "Tap")]);
+    f.sync(&input);
+    let shot = f.store.put_shot(&f.slug, Actor::Agent, on("b"), None, &png(100, 200)).unwrap();
+    f.store.delete_screen(&f.screen("b").id).unwrap();
+    assert_eq!((f.map().screens.len(), f.map().connections.len(), f.map().shots.len()), (1, 0, 0));
+
+    let undone = f.store.undo(&f.slug, None).unwrap();
+    assert_eq!(undone.entries.len(), 3);
+    assert_eq!((f.map().screens.len(), f.map().connections.len()), (2, 1));
+    assert!(f.store.shot_file(&shot.id, ImageSize::Full).is_ok());
+    assert!(f.sync(&input).kept_user_edits.is_empty(), "syncs may touch it again");
+}
+
+#[test]
+fn undo_keeps_later_changes_to_other_fields() {
+    let f = fixture();
+    f.sync(&full(vec![screen("a")], vec![]));
+    f.store.update_screen(&f.screen("a").id, &title("Mine")).unwrap();
+    f.sync(&full(vec![SyncScreen { route: Some("/a".into()), ..screen("a") }], vec![]));
+    f.store.undo(&f.slug, None).unwrap();
+    assert_eq!((f.screen("a").title.as_str(), f.screen("a").route.as_str()), ("A", "/a"));
+}
+
+#[test]
+fn undo_refuses_to_break_the_map() {
+    let f = fixture();
+    let group = f.store.create_group(&f.slug, &GroupInput { name: Some("G".into()), ..Default::default() }).unwrap();
+    let added = f.store.changes(&f.slug).unwrap()[0].id.clone();
+    let input = ScreenInput { group_id: Some(group.id), ..title("In group") };
+    f.store.create_screen(&f.slug, &input).unwrap();
+    assert!(matches!(f.store.undo(&f.slug, Some(&added)), Err(Error::Conflict(_))));
+    assert_eq!(f.map().groups.len(), 1, "nothing was half undone");
+}
+
+#[test]
+fn history_says_what_a_sync_did() {
+    let f = fixture();
+    f.sync(&full(vec![screen("a"), screen("b")], vec![link("a", "b", "Tap")]));
+    let next = full(vec![SyncScreen { route: Some("/a".into()), ..screen("a") }, screen("c")], vec![]);
+    f.sync(&next);
+    let change = f.store.changes(&f.slug).unwrap().remove(0);
+    assert_eq!((change.actor, change.kind), (Actor::Agent, ChangeKind::Sync));
+    let found = |name: &str| change.entries.iter().find(|e| e.name == name).map(|e| (e.action, e.fields.clone()));
+    assert_eq!(found("A"), Some((ChangeAction::Changed, vec!["route".into()])));
+    assert_eq!(found("B"), Some((ChangeAction::Removed, vec![])));
+    assert_eq!(found("C"), Some((ChangeAction::Added, vec![])));
+    assert_eq!(found("A → B"), Some((ChangeAction::Removed, vec![])));
+
+    f.sync(&next);
+    assert_eq!(f.store.changes(&f.slug).unwrap().len(), 2, "a sync that changes nothing is not a step");
+    f.store.undo(&f.slug, Some(&change.id)).unwrap();
+    assert_eq!((f.screen("b").lifecycle, f.map().screens.len()), (Lifecycle::Active, 2));
+}
+
+#[test]
+fn an_agents_uploads_are_one_step() {
+    let f = fixture();
+    f.sync(&full(vec![screen("a"), screen("b")], vec![]));
+    for key in ["a", "b", "a"] {
+        f.store.put_shot(&f.slug, Actor::Agent, on(key), None, &png(10, 20)).unwrap();
+    }
+    let changes = f.store.changes(&f.slug).unwrap();
+    assert_eq!((changes.len(), changes[0].entries.len()), (2, 2));
+    f.store.undo(&f.slug, Some(&changes[0].id)).unwrap();
+    assert!(f.map().shots.is_empty());
+}
+
+#[test]
+fn old_history_is_forgotten_with_its_files() {
+    let f = fixture();
+    f.sync(&full(vec![screen("a")], vec![]));
+    let shot = f.store.put_shot(&f.slug, Actor::User, on("a"), None, &png(10, 20)).unwrap();
+    f.store.delete_shot(&shot.id).unwrap();
+    assert_eq!(f.image_count(), 2);
+    let id = f.screen("a").id;
+    for n in 0..301 {
+        f.store.update_screen(&id, &title(&format!("Title {n}"))).unwrap();
+    }
+    assert_eq!((f.store.changes(&f.slug).unwrap().len(), f.image_count()), (300, 0));
 }

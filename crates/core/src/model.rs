@@ -406,6 +406,55 @@ pub struct SyncReport {
     pub stale_screenshots: Vec<String>,
 }
 
+string_enum!(ChangeKind {
+    /// One edit, made in the interface or the API.
+    #[default] Edit = "edit",
+    /// An agent's sync, or screens it flagged as removed.
+    Sync = "sync",
+    /// Screenshots an agent uploaded in one go.
+    Screenshots = "screenshots",
+});
+string_enum!(ItemKind { Target = "target", Group = "group", #[default] Screen = "screen", Connection = "connection", Shot = "shot" });
+string_enum!(ChangeAction { Added = "added", #[default] Changed = "changed", Removed = "removed" });
+
+/// One item that a change touched.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TS)]
+#[ts(export)]
+#[serde(rename_all = "camelCase")]
+pub struct ChangeEntry {
+    pub item: ItemKind,
+    pub id: String,
+    /// What it was called at the time, since it may be gone now.
+    pub name: String,
+    /// `removed` covers both deleting something and a sync flagging it.
+    pub action: ChangeAction,
+    /// Names of the changed fields, such as `title` or `x`. Empty unless `changed`.
+    pub fields: Vec<String>,
+    /// Screens to point at on the map: the screen itself, both ends of a connection, or a screenshot's screen.
+    pub screen_ids: Vec<String>,
+}
+
+/// A step in a project's history that can be undone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TS)]
+#[ts(export)]
+#[serde(rename_all = "camelCase")]
+pub struct Change {
+    pub id: String,
+    pub actor: Actor,
+    pub kind: ChangeKind,
+    pub at: String,
+    pub undone: bool,
+    pub entries: Vec<ChangeEntry>,
+}
+
+/// Which change to undo or redo. Without an id: the person's latest.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema, TS)]
+#[ts(export, optional_fields)]
+#[serde(rename_all = "camelCase", default)]
+pub struct UndoInput {
+    pub change_id: Option<String>,
+}
+
 /// Sent over `/api/events` after every change.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]

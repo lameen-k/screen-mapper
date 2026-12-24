@@ -4,12 +4,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use screenview_server::{AppState, DEFAULT_PORT, default_data_dir, serve};
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
+use tauri::webview::DownloadEvent;
 use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 use tauri_plugin_opener::OpenerExt;
@@ -109,10 +111,32 @@ fn show_window(app: &AppHandle) {
         // Lets screenshots be dropped onto the page.
         .disable_drag_drop_handler()
         .on_navigation(|url| url.host_str() == Some("127.0.0.1") && url.port() == Some(DEFAULT_PORT))
+        .on_download(|webview, event| {
+            match event {
+                DownloadEvent::Requested { destination, .. } => {
+                    if let (Ok(folder), Some(name)) = (webview.path().download_dir(), destination.file_name()) {
+                        *destination = free_name(&folder, Path::new(name));
+                    }
+                }
+                DownloadEvent::Finished { path: Some(path), success: true, .. } => {
+                    let _ = webview.opener().reveal_item_in_dir(path);
+                }
+                _ => {}
+            }
+            true
+        })
         .build();
     if let Err(error) = window {
         eprintln!("The window could not be opened: {error}");
     }
+}
+
+/// Never overwrites an earlier download.
+fn free_name(folder: &Path, name: &Path) -> PathBuf {
+    let stem = name.file_stem().unwrap_or_default().to_string_lossy();
+    let extension = name.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
+    let numbered = (2..).map(|n| folder.join(format!("{stem} {n}{extension}")));
+    std::iter::once(folder.join(name)).chain(numbered).find(|p| !p.exists()).unwrap_or_else(|| folder.join(name))
 }
 
 fn add_tray(app: &AppHandle) -> tauri::Result<()> {

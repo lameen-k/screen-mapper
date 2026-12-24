@@ -57,6 +57,13 @@ async fn an_agent_and_a_person_share_a_map() {
         send(&app, request("PATCH", &format!("/api/screens/{id}"), json!({ "title": "Explore" }))).await;
     assert_eq!((status, &edited["lockedFields"]), (StatusCode::OK, &json!(["title"])));
 
+    let (status, _) = send(&app, request("POST", "/api/projects/trailhead/undo", json!({}))).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, body) = send(&app, request("POST", "/api/projects/trailhead/undo", json!({}))).await;
+    assert_eq!((status, &body["error"]), (StatusCode::CONFLICT, &json!("There is nothing to undo")));
+    let (_, changes) = send(&app, request("GET", "/api/projects/trailhead/changes", Value::Null)).await;
+    assert_eq!((&changes[0]["undone"], &changes[1]["kind"]), (&json!(true), &json!("sync")));
+
     let (_, status) = tool(&app, "screenshot_status", json!({ "project": "trailhead" })).await;
     assert!(status.contains("http://127.0.0.1:4747/api/projects/trailhead/shots"), "{status}");
     let bad = json!({ "project": "trailhead", "map": { "screens": [{ "key": "x", "parent": "nope" }] } });

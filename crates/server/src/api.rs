@@ -11,7 +11,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, patch, post, put};
 use axum::{Json, Router};
 use screenview_core::model::*;
-use screenview_core::{Error, ImageSize, Store};
+use screenview_core::{Error, ImageSize, ShotPlace, Store};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio_stream::wrappers::BroadcastStream;
@@ -73,6 +73,9 @@ pub fn routes() -> Router<AppState> {
         .route("/projects/{project}/positions", put(set_positions))
         .route("/projects/{project}/shots", put(put_shot))
         .route("/projects/{project}/sync", post(sync))
+        .route("/projects/{project}/changes", get(list_changes))
+        .route("/projects/{project}/undo", post(undo))
+        .route("/projects/{project}/redo", post(redo))
         .route("/projects/{project}/export", get(export))
         .route("/targets/{id}", patch(update_target).delete(delete_target))
         .route("/groups/{id}", patch(update_group).delete(delete_group))
@@ -219,6 +222,9 @@ struct ShotQuery {
     #[serde(default)]
     state: String,
     source_hash: Option<String>,
+    /// The interface says `user`. Agents upload with a plain command, so `agent` is the default.
+    #[serde(default)]
+    by: Actor,
 }
 
 async fn put_shot(
@@ -227,8 +233,9 @@ async fn put_shot(
     Query(q): Query<ShotQuery>,
     bytes: Bytes,
 ) -> ApiResult<Json<Shot>> {
-    let shot = change(&state, project, Actor::User, move |s, id| {
-        s.put_shot(id, &q.screen, &q.target, &q.state, q.source_hash, &bytes)
+    let shot = change(&state, project, q.by, move |s, id| {
+        let place = ShotPlace { screen: &q.screen, target: &q.target, state: &q.state };
+        s.put_shot(id, q.by, place, q.source_hash, &bytes)
     });
     Ok(Json(shot.await?))
 }
@@ -273,3 +280,22 @@ async fn sync(
 async fn export(State(state): State<AppState>, Path(project): Path<String>) -> ApiResult<Json<SyncInput>> {
     Ok(Json(state.run(move |s| s.export(&project)).await?))
 }
+
+async fn list_changes(State(state): State<AppState>, Path(project): Path<String>) -> ApiResult<Json<Vec<Change>>> {
+    Ok(Json(state.run(move |s| s.changes(&project)).await?))
+}
+
+macro_rules! travel {
+    ($handler:ident) => {
+        async fn $handler(
+            State(state): State<AppState>,
+            Path(project): Path<String>,
+            Body(input): Body<UndoInput>,
+        ) -> ApiResult<Json<Change>> {
+            let work = move |s: &Store, id: &str| s.$handler(id, input.change_id.as_deref());
+            Ok(Json(change(&state, project, Actor::User, work).await?))
+        }
+    };
+}
+travel!(undo);
+travel!(redo);

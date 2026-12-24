@@ -10,12 +10,14 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::error::{Error, Result, invalid};
+use crate::history;
 use crate::images::{self, ImageSize};
 use crate::model::*;
 use crate::sync::{self, Deleted};
 
 /// Append only. Each entry runs once, in order.
-const MIGRATIONS: &[&str] = &["
+const MIGRATIONS: &[&str] = &[
+    "
     CREATE TABLE projects (
         id TEXT PRIMARY KEY, slug TEXT NOT NULL UNIQUE, updated_at TEXT NOT NULL, data TEXT NOT NULL
     );
@@ -32,17 +34,47 @@ const MIGRATIONS: &[&str] = &["
         key TEXT NOT NULL,
         PRIMARY KEY (project_id, kind, key)
     );
-"];
+",
+    "
+    CREATE TABLE changes (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        undone INTEGER NOT NULL DEFAULT 0,
+        data TEXT NOT NULL
+    );
+    CREATE INDEX changes_by_project ON changes(project_id, id);
+    CREATE TABLE change_items (
+        change_id TEXT NOT NULL REFERENCES changes(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        item_id TEXT NOT NULL,
+        before TEXT,
+        after TEXT,
+        PRIMARY KEY (change_id, kind, item_id)
+    );
+    CREATE INDEX change_items_by_item ON change_items(item_id);
+",
+];
 
 const TARGET: &str = "target";
 const GROUP: &str = "group";
 const SCREEN: &str = "screen";
 const CONNECTION: &str = "connection";
 const SHOT: &str = "shot";
+const PERSON: (Actor, ChangeKind) = (Actor::User, ChangeKind::Edit);
+const SYNC: (Actor, ChangeKind) = (Actor::Agent, ChangeKind::Sync);
 
 pub struct Store {
     db: Mutex<Db>,
     images: PathBuf,
+}
+
+/// Where a screenshot belongs. `screen` and `target` accept a key or an id.
+#[derive(Clone, Copy)]
+pub struct ShotPlace<'a> {
+    pub screen: &'a str,
+    pub target: &'a str,
+    /// Empty means `default`.
+    pub state: &'a str,
 }
 
 /// `SCREEN_VIEW_DATA`, or the usual place for app data on this system.
@@ -231,15 +263,25 @@ impl Store {
         self.db.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Loads the map, lets `change` edit and save parts of it, and marks the project as updated.
-    fn edit<T>(&self, project: &str, change: impl FnOnce(&Db, &mut ProjectMap) -> Result<T>) -> Result<T> {
+    /// Loads the map, lets `change` edit and save parts of it, and records what happened so it can be undone.
+    fn edit<T>(
+        &self,
+        project: &str,
+        by: (Actor, ChangeKind),
+        change: impl FnOnce(&Db, &mut ProjectMap) -> Result<T>,
+    ) -> Result<T> {
         let mut db = self.db();
         let tx = db.transaction()?;
         let mut map = load_map(&tx, project)?;
+        let before = history::snapshot(&tx, &map.project.id)?;
         let result = change(&tx, &mut map)?;
+        let after = history::snapshot(&tx, &map.project.id)?;
+        history::record(&tx, &map.project.id, by, &before, &after)?;
+        let unused = history::prune(&tx, &map.project.id)?;
         map.project.updated_at = now();
         save_project(&tx, &map.project)?;
         tx.commit()?;
+        self.delete_files(unused.iter());
         Ok(result)
     }
 
@@ -314,7 +356,7 @@ impl Store {
 
     pub fn update_project(&self, project: &str, input: &ProjectInput) -> Result<Project> {
         not_blank(&input.name, "A project name")?;
-        self.edit(project, |_, map| {
+        self.edit(project, PERSON, |_, map| {
             if let Some(name) = &input.name {
                 map.project.name = name.trim().into();
             }
@@ -328,9 +370,10 @@ impl Store {
 
     pub fn delete_project(&self, project: &str) -> Result<()> {
         let db = self.db();
-        let map = load_map(&db, project)?;
-        db.execute("DELETE FROM projects WHERE id = ?1", [&map.project.id])?;
-        self.delete_files(map.shots.iter());
+        let id = load_project(&db, project)?.id;
+        let shots = history::all_shots(&db, &id)?;
+        db.execute("DELETE FROM projects WHERE id = ?1", [&id])?;
+        self.delete_files(shots.iter());
         Ok(())
     }
 
@@ -338,7 +381,7 @@ impl Store {
 
     pub fn create_target(&self, project: &str, input: &TargetInput) -> Result<Target> {
         let name = required(&input.name, "A target name")?;
-        self.edit(project, |db, map| {
+        self.edit(project, PERSON, |db, map| {
             let wanted = input.key.clone().unwrap_or_else(|| slugify(&name));
             let key = unique(&wanted, "target", |k| map.targets.iter().any(|t| t.key == k));
             let mut target = sync::new_target(map, &key, &name);
@@ -351,7 +394,7 @@ impl Store {
     pub fn update_target(&self, id: &str, input: &TargetInput) -> Result<Target> {
         not_blank(&input.name, "A target name")?;
         not_blank(&input.key, "A target key")?;
-        self.edit(&self.project_of(id)?, |db, map| {
+        self.edit(&self.project_of(id)?, PERSON, |db, map| {
             if let Some(key) = &input.key
                 && map.targets.iter().any(|t| t.key == *key && t.id != id)
             {
@@ -367,7 +410,7 @@ impl Store {
     }
 
     pub fn delete_target(&self, id: &str) -> Result<()> {
-        let shots = self.edit(&self.project_of(id)?, |db, map| {
+        self.edit(&self.project_of(id)?, PERSON, |db, map| {
             find(&mut map.targets, "Target", id, |t| t.id == id)?;
             if map.targets.len() == 1 {
                 return Err(Error::Conflict("A project needs at least one target".into()));
@@ -389,16 +432,14 @@ impl Store {
             }
             remove(db, id)?;
             delete_shots(db, map, |s| s.target_id == id)
-        })?;
-        self.delete_files(shots.iter());
-        Ok(())
+        })
     }
 
     // ---- Groups ----
 
     pub fn create_group(&self, project: &str, input: &GroupInput) -> Result<Group> {
         let name = required(&input.name, "A group name")?;
-        self.edit(project, |db, map| {
+        self.edit(project, PERSON, |db, map| {
             let wanted = input.key.clone().unwrap_or_else(|| slugify(&name));
             let key = unique(&wanted, "group", |k| map.groups.iter().any(|g| g.key == k));
             let mut group = sync::new_group(map, &key, &name);
@@ -411,7 +452,7 @@ impl Store {
     pub fn update_group(&self, id: &str, input: &GroupInput) -> Result<Group> {
         not_blank(&input.name, "A group name")?;
         not_blank(&input.key, "A group key")?;
-        self.edit(&self.project_of(id)?, |db, map| {
+        self.edit(&self.project_of(id)?, PERSON, |db, map| {
             if let Some(key) = &input.key
                 && map.groups.iter().any(|g| g.key == *key && g.id != id)
             {
@@ -427,7 +468,7 @@ impl Store {
     }
 
     pub fn delete_group(&self, id: &str) -> Result<()> {
-        self.edit(&self.project_of(id)?, |db, map| {
+        self.edit(&self.project_of(id)?, PERSON, |db, map| {
             find(&mut map.groups, "Group", id, |g| g.id == id)?;
             for screen in map.screens.iter_mut().filter(|s| s.group_id.as_deref() == Some(id)) {
                 screen.group_id = None;
@@ -443,7 +484,7 @@ impl Store {
 
     pub fn create_screen(&self, project: &str, input: &ScreenInput) -> Result<Screen> {
         let title = required(&input.title, "A screen title")?;
-        self.edit(project, |db, map| {
+        self.edit(project, PERSON, |db, map| {
             let wanted = input.key.clone().unwrap_or_else(|| slugify(&title));
             let key = unique(&wanted, "screen", |k| map.screens.iter().any(|s| s.key == k));
             let mut screen = sync::new_screen(&key, &title, Actor::User, &now());
@@ -462,7 +503,7 @@ impl Store {
     pub fn update_screen(&self, id: &str, input: &ScreenInput) -> Result<Screen> {
         not_blank(&input.title, "A screen title")?;
         not_blank(&input.key, "A screen key")?;
-        self.edit(&self.project_of(id)?, |db, map| {
+        self.edit(&self.project_of(id)?, PERSON, |db, map| {
             apply_screen_input(map, id, input)?;
             let screen = find(&mut map.screens, "Screen", id, |s| s.id == id)?;
             screen.updated_at = now();
@@ -472,7 +513,7 @@ impl Store {
     }
 
     pub fn delete_screen(&self, id: &str) -> Result<()> {
-        let shots = self.edit(&self.project_of(id)?, |db, map| {
+        self.edit(&self.project_of(id)?, PERSON, |db, map| {
             let screen = find(&mut map.screens, "Screen", id, |s| s.id == id)?.clone();
             // Clearing out a flagged screen is tidying. Deleting a live one is a choice a sync must respect.
             if screen.lifecycle == Lifecycle::Active && screen.created_by == Actor::Agent {
@@ -487,13 +528,11 @@ impl Store {
             }
             remove(db, id)?;
             delete_shots(db, map, |s| s.screen_id == id)
-        })?;
-        self.delete_files(shots.iter());
-        Ok(())
+        })
     }
 
     pub fn set_positions(&self, project: &str, positions: &[ScreenPosition]) -> Result<()> {
-        self.edit(project, |db, map| {
+        self.edit(project, PERSON, |db, map| {
             for p in positions {
                 let screen = find(&mut map.screens, "Screen", &p.screen_id, |s| s.id == p.screen_id)?;
                 (screen.x, screen.y) = (p.x, p.y);
@@ -508,7 +547,7 @@ impl Store {
     pub fn create_connection(&self, project: &str, input: &ConnectionInput) -> Result<Connection> {
         let from_id = required(&input.from_id, "The screen a connection starts on")?;
         let to_id = required(&input.to_id, "The screen a connection leads to")?;
-        self.edit(project, |db, map| {
+        self.edit(project, PERSON, |db, map| {
             let mut connection = Connection {
                 id: sync::new_id(),
                 sync_key: sync::connection_key(&from_id, &to_id, input.trigger.as_deref().unwrap_or_default()),
@@ -529,7 +568,7 @@ impl Store {
     }
 
     pub fn update_connection(&self, id: &str, input: &ConnectionInput) -> Result<Connection> {
-        self.edit(&self.project_of(id)?, |db, map| {
+        self.edit(&self.project_of(id)?, PERSON, |db, map| {
             let mut connection = find(&mut map.connections, "Connection", id, |c| c.id == id)?.clone();
             apply_connection_input(map, &mut connection, input)?;
             connection.locked = true;
@@ -539,7 +578,7 @@ impl Store {
     }
 
     pub fn delete_connection(&self, id: &str) -> Result<()> {
-        self.edit(&self.project_of(id)?, |db, map| {
+        self.edit(&self.project_of(id)?, PERSON, |db, map| {
             let connection = find(&mut map.connections, "Connection", id, |c| c.id == id)?;
             if connection.lifecycle == Lifecycle::Active {
                 remember_deleted(db, &map.project.id, CONNECTION, &connection.sync_key)?;
@@ -550,21 +589,21 @@ impl Store {
 
     // ---- Screenshots ----
 
-    /// `screen` and `target` accept a key or an id.
     pub fn put_shot(
         &self,
         project: &str,
-        screen: &str,
-        target: &str,
-        state: &str,
+        by: Actor,
+        place: ShotPlace,
         source_hash: Option<String>,
         bytes: &[u8],
     ) -> Result<Shot> {
+        let ShotPlace { screen, target, state } = place;
         let state = slugify(state);
         let state = if state.is_empty() { "default".to_string() } else { state };
         // The slow part, done before taking the database lock.
         let image = images::prepare(bytes)?;
-        let (shot, replaced) = self.edit(project, |db, map| {
+        let kind = if by == Actor::User { ChangeKind::Edit } else { ChangeKind::Screenshots };
+        self.edit(project, (by, kind), |db, map| {
             let screen = find(&mut map.screens, "Screen", screen, |s| s.id == screen || s.key == screen)?.clone();
             let target = find(&mut map.targets, "Target", target, |t| t.id == target || t.key == target)?.clone();
             let old = map
@@ -589,10 +628,8 @@ impl Store {
             std::fs::write(self.images.join(format!("{}-{}.{}", shot.id, shot.hash, image.extension)), bytes)?;
             std::fs::write(self.images.join(format!("{}-{}.thumb.jpg", shot.id, shot.hash)), &image.thumb)?;
             save(db, &map.project.id, SHOT, &shot.id, &shot)?;
-            Ok((shot.clone(), old.filter(|o| o.hash != shot.hash)))
-        })?;
-        self.delete_files(replaced.iter());
-        Ok(shot)
+            Ok(shot)
+        })
     }
 
     /// The file and its content type.
@@ -616,12 +653,10 @@ impl Store {
     }
 
     pub fn delete_shot(&self, id: &str) -> Result<()> {
-        let shots = self.edit(&self.project_of(id)?, |db, map| {
+        self.edit(&self.project_of(id)?, PERSON, |db, map| {
             find(&mut map.shots, "Screenshot", id, |s| s.id == id)?;
             delete_shots(db, map, |s| s.id == id)
-        })?;
-        self.delete_files(shots.iter());
-        Ok(())
+        })
     }
 
     /// Best effort: a leftover file is harmless, a failed request is not.
@@ -633,6 +668,34 @@ impl Store {
         }
     }
 
+    // ---- History ----
+
+    /// Newest first.
+    pub fn changes(&self, project: &str) -> Result<Vec<Change>> {
+        let db = self.db();
+        history::list(&db, &load_project(&db, project)?.id)
+    }
+
+    pub fn undo(&self, project: &str, change_id: Option<&str>) -> Result<Change> {
+        self.travel(project, change_id, true)
+    }
+
+    pub fn redo(&self, project: &str, change_id: Option<&str>) -> Result<Change> {
+        self.travel(project, change_id, false)
+    }
+
+    fn travel(&self, project: &str, change_id: Option<&str>, undo: bool) -> Result<Change> {
+        let mut db = self.db();
+        let tx = db.transaction()?;
+        let mut project = load_project(&tx, project)?;
+        let change = history::travel(&tx, &project.id, change_id, undo)?;
+        history::check_references(&load_map(&tx, &project.id)?, undo)?;
+        project.updated_at = now();
+        save_project(&tx, &project)?;
+        tx.commit()?;
+        Ok(change)
+    }
+
     // ---- Sync ----
 
     pub fn sync(&self, project: &str, input: &SyncInput) -> Result<SyncReport> {
@@ -642,7 +705,7 @@ impl Store {
             let deleted = load_deleted(&db, &map.project.id)?;
             return sync::apply(&mut map, input, &deleted, &now());
         }
-        self.edit(project, |db, map| {
+        self.edit(project, SYNC, |db, map| {
             let deleted = load_deleted(db, &map.project.id)?;
             let report = sync::apply(map, input, &deleted, &now())?;
             save_map(db, map)?;
@@ -652,7 +715,7 @@ impl Store {
 
     /// Flags screens an agent removed from the app, without a full sync. Returns the keys it flagged.
     pub fn mark_removed(&self, project: &str, keys: &[String]) -> Result<Vec<String>> {
-        self.edit(project, |db, map| {
+        self.edit(project, SYNC, |db, map| {
             let mut flagged = vec![];
             for key in keys {
                 let screen = find(&mut map.screens, "Screen", key, |s| s.key == *key)?;
@@ -716,12 +779,8 @@ fn summary(map: ProjectMap) -> ProjectSummary {
     }
 }
 
-fn delete_shots(db: &Db, map: &ProjectMap, matches: impl Fn(&Shot) -> bool) -> Result<Vec<Shot>> {
-    let shots: Vec<Shot> = map.shots.iter().filter(|s| matches(s)).cloned().collect();
-    for shot in &shots {
-        remove(db, &shot.id)?;
-    }
-    Ok(shots)
+fn delete_shots(db: &Db, map: &ProjectMap, matches: impl Fn(&Shot) -> bool) -> Result<()> {
+    map.shots.iter().filter(|s| matches(s)).try_for_each(|s| remove(db, &s.id))
 }
 
 fn apply_target_input(target: &mut Target, input: &TargetInput) -> Result<()> {

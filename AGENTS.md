@@ -40,7 +40,9 @@ pnpm desktop        # run the desktop app
 6. **Images never travel through MCP messages.** Agents upload files over HTTP.
 7. **Safe by default.** The server binds to 127.0.0.1 and checks the Host and Origin headers. Listening on any other address requires a token.
 
-Rules 1 to 3 have tests in `crates/core/src/tests.rs`. If one fails, fix the code, not the test.
+8. **Every edit can be undone.** Change items only through `Store::edit`, which records history. Do not delete screenshot files yourself; history does it.
+
+Rules 1 to 3 and 8 have tests in `crates/core/src/tests.rs`. If one fails, fix the code, not the test.
 
 ## Changing things
 

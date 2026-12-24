@@ -27,6 +27,12 @@ The agent sends the screens and connections it found. The core compares them wit
 
 **Outdated screenshots.** The server cannot see the app's code, and in Docker it never could. So the agent sends a `sourceHash` for each screen, and each shot remembers the hash it was taken with. When they differ, the shot is stale.
 
+## History
+
+Every edit compares the project before and after and stores the items that differ (`crates/core/src/history.rs`). That one record serves undo, redo and showing what an agent changed. Undo puts back only the fields that edit changed, so a later sync of other fields survives, and it refuses if the result would point at something that is gone.
+
+An agent's uploads within ten minutes of each other are one step. Files of replaced and deleted screenshots stay until the last change that needs them is forgotten. Deleting a whole project cannot be undone.
+
 ## Canvas
 
 React Flow draws, ELK lays out. Screens with a stored position stay there; the rest are laid out by group. Zoom decides detail: groups, then thumbnails, then full screenshots with labels.
