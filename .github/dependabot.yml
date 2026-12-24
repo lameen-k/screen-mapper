@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule: { interval: monthly }
     groups: { all: { patterns: ["*"], update-types: [minor, patch] } }
+    ignore:
+      # Until typescript-eslint supports it.
+      - { dependency-name: typescript, versions: [">=7"] }
   - package-ecosystem: cargo
     directory: /
     schedule: { interval: monthly }
