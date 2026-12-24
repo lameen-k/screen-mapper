@@ -74,4 +74,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: docker build .
+      - run: docker build -t screen-mapper .
+      - name: It starts, answers and asks for the token
+        run: |
+          docker run -d --name app -p 4747:4747 -e SCREEN_MAPPER_TOKEN=only-for-this-test -v data:/data screen-mapper
+          curl -sSf --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1:4747/api/status
+          curl -sSf http://127.0.0.1:4747/ | grep -q "<title>"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4747/api/projects)" = 401
+          curl -sSf -H "Authorization: Bearer only-for-this-test" http://127.0.0.1:4747/api/projects
+      - if: failure()
+        run: docker logs app
