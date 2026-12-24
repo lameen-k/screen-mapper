@@ -36,7 +36,7 @@ export const flagLabels: Record<ScreenFlag, string> = {
   removed: "Removed",
 };
 
-/** Field names of `lockedFields` in plain words. */
+/** Field names, as in `lockedFields` and the history, in plain words. */
 export function fieldLabel(field: string): string {
   const names: Record<string, string> = {
     groupId: "group",
@@ -44,6 +44,17 @@ export function fieldLabel(field: string): string {
     isEntry: "entry screen",
     hiddenTargetIds: "hidden on",
     sourceFiles: "source files",
+    sourceHash: "source code",
+    x: "position",
+    y: "position",
+    position: "order",
+    fromId: "start",
+    toId: "destination",
+    hotspots: "where to tap",
+    targetIds: "targets",
+    formFactor: "device",
+    hash: "image",
+    capturedAt: "time taken",
   };
   return names[field] ?? field;
 }

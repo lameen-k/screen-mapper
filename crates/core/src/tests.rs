@@ -409,3 +409,20 @@ fn old_history_is_forgotten_with_its_files() {
     }
     assert_eq!((f.store.changes(&f.slug).unwrap().len(), f.image_count()), (300, 0));
 }
+
+#[test]
+fn data_from_the_first_version_still_opens() {
+    let f = fixture();
+    f.sync(&full(vec![screen("a")], vec![]));
+    let Fixture { store, dir, slug } = f;
+    drop(store);
+    let db = rusqlite::Connection::open(dir.path().join("screen-view.db")).unwrap();
+    db.execute_batch("DROP TABLE change_items; DROP TABLE changes; PRAGMA user_version = 1;").unwrap();
+    drop(db);
+
+    let store = Store::open(dir.path()).unwrap();
+    let id = store.map(&slug).unwrap().screens[0].id.clone();
+    store.update_screen(&id, &title("New")).unwrap();
+    store.undo(&slug, None).unwrap();
+    assert_eq!(store.map(&slug).unwrap().screens[0].title, "A");
+}

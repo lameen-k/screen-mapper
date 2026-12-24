@@ -1,7 +1,7 @@
 import { ChevronRight, ImageOff, MoreHorizontal, Plus, RefreshCw, Trash2, type LucideIcon } from "lucide-react";
 import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/api/client";
-import { useChange } from "@/api/queries";
+import { useRemove } from "@/api/queries";
 import type { Group, Screen } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,7 +17,6 @@ import { flagLabels, screenKinds } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { countFlags, type ScreenFlag, screenFlags } from "@/logic/shots";
 import { type GroupSection, sectionByGroup } from "@/logic/tree";
-import { ConfirmDialog } from "../shared/confirm-dialog";
 import { AddScreenDialog } from "./add-screen-dialog";
 import { GroupDialog } from "./group-dialog";
 import { useWorkspace } from "./workspace-context";
@@ -28,16 +27,16 @@ const flagIcons: Record<ScreenFlag, { icon: LucideIcon; className: string }> = {
   removed: { icon: Trash2, className: "text-destructive" },
 };
 
-type Dialog = { kind: "screen"; groupId?: string } | { kind: "group"; group: Group | null } | { kind: "delete"; group: Group };
+type Dialog = { kind: "screen"; groupId?: string } | { kind: "group"; group: Group | null };
 
 /** All screens by group, with filters for the ones that need attention. */
 export function Sidebar() {
-  const { map, target, screens, shots, selected, select } = useWorkspace();
+  const { map, project, target, screens, shots, selected, select } = useWorkspace();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ScreenFlag | null>(null);
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const deleteGroup = useChange(api.deleteGroup);
+  const deleteGroup = useRemove(project, api.deleteGroup);
 
   const counts = useMemo(() => countFlags(screens, target.id, shots), [screens, target.id, shots]);
   const activeFilter = filter && counts[filter] > 0 ? filter : null;
@@ -60,7 +59,7 @@ export function Sidebar() {
     });
 
   return (
-    <nav aria-label="Screens" className="flex w-64 shrink-0 flex-col border-r bg-background">
+    <nav aria-label="Screens" className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-1 p-2">
         <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Filter screens" aria-label="Filter screens" className="h-7" />
         <DropdownMenu>
@@ -84,6 +83,7 @@ export function Sidebar() {
             open={filtering || !closed.has(section.id)}
             onToggle={() => toggle(section.id)}
             onDialog={setDialog}
+            onDelete={deleteGroup.mutate}
             selectedId={selected?.id}
             onSelect={select}
             flagsOf={(screen) => screenFlags(screen, target.id, shots)}
@@ -97,17 +97,6 @@ export function Sidebar() {
         onOpenChange={() => setDialog(null)}
       />
       {dialog?.kind === "group" && <GroupDialog group={dialog.group} onClose={() => setDialog(null)} />}
-      {dialog?.kind === "delete" && (
-        <ConfirmDialog
-          open
-          onOpenChange={() => setDialog(null)}
-          title={`Delete the group "${dialog.group.name}"?`}
-          action="Delete group"
-          onConfirm={() => deleteGroup.mutate(dialog.group.id)}
-        >
-          Its screens stay in the project, without a group.
-        </ConfirmDialog>
-      )}
     </nav>
   );
 }
@@ -148,12 +137,13 @@ interface SectionProps {
   open: boolean;
   onToggle: () => void;
   onDialog: (dialog: Dialog) => void;
+  onDelete: (groupId: string) => void;
   selectedId?: string;
   onSelect: (id: string) => void;
   flagsOf: (screen: Screen) => ScreenFlag[];
 }
 
-function Section({ section, open, onToggle, onDialog, selectedId, onSelect, flagsOf }: SectionProps) {
+function Section({ section, open, onToggle, onDialog, onDelete, selectedId, onSelect, flagsOf }: SectionProps) {
   const { group, screens } = section;
   return (
     <section className="mt-1.5">
@@ -180,7 +170,7 @@ function Section({ section, open, onToggle, onDialog, selectedId, onSelect, flag
               <DropdownMenuItem onSelect={() => onDialog({ kind: "screen", groupId: group.id })}>Add a screen</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => onDialog({ kind: "group", group })}>Edit group</DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={() => onDialog({ kind: "delete", group })}>
+              <DropdownMenuItem variant="destructive" onSelect={() => onDelete(group.id)}>
                 Delete group
               </DropdownMenuItem>
             </DropdownMenuContent>

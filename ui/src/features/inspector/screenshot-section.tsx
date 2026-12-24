@@ -1,14 +1,13 @@
 import { Plus, RefreshCw, Trash2, Upload } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { api } from "@/api/client";
-import { useChange } from "@/api/queries";
+import { useChange, useRemove } from "@/api/queries";
 import type { Hotspot, Screen } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { timeAgo } from "@/lib/labels";
 import { DEFAULT_STATE } from "@/logic/shots";
-import { ConfirmDialog } from "../shared/confirm-dialog";
 import { IconButton } from "../shared/icon-button";
 import { ShotSlot } from "../shared/shot-slot";
 import { acceptedImages, useUploadShot } from "../shared/use-upload-shot";
@@ -17,12 +16,11 @@ import { HotspotLayer } from "./hotspot-layer";
 
 /** The screenshot in each state, on the current target. */
 export function ScreenshotSection({ screen }: { screen: Screen }) {
-  const { target, shots, connections, editing, select } = useWorkspace();
+  const { project, target, shots, connections, editing, select } = useWorkspace();
   const [state, setState] = useState(DEFAULT_STATE);
-  const [deleting, setDeleting] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const { upload } = useUploadShot();
-  const removeShot = useChange(api.deleteShot);
+  const removeShot = useRemove(project, api.deleteShot);
   const saveHotspot = useChange(({ id, hotspot }: { id: string; hotspot: Hotspot }) => api.updateConnection(id, { hotspots: { [target.id]: hotspot } }));
 
   const existing = shots.states(screen.id, target.id).map((shot) => shot.state);
@@ -64,7 +62,14 @@ export function ScreenshotSection({ screen }: { screen: Screen }) {
             <IconButton label="Replace screenshot" size="icon-xs" onClick={() => input.current?.click()}>
               <Upload />
             </IconButton>
-            <IconButton label="Delete screenshot" size="icon-xs" onClick={() => setDeleting(true)}>
+            <IconButton
+              label="Delete screenshot"
+              size="icon-xs"
+              onClick={() => {
+                setState(DEFAULT_STATE);
+                removeShot.mutate(shot.id);
+              }}
+            >
               <Trash2 />
             </IconButton>
           </>
@@ -109,15 +114,6 @@ export function ScreenshotSection({ screen }: { screen: Screen }) {
           )}
         </p>
       )}
-      <ConfirmDialog
-        open={deleting}
-        onOpenChange={setDeleting}
-        title="Delete this screenshot?"
-        action="Delete screenshot"
-        onConfirm={() => shot && removeShot.mutate(shot.id, { onSuccess: () => setState(DEFAULT_STATE) })}
-      >
-        The {state} screenshot on {target.name}. This cannot be undone.
-      </ConfirmDialog>
     </section>
   );
 }

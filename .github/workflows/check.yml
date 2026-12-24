@@ -28,6 +28,34 @@ jobs:
       - run: pnpm check:ui
       - run: pnpm --filter ui build
 
+  # The interface in Chromium and WebKit, against a real server.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter ui exec playwright install --with-deps chromium webkit
+      - run: pnpm e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-traces
+          path: ui/node_modules/.cache/e2e
+          include-hidden-files: true
+
   # macOS, because the desktop app is part of the workspace.
   rust:
     runs-on: macos-latest

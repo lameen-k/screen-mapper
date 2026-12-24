@@ -1,0 +1,158 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  overflow: hidden;
+  font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--foreground);
+  background: var(--canvas);
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+}
+button:hover {
+  background: var(--accent);
+}
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+#canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+#canvas:active {
+  cursor: grabbing;
+}
+.screen {
+  cursor: pointer;
+  outline: none;
+}
+.screen:is(:hover, :focus-visible) .bezel {
+  stroke: var(--primary);
+  stroke-width: calc(3px * var(--scale));
+}
+.screen.selected .bezel {
+  stroke: var(--primary);
+  stroke-width: calc(5px * var(--scale));
+}
+#canvas.focus .screen:not(.near) {
+  opacity: 0.16;
+}
+#canvas.focus .arrow:not(.near) {
+  opacity: 0.08;
+}
+#canvas.focus .arrow.near {
+  opacity: 1;
+}
+#canvas.focus .arrow.near path {
+  stroke: var(--primary);
+}
+#canvas.focus .arrow.near .head {
+  fill: var(--primary);
+}
+/* Labels are only readable from close by. */
+#canvas:not(.close) .label,
+#canvas.focus .label:not(.near) {
+  display: none;
+}
+#canvas.focus.close .label.near {
+  display: inline;
+}
+.box {
+  position: fixed;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+#name {
+  top: 14px;
+  left: 14px;
+  padding: 8px 14px;
+}
+#name b,
+#name span {
+  display: block;
+}
+#name span,
+.muted {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+#tools {
+  bottom: 14px;
+  left: 14px;
+  display: flex;
+  padding: 2px;
+}
+#tools button {
+  min-width: 32px;
+  height: 30px;
+}
+#details {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(340px, 85vw);
+  padding: 16px;
+  overflow-y: auto;
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+}
+#details[hidden] {
+  display: none;
+}
+#details h1 {
+  margin: 0 32px 2px 0;
+  font-size: 17px;
+}
+#details h2 {
+  margin: 18px 0 4px;
+  font-size: 14px;
+}
+#details p {
+  margin: 0;
+}
+#details img {
+  display: block;
+  max-width: 100%;
+  max-height: 460px;
+  margin: 16px auto 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+#details ul {
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+#details li button {
+  width: 100%;
+  padding: 6px 8px;
+  text-align: left;
+}
+#details li span {
+  display: block;
+}
+#close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+}

@@ -4,8 +4,10 @@ import { memo, useState } from "react";
 import type { ScreenKind } from "@/api/types";
 import { screenKinds } from "@/lib/labels";
 import { shotUrl } from "@/logic/shots";
+import { ChangeMark, markLabel } from "../history/change-mark";
 import type { ScreenFlowNode } from "./build-graph";
 import { useCanvasStore } from "./canvas-store";
+import { type Shape, useTinyShot } from "./tiny-shot";
 
 const kindIcons: Partial<Record<ScreenKind, LucideIcon>> = {
   tab: RectangleEllipsis,
@@ -18,12 +20,14 @@ export const ScreenNode = memo(function ScreenNode({ id, data }: NodeProps<Scree
   const selected = useCanvasStore((state) => state.selectedId === id);
   const bright = useCanvasStore((state) => state.brightScreens?.has(id) ?? false);
   const sharp = useCanvasStore((state) => state.sharpScreens.has(id));
+  const mark = useCanvasStore((state) => state.marks?.get(id));
   const KindIcon = kindIcons[data.kind];
   return (
     <div
       className="screen-node"
       data-selected={selected || undefined}
       data-bright={bright || undefined}
+      data-mark={mark}
       data-off={data.removed || data.hidden || undefined}
     >
       <div className="screen-title">
@@ -36,7 +40,13 @@ export const ScreenNode = memo(function ScreenNode({ id, data }: NodeProps<Scree
         <span>{data.title}</span>
       </div>
       <div className="screen-frame" style={{ height: data.frameHeight, borderRadius: data.radius }}>
-        {data.shotId ? <Screenshot key={data.shotHash} id={data.shotId} hash={data.shotHash} sharp={sharp} /> : <Placeholder />}
+        {data.shotId ? <Screenshot key={data.shotHash} id={data.shotId} hash={data.shotHash} sharp={sharp} shape={{ width: data.frameWidth, height: data.frameHeight, radius: data.radius }} /> : <Placeholder />}
+        {mark && (
+          <div className="screen-mark">
+            <ChangeMark action={mark} />
+            <span>{markLabel(mark)}</span>
+          </div>
+        )}
         <div className="screen-badges">
           {data.removed && <span className="bg-destructive">Removed</span>}
           {data.hidden && <span className="bg-neutral-600">Hidden here</span>}
@@ -54,12 +64,14 @@ export const ScreenNode = memo(function ScreenNode({ id, data }: NodeProps<Scree
   );
 });
 
-/** Small image first; the full one fades in over it when zoomed in close. */
-function Screenshot({ id, hash, sharp }: { id: string; hash: string; sharp: boolean }) {
+/** Small image first; the full one fades in over it when zoomed in close, and a tiny copy replaces it in the overview. */
+function Screenshot({ id, hash, sharp, shape }: { id: string; hash: string; sharp: boolean; shape: Shape }) {
   const [ready, setReady] = useState(false);
+  const tiny = useTinyShot(hash, shape);
   return (
     <>
-      <img src={shotUrl({ id, hash }, "thumb")} alt="" draggable={false} decoding="async" />
+      {tiny.url && <img src={tiny.url} alt="" draggable={false} className="shot-tiny" />}
+      <img src={shotUrl({ id, hash }, "thumb")} alt="" draggable={false} decoding="async" onLoad={tiny.onLoad} className="shot-small" />
       {sharp && (
         <img
           src={shotUrl({ id, hash }, "full")}

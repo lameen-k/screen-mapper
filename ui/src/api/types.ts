@@ -1,3 +1,7 @@
+export type { Actor } from "./generated/Actor";
+export type { Change } from "./generated/Change";
+export type { ChangeAction } from "./generated/ChangeAction";
+export type { ChangeEntry } from "./generated/ChangeEntry";
 export type { ChangeEvent } from "./generated/ChangeEvent";
 export type { Connection } from "./generated/Connection";
 export type { ConnectionInput } from "./generated/ConnectionInput";
@@ -6,6 +10,7 @@ export type { FormFactor } from "./generated/FormFactor";
 export type { Group } from "./generated/Group";
 export type { GroupInput } from "./generated/GroupInput";
 export type { Hotspot } from "./generated/Hotspot";
+export type { ItemKind } from "./generated/ItemKind";
 export type { Platform } from "./generated/Platform";
 export type { Project } from "./generated/Project";
 export type { ProjectInput } from "./generated/ProjectInput";

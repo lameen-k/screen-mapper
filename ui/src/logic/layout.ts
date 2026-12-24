@@ -248,3 +248,16 @@ export function groupArea(positions: Point[], size: Size): Rect {
     height: Math.max(...positions.map(({ y }) => y)) + size.height + bottom - above,
   };
 }
+
+/** The smallest box around all boxes, with a margin. */
+export function surround(boxes: Rect[], margin = 0): Rect {
+  if (boxes.length === 0) return { x: 0, y: 0, width: 1, height: 1 };
+  const left = Math.min(...boxes.map((box) => box.x)) - margin;
+  const top = Math.min(...boxes.map((box) => box.y)) - margin;
+  return {
+    x: left,
+    y: top,
+    width: Math.max(...boxes.map((box) => box.x + box.width)) + margin - left,
+    height: Math.max(...boxes.map((box) => box.y + box.height)) + margin - top,
+  };
+}

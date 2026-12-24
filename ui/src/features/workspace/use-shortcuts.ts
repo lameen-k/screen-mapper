@@ -2,9 +2,9 @@ import { useEffect } from "react";
 import { defaultDisplay, isDrawn } from "@/logic/view";
 import type { Workspace } from "./workspace-context";
 
-/** Escape clears the route, then the selection. Arrow keys follow connections of the selected screen. */
+/** Escape clears the route, then the selection, then the shown change. Arrow keys follow connections of the selected screen. */
 export function useShortcuts(workspace: Workspace, enabled: boolean) {
-  const { selected, select, route, setRoute, connections, view } = workspace;
+  const { selected, select, route, setRoute, shownChange, showChange, connections, view } = workspace;
   useEffect(() => {
     if (!enabled) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -12,6 +12,7 @@ export function useShortcuts(workspace: Workspace, enabled: boolean) {
       if (event.key === "Escape") {
         if (route) setRoute(null);
         else if (selected) select(null);
+        else if (shownChange) showChange(null);
         return;
       }
       if (!selected || view === "compare") return;
@@ -27,7 +28,7 @@ export function useShortcuts(workspace: Workspace, enabled: boolean) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [enabled, selected, select, route, setRoute, connections, view]);
+  }, [enabled, selected, select, route, setRoute, shownChange, showChange, connections, view]);
 }
 
 /** Typing, or using a menu, dialog or tab list that has its own keys. */

@@ -10,6 +10,8 @@ Your coding agent builds the map and keeps it true to the code. You look around,
 - **One flow, many devices.** Compare the same screen on iPhone, Android and tablet.
 - **Knows what is out of date.** Screenshots are flagged when a screen's code changes.
 - **Your edits are safe.** An agent's sync never overwrites or deletes your work.
+- **See what changed.** History shows on the map what an agent added, changed or removed, and any step can be undone.
+- **Easy to share.** Save the map as an image or as one web page that works offline.
 - **Yours.** Runs on your computer, keeps data in one folder and sends nothing anywhere.
 
 ## Run it

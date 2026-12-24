@@ -1,7 +1,7 @@
 import { Play, RotateCcw, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { api } from "@/api/client";
-import { useChange } from "@/api/queries";
+import { useChange, useRemove } from "@/api/queries";
 import type { Screen, ScreenInput } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { groupColor } from "@/lib/colors";
@@ -11,14 +11,15 @@ import { IconButton } from "../shared/icon-button";
 import { useWorkspace } from "../workspace/workspace-context";
 import { ConnectionsSection } from "./connections-section";
 import { DetailsSection } from "./details-section";
+import { ShownChangeNote } from "../history/shown-change-note";
 import { ScreenshotSection } from "./screenshot-section";
 
 /** Everything about the selected screen. */
 export function Inspector({ screen }: { screen: Screen }) {
-  const { map, select, play } = useWorkspace();
+  const { map, project, select, play } = useWorkspace();
   const [deleting, setDeleting] = useState(false);
   const update = useChange((input: ScreenInput) => api.updateScreen(screen.id, input));
-  const remove = useChange(() => api.deleteScreen(screen.id));
+  const remove = useRemove(project, api.deleteScreen);
   const group = map.groups.find((item) => item.id === screen.groupId);
   const removed = screen.lifecycle === "removed";
 
@@ -62,6 +63,7 @@ export function Inspector({ screen }: { screen: Screen }) {
             </div>
           </div>
         )}
+        <ShownChangeNote screen={screen} />
         <ScreenshotSection screen={screen} />
         <ConnectionsSection screen={screen} />
         <DetailsSection screen={screen} onSave={(input) => update.mutate(input)} />
@@ -78,10 +80,13 @@ export function Inspector({ screen }: { screen: Screen }) {
         onOpenChange={setDeleting}
         title={`Delete "${screen.title}"?`}
         action="Delete screen"
-        onConfirm={() => remove.mutate(undefined, { onSuccess: () => select(null) })}
+        onConfirm={() => {
+          select(null);
+          remove.mutate(screen.id);
+        }}
       >
-        Its screenshots and connections are deleted too. This cannot be undone.
-        {!removed && " Agents will not add it back when they sync."}
+        Its screenshots and connections are deleted too. {!removed && "Agents will not add it back when they sync. "}
+        You can undo this.
       </ConfirmDialog>
     </aside>
   );

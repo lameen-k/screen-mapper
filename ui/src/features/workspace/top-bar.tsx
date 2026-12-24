@@ -1,7 +1,7 @@
 import { Check, ChevronsUpDown, Pencil, Play, Plug, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "@/api/client";
-import { useChange, useProjects } from "@/api/queries";
+import { useProjects, useRemove } from "@/api/queries";
 import type { Target } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,8 +14,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { navigate } from "@/lib/router";
+import { shortcut } from "@/lib/shortcut";
 import { type View, workspaceHref } from "@/lib/workspace-url";
 import { ConnectAgentDialog } from "../connect/connect-agent";
+import { HistoryButtons } from "../history/history-buttons";
+import { ShareMenu } from "../share/share-menu";
 import { ConfirmDialog } from "../shared/confirm-dialog";
 import { DeviceIcon } from "../shared/device-icon";
 import { IconButton } from "../shared/icon-button";
@@ -24,8 +27,6 @@ import { ThemeMenu } from "../shared/theme-menu";
 import { SearchDialog } from "./search-dialog";
 import { TargetDialog } from "./target-dialog";
 import { useWorkspace } from "./workspace-context";
-
-const isMac = navigator.userAgent.includes("Mac");
 
 export function TopBar() {
   const { view, setView, play, screens } = useWorkspace();
@@ -65,13 +66,15 @@ export function TopBar() {
         </TabsList>
       </Tabs>
       <div className="flex items-center justify-end gap-1">
+        <HistoryButtons />
         <Button variant="outline" size="sm" className="gap-2 px-2.5 font-normal text-muted-foreground" onClick={() => setSearching(true)}>
           <Search /> Search
-          <kbd className="font-sans text-xs opacity-70">{isMac ? "⌘K" : "Ctrl K"}</kbd>
+          <kbd className="font-sans text-xs opacity-70">{shortcut("K")}</kbd>
         </Button>
         <IconButton label="Play the app" disabled={screens.length === 0} onClick={() => play()}>
           <Play />
         </IconButton>
+        <ShareMenu />
         <IconButton label="Connect an agent" onClick={() => setConnecting(true)}>
           <Plug />
         </IconButton>
@@ -110,10 +113,10 @@ function ProjectSwitcher() {
 }
 
 function TargetSwitcher() {
-  const { map, target, setTarget } = useWorkspace();
+  const { map, project, target, setTarget } = useWorkspace();
   const [editing, setEditing] = useState<Target | "new" | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const remove = useChange(api.deleteTarget);
+  const remove = useRemove(project, api.deleteTarget);
   return (
     <>
       <DropdownMenu>
@@ -153,7 +156,7 @@ function TargetSwitcher() {
         action="Delete target"
         onConfirm={() => remove.mutate(target.id)}
       >
-        All screenshots taken on it are deleted too. Screens and connections stay. This cannot be undone.
+        All screenshots taken on it are deleted too. Screens and connections stay. You can undo this.
       </ConfirmDialog>
     </>
   );

@@ -71,9 +71,16 @@ export const api = {
   deleteConnection: (id: string) => request<void>("DELETE", `/connections/${enc(id)}`),
 
   putShot: (project: string, { screenId, targetId, state, sourceHash }: ShotPlace & { sourceHash?: string }, image: Blob) => {
-    const query = new URLSearchParams({ screen: screenId, target: targetId, state });
+    const query = new URLSearchParams({ screen: screenId, target: targetId, state, by: "user" });
     if (sourceHash) query.set("sourceHash", sourceHash);
     return request<T.Shot>("PUT", `/projects/${enc(project)}/shots?${query}`, image);
   },
   deleteShot: (id: string) => request<void>("DELETE", `/shots/${enc(id)}`),
+
+  /** Newest first. */
+  changes: (project: string) => request<T.Change[]>("GET", `/projects/${enc(project)}/changes`),
+  /** Without an id: the person's latest change. */
+  undo: (project: string, changeId?: string) => request<T.Change>("POST", `/projects/${enc(project)}/undo`, { changeId }),
+  redo: (project: string, changeId?: string) => request<T.Change>("POST", `/projects/${enc(project)}/redo`, { changeId }),
+  exportMap: (project: string) => request<unknown>("GET", `/projects/${enc(project)}/export`),
 };

@@ -10,6 +10,7 @@
     "demo": "node scripts/demo.mjs",
     "check": "cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace && pnpm check:ui",
     "check:ui": "pnpm --filter ui lint && pnpm --filter ui typecheck && pnpm --filter ui test",
+    "e2e": "pnpm --filter ui build && cargo build -p screenview-server && pnpm --filter ui e2e",
     "types": "cargo test -p screenview-core export_bindings",
     "build": "pnpm --filter ui build && cargo build --release -p screenview-server",
     "desktop": "pnpm --filter desktop tauri dev"

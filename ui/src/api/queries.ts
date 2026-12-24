@@ -1,6 +1,7 @@
 import { MutationCache, QueryCache, QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { toast } from "sonner";
+import { describeChange } from "@/logic/history";
 import { ApiError, api } from "./client";
 import type { ChangeEvent, ProjectMap, ScreenPosition } from "./types";
 
@@ -9,6 +10,8 @@ const keys = {
   projects: ["projects"] as const,
   maps: ["map"] as const,
   map: (project: string) => ["map", project] as const,
+  histories: ["changes"] as const,
+  history: (project: string) => ["changes", project] as const,
 };
 
 /** Signed out in the meantime: asking for the status again brings up the login page. */
@@ -37,16 +40,54 @@ export const useProjects = () => useQuery({ queryKey: keys.projects, queryFn: ap
 export const useProjectMap = (project: string) =>
   useQuery({ queryKey: keys.map(project), queryFn: () => api.map(project) });
 
+const changesQuery = (project: string) => ({ queryKey: keys.history(project), queryFn: () => api.changes(project) });
+/** Every step in the project's history, newest first. */
+export const useChanges = (project: string) => useQuery(changesQuery(project));
+
+const refresh = (client: QueryClient) =>
+  Promise.all([keys.maps, keys.projects, keys.histories].map((queryKey) => client.invalidateQueries({ queryKey })));
+
 /** Runs a change, then refreshes what is on screen. Errors are shown as a toast. */
 export function useChange<Input, Result>(change: (input: Input) => Promise<Result>) {
   const client = useQueryClient();
+  return useMutation({ mutationFn: change, onSuccess: () => refresh(client) });
+}
+
+/** Undoes or redoes a change: the one given, or else the person's latest. */
+export function useTravel(project: string) {
+  const client = useQueryClient();
   return useMutation({
-    mutationFn: change,
-    onSuccess: () =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: keys.maps }),
-        client.invalidateQueries({ queryKey: keys.projects }),
-      ]),
+    mutationFn: ({ direction, changeId }: { direction: "undo" | "redo"; changeId?: string }) => api[direction](project, changeId),
+    onSuccess: async (change) => {
+      toast(change.undone ? "Undone" : "Redone", { id: "travel", description: describeChange(change), duration: 4000, action: undefined });
+      await refresh(client);
+    },
+  });
+}
+
+/** Deletes something by id, and offers to undo it. */
+export function useRemove(project: string, remove: (id: string) => Promise<void>) {
+  const client = useQueryClient();
+  const { mutate: travel } = useTravel(project);
+  return useMutation({
+    mutationFn: remove,
+    onSuccess: async (_result, id) => {
+      const [changes] = await Promise.all([client.fetchQuery({ ...changesQuery(project), staleTime: 0 }), refresh(client)]);
+      const change = changes.find(({ undone, entries }) => !undone && entries.some((entry) => entry.id === id && entry.action === "removed"));
+      if (!change) return;
+      toast(describeChange(change), {
+        id: "travel",
+        duration: 8000,
+        action: {
+          label: "Undo",
+          onClick: (event) => {
+            // Stays open, because the answer takes its place.
+            event.preventDefault();
+            travel({ direction: "undo", changeId: change.id });
+          },
+        },
+      });
+    },
   });
 }
 
@@ -81,13 +122,21 @@ export function useLiveUpdates() {
   useEffect(() => {
     const source = new EventSource("/api/events");
     let dropped = false;
-    source.addEventListener("change", (event) => {
-      const { projectId } = JSON.parse(event.data) as ChangeEvent;
+    const waiting = new Set<string>();
+    const update = () => {
+      const changed = new Set(waiting);
+      waiting.clear();
       void client.invalidateQueries({ queryKey: keys.projects });
+      void client.invalidateQueries({ queryKey: keys.histories });
       void client.invalidateQueries({
         queryKey: keys.maps,
-        predicate: (query) => (query.state.data as ProjectMap | undefined)?.project.id === projectId,
+        predicate: (query) => changed.has((query.state.data as ProjectMap | undefined)?.project.id ?? ""),
       });
+    };
+    source.addEventListener("change", (event) => {
+      // An agent uploads many screenshots in a row. One refresh covers all that arrive together.
+      if (waiting.size === 0) setTimeout(update, 120);
+      waiting.add((JSON.parse(event.data) as ChangeEvent).projectId);
     });
     source.addEventListener("error", () => {
       dropped = true;

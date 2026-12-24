@@ -1,11 +1,9 @@
 import { RotateCcw, Trash2 } from "lucide-react";
-import { useState } from "react";
 import { api } from "@/api/client";
-import { useChange } from "@/api/queries";
+import { useChange, useRemove } from "@/api/queries";
 import type { Connection, ConnectionInput } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { connectionKinds } from "@/lib/labels";
-import { ConfirmDialog } from "../shared/confirm-dialog";
 import { DraftInput } from "../shared/draft-field";
 import { Field } from "../shared/form-dialog";
 import { OptionSelect } from "../shared/option-select";
@@ -14,10 +12,9 @@ import { TargetChecks } from "./target-checks";
 
 /** Changes are saved as they are made. While it is open, the tappable area can be drawn on the screenshot. */
 export function ConnectionEditor({ connection, title }: { connection: Connection; title: string }) {
-  const { map, target, selected, setEditing } = useWorkspace();
-  const [deleting, setDeleting] = useState(false);
+  const { map, project, target, selected, setEditing } = useWorkspace();
   const { mutate: update } = useChange((input: ConnectionInput) => api.updateConnection(connection.id, input));
-  const remove = useChange(() => api.deleteConnection(connection.id));
+  const remove = useRemove(project, api.deleteConnection);
   const outgoing = connection.fromId === selected?.id;
   const removed = connection.lifecycle === "removed";
   const allTargets = map.targets.map((target) => target.id);
@@ -63,19 +60,18 @@ export function ConnectionEditor({ connection, title }: { connection: Connection
             <RotateCcw /> Restore
           </Button>
         )}
-        <Button variant="ghost" size="xs" className="ml-auto text-destructive hover:text-destructive" onClick={() => setDeleting(true)}>
+        <Button
+          variant="ghost"
+          size="xs"
+          className="ml-auto text-destructive hover:text-destructive"
+          onClick={() => {
+            setEditing(null);
+            remove.mutate(connection.id);
+          }}
+        >
           <Trash2 /> Delete
         </Button>
       </div>
-      <ConfirmDialog
-        open={deleting}
-        onOpenChange={setDeleting}
-        title="Delete this connection?"
-        action="Delete connection"
-        onConfirm={() => remove.mutate(undefined, { onSuccess: () => setEditing(null) })}
-      >
-        {removed ? "This cannot be undone." : "This cannot be undone. Agents will not add it back when they sync."}
-      </ConfirmDialog>
     </li>
   );
 }

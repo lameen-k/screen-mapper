@@ -32,7 +32,7 @@ export function GroupDialog({ group, onClose }: { group: Group | null; onClose: 
         <legend className="mb-2 text-xs font-medium text-muted-foreground">Colour</legend>
         <div className="flex gap-2">
           {groupColors.map((option) => (
-            <label key={option} className="rounded-full has-focus-visible:ring-2 has-focus-visible:ring-ring">
+            <label key={option} className="relative rounded-full has-focus-visible:ring-2 has-focus-visible:ring-ring">
               <input type="radio" name="color" value={option} checked={option === color} onChange={() => setColor(option)} className="peer sr-only" />
               <span
                 title={option}

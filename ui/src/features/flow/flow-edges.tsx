@@ -2,6 +2,7 @@ import { EdgeLabelRenderer, type EdgeProps, useInternalNode } from "@xyflow/reac
 import { memo, useState } from "react";
 import { type EdgePath, curvedPath, routedPath, routeStillFits } from "@/logic/edge-path";
 import { type Rect, TITLE_HEIGHT } from "@/logic/layout";
+import { ChangeMark } from "../history/change-mark";
 import type { FlowNode, GroupFlowEdge, ScreenFlowEdge } from "./build-graph";
 import { useCanvasStore } from "./canvas-store";
 
@@ -17,6 +18,7 @@ export const ConnectionEdge = memo(function ConnectionEdge({ id, source, target,
   const from = useRect(source, TITLE_HEIGHT);
   const to = useRect(target, TITLE_HEIGHT);
   const step = useCanvasStore((state) => state.brightEdges?.get(id));
+  const mark = useCanvasStore((state) => state.marks?.get(id));
   const [hovered, setHovered] = useState(false);
   if (!from || !to || !data) return null;
 
@@ -29,6 +31,7 @@ export const ConnectionEdge = memo(function ConnectionEdge({ id, source, target,
         className="screen-edge"
         data-kind={data.kind}
         data-bright={bright || undefined}
+        data-mark={mark}
         data-crossing={data.crossesGroups || undefined}
         data-off={data.removed || undefined}
         onMouseEnter={() => setHovered(true)}
@@ -37,17 +40,19 @@ export const ConnectionEdge = memo(function ConnectionEdge({ id, source, target,
         <Arrow path={path} />
         <path d={path.d} className="edge-hit react-flow__edge-interaction" />
       </g>
-      {(data.trigger || step) && (
+      {(data.trigger || step || mark) && (
         <EdgeLabelRenderer>
           <div
             className="edge-label"
             data-bright={bright || undefined}
             data-hovered={hovered || undefined}
             data-step={step ?? undefined}
+            data-mark={mark}
             data-crossing={data.crossesGroups || undefined}
             style={{ transform: `translate(-50%, -50%) translate(${path.label.x}px, ${path.label.y}px)` }}
           >
             {step && <b>{step}</b>}
+            {mark && <ChangeMark action={mark} />}
             <span>{data.trigger || "Continue"}</span>
           </div>
         </EdgeLabelRenderer>

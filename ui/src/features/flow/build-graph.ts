@@ -99,18 +99,20 @@ interface EdgeInput {
   connections: Connection[];
   layout: AutoLayout;
   display: DisplayOptions;
-  /** Always drawn, even when their kind is hidden. */
-  route: Connection[] | null;
+  /** Ids of connections that are drawn even when their kind is hidden. */
+  pointedOut: string[];
 }
 
-export function buildEdges({ screens, connections, layout, display, route }: EdgeInput): FlowEdge[] {
+export function buildEdges({ screens, connections, layout, display, pointedOut }: EdgeInput): FlowEdge[] {
   const groupOf = new Map(screens.map((screen) => [screen.id, screen.groupId]));
-  const onRoute = new Set(route?.map((connection) => connection.id));
+  const always = new Set(pointedOut);
   const drawn = connections.filter(
-    (connection) => (isDrawn(connection, display) || onRoute.has(connection.id)) && connection.fromId !== connection.toId,
+    (connection) => (isDrawn(connection, display) || always.has(connection.id)) && connection.fromId !== connection.toId,
   );
+  const titles = new Map(screens.map((screen) => [screen.id, screen.title]));
   const single = drawn.map((connection): ScreenFlowEdge => ({
     id: connection.id,
+    ariaLabel: `${titles.get(connection.fromId)} → ${titles.get(connection.toId)}: ${connection.trigger}`,
     type: "connection",
     source: connection.fromId,
     target: connection.toId,
@@ -124,6 +126,7 @@ export function buildEdges({ screens, connections, layout, display, route }: Edg
   }));
   const merged = groupLinks(screens, drawn).map((link): GroupFlowEdge => ({
     id: `groups:${link.id}`,
+    ariaLabel: `${link.count} connections between groups`,
     type: "groups",
     source: groupNodeId(link.fromGroupId),
     target: groupNodeId(link.toGroupId),

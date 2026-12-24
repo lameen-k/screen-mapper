@@ -8,9 +8,19 @@
  */
 .flow {
   --scale: 1;
-  --xy-background-color: var(--canvas);
+  --xy-background-color: transparent;
+  overflow: hidden;
   --xy-attribution-background-color: transparent;
-  --xy-background-pattern-color: var(--canvas-dot);
+}
+
+/* A layer of its own. Without it WebKit draws the whole map again for every frame of a pan or zoom. */
+.react-flow__viewport {
+  will-change: transform;
+}
+.dots {
+  position: absolute;
+  background-image: radial-gradient(circle, var(--canvas-dot) 1.2px, transparent 1.6px);
+  will-change: transform;
 }
 
 /* Screens */
@@ -87,6 +97,14 @@
   object-position: top;
   transition: opacity 160ms ease;
 }
+/* The tiny copy has round corners already. Not cutting them off here makes zooming out faster. */
+.flow[data-overview] .screen-frame:has(.shot-tiny) {
+  overflow: visible;
+}
+.flow[data-overview] .shot-tiny + .shot-small,
+.flow:not([data-overview]) .shot-tiny {
+  visibility: hidden;
+}
 .screen-node:hover .screen-frame {
   box-shadow:
     0 0 0 4px var(--bezel),
@@ -97,7 +115,7 @@
     0 0 0 4px var(--bezel),
     0 0 0 calc(4px + 2.5px * var(--scale)) var(--primary);
 }
-.screen-node[data-off] .screen-frame > :not(.screen-badges) {
+.screen-node[data-off] .screen-frame > :not(.screen-badges, .screen-mark) {
   opacity: 0.4;
   filter: grayscale(0.8);
 }
@@ -320,23 +338,29 @@
   opacity: 1;
 }
 .flow[data-level="far"]:not([data-focus]) {
-  & .screen-node {
-    opacity: 0.13;
-  }
   & .react-flow__node-screen,
   & .screen-edge {
     pointer-events: none !important;
   }
+  /* One veil per group, over its screens. Fading each screen looks the same but is slow to draw. */
   & .react-flow__node-area {
+    z-index: 2 !important;
     pointer-events: all !important;
     cursor: pointer;
   }
   & .group-node {
-    background: color-mix(in oklab, var(--group) 13%, transparent);
+    background: color-mix(in oklab, color-mix(in oklab, var(--group) 13%, var(--canvas)) 87%, transparent);
   }
   & .screen-edge,
   & .group-label {
     opacity: 0;
+  }
+  /* Too small to read or notice under the veil, but drawing them takes time. */
+  & .screen-title {
+    visibility: hidden;
+  }
+  & .screen-frame {
+    box-shadow: none;
   }
   & .group-card {
     opacity: 1;
@@ -359,21 +383,77 @@
   }
 }
 
+/* What a change from the history touched. Symbols and words say it as well as colours. */
+[data-mark="added"] {
+  --mark: var(--added);
+}
+[data-mark="changed"] {
+  --mark: var(--changed);
+}
+[data-mark="removed"] {
+  --mark: var(--removed);
+}
+.screen-node[data-mark]:not([data-selected]) .screen-frame {
+  box-shadow:
+    0 0 0 4px var(--bezel),
+    0 0 0 calc(4px + 2.5px * var(--scale)) var(--mark);
+}
+.screen-mark {
+  position: absolute;
+  inset: 10px auto auto 10px;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.25em;
+  border-radius: 99px;
+  font-size: calc(13px * min(var(--scale), 4));
+  font-weight: 600;
+  line-height: 1;
+  color: #fff;
+  background: var(--mark);
+}
+.screen-mark > :first-child {
+  width: 1.3em;
+  height: 1.3em;
+}
+.screen-mark span:last-child {
+  padding-right: 0.5em;
+}
+/* Zoomed out there is only room for the symbol. */
+.flow:not([data-level="close"]) .screen-mark span:last-child {
+  display: none;
+}
+.screen-edge[data-mark] .edge-line {
+  stroke: var(--mark);
+}
+.screen-edge[data-mark] .edge-head {
+  fill: var(--mark);
+}
+.screen-edge[data-mark="removed"] .edge-line {
+  stroke-dasharray: calc(6px * var(--scale)) calc(6px * var(--scale));
+}
+.edge-label[data-mark] {
+  opacity: 1;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.2em;
+  color: var(--foreground);
+  border-color: var(--mark);
+}
+.edge-label[data-mark] > :first-child {
+  width: 1.4em;
+  height: 1.4em;
+}
+.edge-label[data-mark] > span:last-child {
+  padding-right: 0.4em;
+}
+.flow:not([data-level="close"]) .edge-label[data-mark]:not([data-hovered]) > span:last-child {
+  display: none;
+}
+
 /* Controls */
-/* There is nothing to find in the small map while the whole map fits the window. */
-.react-flow__minimap {
-  transition: opacity 180ms ease;
-}
-.flow[data-whole] .react-flow__minimap {
-  opacity: 0;
-  pointer-events: none;
-}
 .group-node .react-flow__handle {
   visibility: hidden;
-}
-.react-flow__minimap {
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--background);
 }

@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { Connection, ProjectMap, Screen, Target } from "@/api/types";
+import type { Change, Connection, ProjectMap, Screen, Target } from "@/api/types";
 import type { View } from "@/lib/workspace-url";
 import type { ShotIndex } from "@/logic/shots";
 import type { DisplayOptions } from "@/logic/view";
@@ -25,10 +25,18 @@ export interface Workspace {
   /** A route being shown on the canvas. */
   route: Connection[] | null;
   setRoute: (route: Connection[] | null) => void;
+  historyOpen: boolean;
+  setHistoryOpen: (open: boolean) => void;
+  /** The change from the history that the canvas points out. */
+  shownChange: Change | null;
+  /** Opens the history at a change and points it out on the canvas. */
+  showChange: (changeId: string | null) => void;
   /** The connection open in the inspector's editor. */
   editing: string | null;
   setEditing: (connectionId: string | null) => void;
   play: (screenId?: string) => void;
+  /** Where the canvas draws its small map: beside the canvas, so that it never covers a screen. */
+  minimapSlot: HTMLElement | null;
 }
 
 export const WorkspaceContext = createContext<Workspace | null>(null);

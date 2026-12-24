@@ -1,0 +1,74 @@
+/* Colour tokens. Everything in the interface uses these, and so do the files made with Share. */
+:root {
+  --radius: 0.5rem;
+  --background: oklch(0.995 0.001 270);
+  --foreground: oklch(0.22 0.012 270);
+  --canvas: oklch(0.967 0.003 270);
+  --canvas-dot: oklch(0.88 0.006 270);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.52 0.18 274);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.955 0.004 270);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.955 0.004 270);
+  --muted-foreground: oklch(0.51 0.014 270);
+  --accent: oklch(0.945 0.006 270);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.56 0.2 25);
+  --border: oklch(0.915 0.005 270);
+  --input: oklch(0.885 0.007 270);
+  --ring: oklch(0.58 0.17 274);
+  --edge: oklch(0.62 0.015 270);
+  --warning: oklch(0.58 0.13 65);
+  --added: oklch(0.56 0.14 150);
+  --changed: oklch(0.6 0.13 65);
+  --removed: oklch(0.56 0.2 25);
+  --group-slate: oklch(0.55 0.03 260);
+  --group-blue: oklch(0.57 0.17 255);
+  --group-violet: oklch(0.56 0.19 292);
+  --group-pink: oklch(0.6 0.19 350);
+  --group-red: oklch(0.59 0.2 25);
+  --group-orange: oklch(0.63 0.17 45);
+  --group-amber: oklch(0.65 0.14 75);
+  --group-green: oklch(0.57 0.14 150);
+  --group-teal: oklch(0.57 0.1 185);
+  --group-cyan: oklch(0.59 0.11 220);
+  color-scheme: light;
+}
+
+.dark {
+  --background: oklch(0.195 0.006 270);
+  --foreground: oklch(0.93 0.004 270);
+  --canvas: oklch(0.155 0.005 270);
+  --canvas-dot: oklch(0.27 0.008 270);
+  --card: oklch(0.22 0.007 270);
+  --popover: oklch(0.235 0.008 270);
+  --primary: oklch(0.6 0.17 274);
+  --secondary: oklch(0.27 0.008 270);
+  --muted: oklch(0.255 0.008 270);
+  --muted-foreground: oklch(0.69 0.012 270);
+  --accent: oklch(0.285 0.01 270);
+  --destructive: oklch(0.66 0.19 25);
+  --border: oklch(0.29 0.008 270);
+  --input: oklch(0.35 0.01 270);
+  --ring: oklch(0.66 0.16 274);
+  --edge: oklch(0.6 0.014 270);
+  --warning: oklch(0.79 0.13 80);
+  --added: oklch(0.6 0.14 150);
+  --changed: oklch(0.62 0.13 65);
+  --removed: oklch(0.6 0.2 25);
+  --group-slate: oklch(0.7 0.03 260);
+  --group-blue: oklch(0.69 0.15 255);
+  --group-violet: oklch(0.7 0.16 292);
+  --group-pink: oklch(0.72 0.16 350);
+  --group-red: oklch(0.7 0.17 25);
+  --group-orange: oklch(0.74 0.15 50);
+  --group-amber: oklch(0.79 0.14 80);
+  --group-green: oklch(0.72 0.15 150);
+  --group-teal: oklch(0.73 0.11 185);
+  --group-cyan: oklch(0.74 0.11 220);
+  color-scheme: dark;
+}

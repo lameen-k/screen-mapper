@@ -25,6 +25,7 @@ pnpm install
 pnpm dev            # server on :4747 and UI with hot reload on :4748
 pnpm demo           # fill the running server with a 48-screen sample app
 pnpm check          # everything CI runs: format, lint, types, tests
+pnpm e2e            # interface tests in Chromium and WebKit
 pnpm types          # regenerate TypeScript types after changing model.rs
 pnpm build          # UI, then the single server program in target/release
 pnpm desktop        # run the desktop app
@@ -39,7 +40,6 @@ pnpm desktop        # run the desktop app
 5. **Logic lives in `crates/core`.** The HTTP API and MCP tools are thin wrappers, so both behave the same.
 6. **Images never travel through MCP messages.** Agents upload files over HTTP.
 7. **Safe by default.** The server binds to 127.0.0.1 and checks the Host and Origin headers. Listening on any other address requires a token.
-
 8. **Every edit can be undone.** Change items only through `Store::edit`, which records history. Do not delete screenshot files yourself; history does it.
 
 Rules 1 to 3 and 8 have tests in `crates/core/src/tests.rs`. If one fails, fix the code, not the test.
@@ -50,10 +50,10 @@ Rules 1 to 3 and 8 have tests in `crates/core/src/tests.rs`. If one fails, fix t
 - Database changes: add a new migration at the end of `MIGRATIONS` in `store.rs`. Never edit an old one.
 - Behaviour changes update the matching doc in the same pull request. A choice that closes off alternatives gets a file in `docs/decisions/`.
 - Changes to MCP tools also update `crates/server/src/guide.md`, which is what agents *using* Screen View read.
-- Run `pnpm check` before you say something is done. For UI changes, also look at it with the demo data, in light and dark.
+- Run `pnpm check` before you say something is done. For UI changes, also run `pnpm e2e` (once before that: `pnpm --filter ui exec playwright install chromium webkit`) and look at it with the demo data, in light and dark.
 
 ## Style
 
 - Plain words in the interface: "screen", "group", "target", "connection". Sentence case.
 - Rust: `cargo fmt`, no clippy warnings, no `unwrap` outside tests.
-- UI: components in `ui/src/components/ui` come from shadcn; build from them. Colours come from the tokens in `ui/src/index.css`.
+- UI: components in `ui/src/components/ui` come from shadcn; build from them. Colours come from the tokens in `ui/src/tokens.css`.

@@ -13,23 +13,31 @@ interface Draft {
  */
 function useDraft({ value, onSave }: Draft) {
   const [draft, setDraft] = useState<string | null>(null);
+  // Safari has one undo list for the whole page: Cmd+Z in one field goes on to change fields that were
+  // left long ago. A new element after each edit keeps such old steps away from saved text.
+  const [edits, setEdits] = useState(0);
   return {
+    edits,
     value: draft ?? value,
     onChange: (event: { target: { value: string } }) => setDraft(event.target.value),
     onBlur: () => {
-      if (draft !== null && draft !== value) onSave(draft);
+      if (draft === null) return;
+      if (draft !== value) onSave(draft);
       setDraft(null);
+      setEdits(edits + 1);
     },
     cancel: () => setDraft(null),
   };
 }
 
-export function DraftInput({ value, onSave, required, ...props }: Draft & Omit<ComponentProps<typeof Input>, "value">) {
-  const { cancel, ...draft } = useDraft({ value, onSave: (next) => (required && !next.trim() ? undefined : onSave(next.trim())) });
+export function DraftInput({ value, onSave, required, autoFocus, ...props }: Draft & Omit<ComponentProps<typeof Input>, "value">) {
+  const { cancel, edits, ...draft } = useDraft({ value, onSave: (next) => (required && !next.trim() ? undefined : onSave(next.trim())) });
   return (
     <Input
       {...props}
       {...draft}
+      key={edits}
+      autoFocus={autoFocus && edits === 0}
       onKeyDown={(event) => {
         if (event.key === "Enter") event.currentTarget.blur();
         if (event.key !== "Escape") return;
@@ -40,12 +48,14 @@ export function DraftInput({ value, onSave, required, ...props }: Draft & Omit<C
   );
 }
 
-export function DraftTextarea({ value, onSave, ...props }: Draft & Omit<ComponentProps<typeof Textarea>, "value">) {
-  const { cancel, ...draft } = useDraft({ value, onSave });
+export function DraftTextarea({ value, onSave, autoFocus, ...props }: Draft & Omit<ComponentProps<typeof Textarea>, "value">) {
+  const { cancel, edits, ...draft } = useDraft({ value, onSave });
   return (
     <Textarea
       {...props}
       {...draft}
+      key={edits}
+      autoFocus={autoFocus && edits === 0}
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;
         event.stopPropagation();

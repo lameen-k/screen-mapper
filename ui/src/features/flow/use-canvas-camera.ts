@@ -7,6 +7,8 @@ import { useCanvasStore } from "./canvas-store";
 
 export const MIN_ZOOM = 0.04;
 export const MAX_ZOOM = 2.5;
+/** Below this width in pixels, a screen shows the tiny copy of its screenshot. */
+const OVERVIEW_WIDTH = 80;
 
 /** Reads the setting each time, because it can change while the app is open. */
 const flightTime = () => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 420);
@@ -21,7 +23,7 @@ interface Flight {
 }
 
 /** Moves around the canvas, and keeps the level of detail in step with the zoom. */
-export function useCanvasCamera(container: RefObject<HTMLDivElement | null>) {
+export function useCanvasCamera(container: RefObject<HTMLDivElement | null>, frameWidth: number) {
   const { setViewport, getViewport, getNodesBounds, getNode, getNodes } = useReactFlow<FlowNode, FlowEdge>();
 
   const applyZoom = useCallback(
@@ -31,13 +33,12 @@ export function useCanvasCamera(container: RefObject<HTMLDivElement | null>) {
       const scale = String(labelScale(zoom));
       if (element.style.getPropertyValue("--scale") !== scale) element.style.setProperty("--scale", scale);
       const { level } = useCanvasStore.getState();
-      const next = zoomLevel(zoom, level);
-      element.setAttribute("data-level", next);
+      const next = zoomLevel(zoom, frameWidth, level);
+      element.toggleAttribute("data-overview", zoom * frameWidth < OVERVIEW_WIDTH);
+      if (element.dataset.level !== next) element.setAttribute("data-level", next);
       if (next !== level) useCanvasStore.setState({ level: next });
-      const { width, height } = getNodesBounds(getNodes());
-      element.toggleAttribute("data-whole", width * zoom <= element.clientWidth && height * zoom <= element.clientHeight);
     },
-    [container, getNodes, getNodesBounds],
+    [container, frameWidth],
   );
   /** Once the canvas is still, sharpens what is in view. Doing it on the way would load images nobody looks at. */
   const sharpen = useCallback(

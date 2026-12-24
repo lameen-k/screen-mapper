@@ -1,7 +1,5 @@
 import {
-  Background,
   type Connection as NewConnection,
-  MiniMap,
   ReactFlow,
   ReactFlowProvider,
   useNodesState,
@@ -12,16 +10,20 @@ import { api } from "@/api/client";
 import { useChange, useMoveScreens } from "@/api/queries";
 import { frameSize, layoutInput } from "@/logic/layout";
 import { sectionByGroup } from "@/logic/tree";
-import { isDrawn, neighbours } from "@/logic/view";
+import { isDrawn } from "@/logic/view";
+import { ChangeLegend } from "../history/change-legend";
 import { useWorkspace } from "../workspace/workspace-context";
 import { buildEdges, buildNodes, type FlowEdge, type FlowNode, reuseNodes } from "./build-graph";
 import { CanvasToolbar } from "./canvas-toolbar";
 import { useCanvasStore } from "./canvas-store";
 import { ConnectionEdge, GroupsEdge } from "./flow-edges";
+import { Dots } from "./dots";
+import { highlight } from "./highlight";
 import { GroupNode } from "./group-node";
 import { ScreenNode } from "./screen-node";
 import { useAutoLayout } from "./use-auto-layout";
 import { MAX_ZOOM, MIN_ZOOM, useCanvasCamera } from "./use-canvas-camera";
+import { SmallMap } from "./small-map";
 import { ZoomControls } from "./zoom-controls";
 import "./flow.css";
 
@@ -41,15 +43,15 @@ export function FlowCanvas() {
 
 function Canvas() {
   const workspace = useWorkspace();
-  const { map, project, target, shots, screens, connections, display, selected, select, route, setEditing } = workspace;
+  const { map, project, target, shots, screens, connections, display, selected, select, route, shownChange, minimapSlot, setEditing } = workspace;
   const container = useRef<HTMLDivElement>(null);
-  const camera = useCanvasCamera(container);
   const [nodes, setNodes, onNodesChange] = useNodesState<FlowNode>([]);
   const dragging = useRef(false);
   const clickedOnCanvas = useRef(false);
   const place = `${project}/${target.id}`;
 
   const frame = useMemo(() => frameSize(target), [target]);
+  const camera = useCanvasCamera(container, frame.width);
   const sections = useMemo(() => sectionByGroup(map.groups, screens), [map.groups, screens]);
   const layout = useAutoLayout(useMemo(() => layoutInput(sections, connections, frame), [sections, connections, frame]));
 
@@ -57,9 +59,13 @@ function Canvas() {
     () => layout && buildNodes({ sections, layout, frame, target, shots }),
     [sections, layout, frame, target, shots],
   );
+  const pointedOut = useMemo(() => {
+    if (route) return route.map((step) => step.id);
+    return shownChange?.entries.filter((entry) => entry.item === "connection").map((entry) => entry.id) ?? [];
+  }, [route, shownChange]);
   const edges = useMemo<FlowEdge[]>(
-    () => (layout ? buildEdges({ screens, connections, layout, display, route }) : []),
-    [screens, connections, layout, display, route],
+    () => (layout ? buildEdges({ screens, connections, layout, display, pointedOut }) : []),
+    [screens, connections, layout, display, pointedOut],
   );
   useEffect(() => {
     if (built && !dragging.current) setNodes((previous) => reuseNodes(previous, built));
@@ -69,23 +75,8 @@ function Canvas() {
   const selectedId = selected?.id ?? null;
   useLayoutEffect(() => {
     const drawn = connections.filter((connection) => isDrawn(connection, display));
-    if (route) {
-      useCanvasStore.setState({
-        selectedId,
-        brightScreens: new Set(route.flatMap((step) => [step.fromId, step.toId])),
-        brightEdges: new Map(route.map((step, index) => [step.id, index + 1])),
-      });
-    } else if (selectedId) {
-      const own = drawn.filter(({ fromId, toId }) => fromId === selectedId || toId === selectedId);
-      useCanvasStore.setState({
-        selectedId,
-        brightScreens: neighbours(selectedId, drawn),
-        brightEdges: new Map(own.map((connection) => [connection.id, null])),
-      });
-    } else {
-      useCanvasStore.setState({ selectedId: null, brightScreens: null, brightEdges: null });
-    }
-  }, [connections, display, route, selectedId]);
+    useCanvasStore.setState(highlight({ selectedId, route, change: shownChange, screens, connections, drawn }));
+  }, [screens, connections, display, route, shownChange, selectedId]);
 
   // Camera: first look, then follow the selection and the route.
   const shownPlace = useRef<string>(undefined);
@@ -111,6 +102,12 @@ function Canvas() {
     }
   }, [ready, route, camera]);
 
+  const shownChangeId = shownChange?.id;
+  useEffect(() => {
+    if (!ready || !shownChangeId) return;
+    const { marks, brightScreens } = useCanvasStore.getState();
+    if (marks) camera.toNodes([...(brightScreens ?? [])], { maxZoom: 0.7, padding: { top: "90px", x: "40px", bottom: "60px" } });
+  }, [ready, shownChangeId, camera]);
   const followTidy = useRef(false);
   const refit = useRef(false);
   useEffect(() => {
@@ -150,7 +147,8 @@ function Canvas() {
   const setConnecting = (active: boolean) => container.current?.toggleAttribute("data-connecting", active);
 
   return (
-    <div ref={container} className="flow relative size-full" data-focus={selectedId || route ? "" : undefined}>
+    <div ref={container} className="flow relative size-full" data-focus={selectedId || route || shownChange ? "" : undefined}>
+      <Dots />
       <ReactFlow<FlowNode, FlowEdge>
         nodes={nodes}
         edges={edges}
@@ -187,19 +185,10 @@ function Canvas() {
         onlyRenderVisibleElements={screens.length > 150}
         attributionPosition="bottom-center"
       >
-        <Background gap={28} size={1.4} />
-        <MiniMap<FlowNode>
-          pannable
-          zoomable
-          width={176}
-          height={116}
-          nodeColor={(node) => (node.type === "area" ? `color-mix(in oklab, ${node.data.color} 25%, transparent)` : "var(--edge)")}
-          nodeBorderRadius={24}
-          maskColor="color-mix(in oklab, var(--canvas) 72%, transparent)"
-          ariaLabel="Overview of the whole map"
-        />
+        <SmallMap slot={minimapSlot} nodes={nodes} canvas={container} />
       </ReactFlow>
       <ZoomControls onFit={() => camera.toAll()} />
+      <ChangeLegend />
       <CanvasToolbar
         onTidy={(positions) => {
           followTidy.current = true;

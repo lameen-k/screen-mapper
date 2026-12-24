@@ -60,13 +60,17 @@ fn main() {
     }
 }
 
-/// The port is fixed so that agents' settings keep working.
+/// Fixed unless `SCREEN_VIEW_PORT` says otherwise, so that agents' settings keep working.
+fn port() -> u16 {
+    std::env::var("SCREEN_VIEW_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(DEFAULT_PORT)
+}
+
 async fn start_server() -> Result<(), String> {
-    let listener = match TcpListener::bind(("127.0.0.1", DEFAULT_PORT)).await {
+    let listener = match TcpListener::bind(("127.0.0.1", port())).await {
         Ok(listener) => listener,
         // Someone started `screen-view` in a terminal. Show that one.
         Err(e) if e.kind() == ErrorKind::AddrInUse && is_screen_view().await => return Ok(()),
-        Err(e) => return Err(format!("Port {DEFAULT_PORT} is not available: {e}")),
+        Err(e) => return Err(format!("Port {} is not available: {e}", port())),
     };
     let state = AppState::new(default_data_dir(), None).map_err(|e| e.to_string())?;
     tauri::async_runtime::spawn(async move {
@@ -80,9 +84,8 @@ async fn start_server() -> Result<(), String> {
 /// Asks whatever is using our port what it is.
 async fn is_screen_view() -> bool {
     let ask = async {
-        let mut stream = TcpStream::connect(("127.0.0.1", DEFAULT_PORT)).await.ok()?;
-        let request =
-            format!("GET /api/status HTTP/1.1\r\nHost: 127.0.0.1:{DEFAULT_PORT}\r\nConnection: close\r\n\r\n");
+        let mut stream = TcpStream::connect(("127.0.0.1", port())).await.ok()?;
+        let request = format!("GET /api/status HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nConnection: close\r\n\r\n", port());
         stream.write_all(request.as_bytes()).await.ok()?;
         let mut reply = String::new();
         stream.take(4096).read_to_string(&mut reply).await.ok()?;
@@ -93,7 +96,7 @@ async fn is_screen_view() -> bool {
 }
 
 fn address() -> String {
-    format!("http://127.0.0.1:{DEFAULT_PORT}")
+    format!("http://127.0.0.1:{}", port())
 }
 
 fn show_window(app: &AppHandle) {
@@ -110,7 +113,8 @@ fn show_window(app: &AppHandle) {
         .min_inner_size(900.0, 600.0)
         // Lets screenshots be dropped onto the page.
         .disable_drag_drop_handler()
-        .on_navigation(|url| url.host_str() == Some("127.0.0.1") && url.port() == Some(DEFAULT_PORT))
+        // `blob:` is how the page hands over a file to save.
+        .on_navigation(|url| url.scheme() == "blob" || url.as_str().starts_with(&format!("{}/", address())))
         .on_download(|webview, event| {
             match event {
                 DownloadEvent::Requested { destination, .. } => {

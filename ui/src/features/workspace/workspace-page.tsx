@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { useProjectMap } from "@/api/queries";
+import { useChanges, useProjectMap } from "@/api/queries";
 import type { Connection, ProjectMap, Target } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { navigate } from "@/lib/router";
@@ -13,7 +13,7 @@ import { Inspector } from "../inspector/inspector";
 import { PlayMode } from "../play/play-mode";
 import { SiteMapView } from "../sitemap/site-map-view";
 import { EmptyProject } from "./empty-project";
-import { Sidebar } from "./sidebar";
+import { LeftColumn } from "./left-column";
 import { TopBar } from "./top-bar";
 import { useShortcuts } from "./use-shortcuts";
 import { type Workspace, WorkspaceContext } from "./workspace-context";
@@ -44,8 +44,13 @@ function LoadedWorkspace({ map, url }: { map: ProjectMap; url: WorkspaceUrl }) {
   const [display, setDisplay] = useStoredState("screen-view:display", defaultDisplay);
   const [route, setRoute] = useState<Connection[] | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [shownChangeId, setShownChangeId] = useState<string | null>(null);
+  const [minimapSlot, setMinimapSlot] = useState<HTMLElement | null>(null);
   const [playing, setPlaying] = useState<string | null>(null);
 
+  const { data: changes } = useChanges(project);
+  const shownChange = changes?.find((change) => change.id === shownChangeId) ?? null;
   const target = map.targets.find((item) => item.key === targetKey) ?? map.targets[0];
   const selected = map.screens.find((screen) => screen.key === screenKey) ?? null;
   const shots = useMemo(() => indexShots(map.shots), [map.shots]);
@@ -75,6 +80,21 @@ function LoadedWorkspace({ map, url }: { map: ProjectMap; url: WorkspaceUrl }) {
     },
     [project, screenKey, view],
   );
+  const showChange = useCallback(
+    (changeId: string | null) => {
+      setShownChangeId(changeId);
+      if (!changeId) return;
+      setHistoryOpen(true);
+      setRoute(null);
+      setEditing(null);
+      navigate(workspaceHref({ project, view: "flow", target: targetKey }));
+    },
+    [project, targetKey],
+  );
+  const toggleHistory = useCallback((open: boolean) => {
+    setHistoryOpen(open);
+    if (!open) setShownChangeId(null);
+  }, []);
   const play = useCallback(
     (screenId?: string) => {
       const start = screenId ?? (screens.find((screen) => screen.isEntry) ?? screens[0])?.id;
@@ -86,6 +106,7 @@ function LoadedWorkspace({ map, url }: { map: ProjectMap; url: WorkspaceUrl }) {
   const workspace: Workspace = {
     map, project, target, view, selected, shots, screensById, screens, connections,
     display, setDisplay, select, setView, setTarget, route, setRoute, editing, setEditing, play,
+    historyOpen, setHistoryOpen: toggleHistory, shownChange, showChange, minimapSlot,
   };
   useShortcuts(workspace, playing === null);
 
@@ -94,7 +115,7 @@ function LoadedWorkspace({ map, url }: { map: ProjectMap; url: WorkspaceUrl }) {
       <div className="flex h-full flex-col">
         <TopBar />
         <div className="flex min-h-0 flex-1">
-          <Sidebar />
+          <LeftColumn minimapRef={setMinimapSlot} />
           <main className="relative min-w-0 flex-1 bg-canvas">
             {map.screens.length === 0 ? (
               <EmptyProject />
