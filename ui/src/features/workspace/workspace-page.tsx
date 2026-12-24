@@ -15,6 +15,7 @@ import { SiteMapView } from "../sitemap/site-map-view";
 import { EmptyProject } from "./empty-project";
 import { LeftColumn } from "./left-column";
 import { TopBar } from "./top-bar";
+import { useFlow } from "./use-flow";
 import { useShortcuts } from "./use-shortcuts";
 import { type Workspace, WorkspaceContext } from "./workspace-context";
 import { WorkspaceSkeleton } from "./workspace-skeleton";
@@ -61,13 +62,18 @@ function LoadedWorkspace({ map, url }: { map: ProjectMap; url: WorkspaceUrl }) {
     [map, target.id, display.showHidden],
   );
 
+  const { flow, mode, setMode, openDetails, reveal } = useFlow({
+    project, screens, connections, selectedId: selected?.id, route, shownChange,
+  });
+
   const select = useCallback(
     (screenId: string | null) => {
       setEditing(null);
+      if (screenId) reveal(screenId);
       const key = screenId ? screensById.get(screenId)?.key : undefined;
       navigate(workspaceHref({ project, view, target: targetKey, screen: key }));
     },
-    [project, screensById, targetKey, view],
+    [reveal, project, screensById, targetKey, view],
   );
   const setView = useCallback(
     (next: View) => navigate(workspaceHref({ project, view: next, target: targetKey, screen: screenKey })),
@@ -105,6 +111,7 @@ function LoadedWorkspace({ map, url }: { map: ProjectMap; url: WorkspaceUrl }) {
 
   const workspace: Workspace = {
     map, project, target, view, selected, shots, screensById, screens, connections,
+    flow, mode, setMode, openDetails,
     display, setDisplay, select, setView, setTarget, route, setRoute, editing, setEditing, play,
     historyOpen, setHistoryOpen: toggleHistory, shownChange, showChange, minimapSlot,
   };
@@ -120,7 +127,7 @@ function LoadedWorkspace({ map, url }: { map: ProjectMap; url: WorkspaceUrl }) {
             {map.screens.length === 0 ? (
               <EmptyProject />
             ) : view === "flow" ? (
-              <FlowCanvas key={target.id} />
+              <FlowCanvas key={`${target.id} ${mode}`} />
             ) : view === "map" ? (
               <SiteMapView />
             ) : (

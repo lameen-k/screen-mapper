@@ -99,3 +99,25 @@ test("nothing flies across the canvas when the person prefers reduced motion", a
   await settled(await app.node("details"));
   expect(await page.evaluate(() => (window as unknown as { places: Set<string> }).places.size)).toBe(1);
 });
+
+test("the simplified flow tucks details into their screen, and opens them on request", async ({ app, page }) => {
+  await app.sync((input) => {
+    Object.assign(input.screens.find((screen) => screen.key === "settings")!, { parent: "home" });
+  });
+  await app.open();
+  const settings = page.locator(".screen-node", { hasText: "Settings" });
+  await expect(settings).toBeVisible();
+  await page.getByRole("button", { name: "Simplified" }).click();
+  await expect(page.locator(".screen-node", { hasText: "Details" })).toBeVisible();
+  await expect(settings).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Show 1 detail of Home" }).click();
+  await expect(settings).toBeVisible();
+  await page.getByRole("button", { name: "Hide 1 detail of Home" }).click();
+  await expect(settings).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Simplified" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Detailed" }).click();
+  await expect(settings).toBeVisible();
+});

@@ -53,6 +53,22 @@ export const ScreenNode = memo(function ScreenNode({ id, data }: NodeProps<Scree
           {data.outdated && <span className="bg-amber-600">Outdated</span>}
         </div>
       </div>
+      {data.details > 0 && (
+        <button
+          type="button"
+          className="screen-details nodrag nopan"
+          aria-expanded={data.opened}
+          aria-label={`${data.opened ? "Hide" : "Show"} ${data.details} ${data.details === 1 ? "detail" : "details"} of ${data.title}`}
+          title={`${data.opened ? "Hide" : "Show"} its sheets and dialogs`}
+          onClick={(event) => {
+            event.stopPropagation();
+            useCanvasStore.getState().openDetails(id, !data.opened);
+          }}
+        >
+          {data.opened ? "−" : "+"}
+          {data.details}
+        </button>
+      )}
       <Handle type="target" position={Position.Left} className="connect-target" isConnectableStart={false} />
       <Handle
         type="source"

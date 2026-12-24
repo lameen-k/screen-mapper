@@ -31,7 +31,7 @@ type Dialog = { kind: "screen"; groupId?: string } | { kind: "group"; group: Gro
 
 /** All screens by group, with filters for the ones that need attention. */
 export function Sidebar() {
-  const { map, project, target, screens, shots, selected, select } = useWorkspace();
+  const { map, project, target, screens, flow, shots, selected, select } = useWorkspace();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ScreenFlag | null>(null);
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
@@ -43,13 +43,14 @@ export function Sidebar() {
   const text = useDeferredValue(query).trim().toLowerCase();
   const filtering = text !== "" || activeFilter !== null;
   const sections = useMemo(() => {
-    const matching = screens.filter(
+    // Filtering looks through every screen, also the ones the simplified flow leaves out.
+    const matching = (filtering ? screens : flow.screens).filter(
       (screen) =>
         (!text || `${screen.title} ${screen.key}`.toLowerCase().includes(text)) &&
         (!activeFilter || screenFlags(screen, target.id, shots).includes(activeFilter)),
     );
     return sectionByGroup(map.groups, matching).filter((section) => !filtering || section.screens.length > 0);
-  }, [screens, text, activeFilter, target.id, shots, map.groups, filtering]);
+  }, [screens, flow.screens, text, activeFilter, target.id, shots, map.groups, filtering]);
 
   const toggle = (id: string) =>
     setClosed((previous) => {

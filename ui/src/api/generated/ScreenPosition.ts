@@ -3,4 +3,8 @@
 /**
  * Null coordinates hand the screen back to automatic layout.
  */
-export type ScreenPosition = { screenId: string, x: number | null, y: number | null, };
+export type ScreenPosition = { screenId: string, x: number | null, y: number | null, 
+/**
+ * True for its place in the simplified flow.
+ */
+simplified: boolean, };

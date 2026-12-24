@@ -10,6 +10,7 @@ Update this file in the pull request that changes the status of something.
 - Interface: flow canvas, site map, comparison, path finder, play mode, editing
 - Desktop app that keeps the server running in the menu bar
 - Undo and redo, and a history that shows on the map what an agent changed
+- A simplified flow with only the main screens, beside the detailed one
 - Sharing a map as an image, an offline web page or JSON
 - Interface tests in Chromium and WebKit
 - Access token for hosted use

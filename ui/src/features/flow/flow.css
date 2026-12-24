@@ -13,8 +13,11 @@
   --xy-attribution-background-color: transparent;
 }
 
-/* A layer of its own. Without it WebKit draws the whole map again for every frame of a pan or zoom. */
-.react-flow__viewport {
+/*
+ * A layer of its own. Without it WebKit draws the whole map again for every frame of a pan or zoom.
+ * WebKit stretches such a layer, which blurs what is enlarged, so not above 100%. Few screens are in view then.
+ */
+.flow:not([data-enlarged]) .react-flow__viewport {
   will-change: transform;
 }
 .dots {
@@ -150,6 +153,29 @@
   line-height: 1;
   padding: 0.4em 0.7em;
   border-radius: 99px;
+}
+
+/* Sheets and dialogs tucked into a screen of the simplified flow */
+.screen-details {
+  position: absolute;
+  right: -10px;
+  bottom: -14px;
+  z-index: 1;
+  padding: 0.35em 0.7em;
+  border-radius: 99px;
+  font-size: calc(13px * min(var(--scale), 3.2));
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+  background: var(--background);
+  border: calc(1px * min(var(--scale), 3)) solid var(--border);
+  cursor: pointer;
+}
+.screen-details:is(:hover, [aria-expanded="true"]) {
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border-color: var(--primary);
 }
 
 /* Drawing a connection */
@@ -338,6 +364,9 @@
   opacity: 1;
 }
 .flow[data-level="far"]:not([data-focus]) {
+  & .screen-details {
+    visibility: hidden;
+  }
   & .react-flow__node-screen,
   & .screen-edge {
     pointer-events: none !important;

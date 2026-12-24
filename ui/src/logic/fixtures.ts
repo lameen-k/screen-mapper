@@ -5,7 +5,7 @@ import type { Connection, ProjectMap, Screen, Shot, Target } from "@/api/types";
 export function screen(id: string, fields: Partial<Screen> = {}): Screen {
   return {
     id, key: id, title: id, description: "", kind: "screen", groupId: null, parentId: null, route: "", isEntry: false,
-    sourceFiles: [], sourceHash: null, notes: "", x: null, y: null, hiddenTargetIds: [], lockedFields: [],
+    sourceFiles: [], sourceHash: null, notes: "", x: null, y: null, level: "auto", simpleX: null, simpleY: null, hiddenTargetIds: [], lockedFields: [],
     createdBy: "agent", lifecycle: "active", updatedAt: "2026-01-01T00:00:00Z", ...fields,
   };
 }

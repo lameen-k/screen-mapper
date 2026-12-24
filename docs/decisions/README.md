@@ -7,3 +7,4 @@ One short file per choice that closes off alternatives: what we chose, why, and 
 - [003: People win over agents](003-people-win.md)
 - [004: Agents report source fingerprints](004-source-hash.md)
 - [005: Items stored as JSON documents](005-json-documents.md)
+- [006: The simplified flow is worked out, not stored](006-simplified-flow.md)

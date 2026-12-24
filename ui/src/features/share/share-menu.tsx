@@ -14,7 +14,9 @@ import { download, makeImage, makePage } from "./make-files";
 
 /** Saves the map as a file to send to someone. */
 export function ShareMenu() {
-  const { map, project, target, display, screens } = useWorkspace();
+  const { map: whole, project, target, display, screens, flow, mode } = useWorkspace();
+  // The file shows what the canvas shows.
+  const map = { ...whole, screens: flow.screens, connections: flow.connections };
   const save = (name: string, make: () => Promise<Blob>) =>
     toast.promise(
       make().then((blob) => download(blob, name)),
@@ -30,7 +32,7 @@ export function ShareMenu() {
         </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80">
-        <DropdownMenuLabel>The flow on {target.name}</DropdownMenuLabel>
+        <DropdownMenuLabel>The {mode === "simple" ? "simplified " : ""}flow on {target.name}</DropdownMenuLabel>
         <Choice icon={<Globe />} title="Web page" onSelect={() => save(`${name}.html`, () => makePage({ map, target, display }))}>
           One file to send. Opens in any browser, without notes, routes and source files.
         </Choice>

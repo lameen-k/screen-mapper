@@ -8,6 +8,7 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { api } from "@/api/client";
 import { useChange, useMoveScreens } from "@/api/queries";
+import type { ScreenPosition } from "@/api/types";
 import { frameSize, layoutInput } from "@/logic/layout";
 import { sectionByGroup } from "@/logic/tree";
 import { isDrawn } from "@/logic/view";
@@ -43,12 +44,13 @@ export function FlowCanvas() {
 
 function Canvas() {
   const workspace = useWorkspace();
-  const { map, project, target, shots, screens, connections, display, selected, select, route, shownChange, minimapSlot, setEditing } = workspace;
+  const { map, project, target, shots, flow, mode, openDetails, display, selected, select, route, shownChange, minimapSlot, setEditing } = workspace;
+  const { screens, connections, details } = flow;
   const container = useRef<HTMLDivElement>(null);
   const [nodes, setNodes, onNodesChange] = useNodesState<FlowNode>([]);
   const dragging = useRef(false);
   const clickedOnCanvas = useRef(false);
-  const place = `${project}/${target.id}`;
+  const place = `${project}/${target.id}/${mode}`;
 
   const frame = useMemo(() => frameSize(target), [target]);
   const camera = useCanvasCamera(container, frame.width);
@@ -56,8 +58,8 @@ function Canvas() {
   const layout = useAutoLayout(useMemo(() => layoutInput(sections, connections, frame), [sections, connections, frame]));
 
   const built = useMemo(
-    () => layout && buildNodes({ sections, layout, frame, target, shots }),
-    [sections, layout, frame, target, shots],
+    () => layout && buildNodes({ sections, layout, frame, target, shots, details }),
+    [sections, layout, frame, target, shots, details],
   );
   const pointedOut = useMemo(() => {
     if (route) return route.map((step) => step.id);
@@ -129,8 +131,28 @@ function Canvas() {
     if (!selectedId) camera.toAll();
   }, [nodes, selectedId, camera]);
 
+  // After opening or closing a screen's details, look at the screen with what is left around it.
+  const lookAt = useRef<string>(null);
+  useEffect(() => {
+    useCanvasStore.setState({
+      openDetails: (id, open) => {
+        lookAt.current = id;
+        // Something selected inside would keep it open.
+        if (!open && details.get(id)?.some((screen) => screen.id === selectedId)) select(id);
+        openDetails(id, open);
+      },
+    });
+  }, [openDetails, details, selectedId, select]);
+  useEffect(() => {
+    if (!lookAt.current) return;
+    const ids = [lookAt.current, ...(details.get(lookAt.current) ?? []).map((screen) => screen.id)];
+    lookAt.current = null;
+    camera.toNodes(ids, { maxZoom: 0.6, padding: "10%" });
+  }, [layout, details, camera]);
+
   // Editing
-  const { mutate: move } = useMoveScreens(project);
+  const { mutate: save } = useMoveScreens(project);
+  const move = (places: Omit<ScreenPosition, "simplified">[]) => save(places.map((place) => ({ ...place, simplified: mode === "simple" })));
   const { mutateAsync: createConnection } = useChange((input: { fromId: string; toId: string }) =>
     api.createConnection(project, input),
   );

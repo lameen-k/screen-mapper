@@ -19,6 +19,9 @@ export type ScreenNodeData = {
   frameWidth: number;
   frameHeight: number;
   radius: number;
+  /** How many details are tucked into it, and whether they are shown. */
+  details: number;
+  opened: boolean;
 };
 export type GroupNodeData = { name: string; color: string; screenCount: number; attention: number };
 export type FlowEdgeData = { trigger: string; kind: Connection["kind"]; removed: boolean; crossesGroups: boolean; route?: Route };
@@ -41,11 +44,13 @@ interface NodeInput {
   frame: Size;
   target: Target;
   shots: ShotIndex;
+  details: ReadonlyMap<string, Screen[]>;
 }
 
-export function buildNodes({ sections, layout, frame, target, shots }: NodeInput): FlowNode[] {
+export function buildNodes({ sections, layout, frame, target, shots, details }: NodeInput): FlowNode[] {
   const size = { width: frame.width, height: frame.height + TITLE_HEIGHT };
   const positions = placeScreens(sections.flatMap((section) => section.screens), layout.screens, size);
+  const shown = new Set(sections.flatMap((section) => section.screens.map((screen) => screen.id)));
   return sections.flatMap((section): FlowNode[] => {
     if (section.screens.length === 0) return [];
     const flags = section.screens.map((screen) => screenFlags(screen, target.id, shots));
@@ -71,6 +76,7 @@ export function buildNodes({ sections, layout, frame, target, shots }: NodeInput
 
   function screenNode(screen: Screen, position: Point, outdated: boolean): ScreenFlowNode {
     const shot = shots.get(screen.id, target.id);
+    const own = (details.get(screen.id) ?? []).filter((detail) => detail.id !== screen.id);
     return {
       id: screen.id,
       type: "screen",
@@ -89,6 +95,8 @@ export function buildNodes({ sections, layout, frame, target, shots }: NodeInput
         frameWidth: frame.width,
         frameHeight: frame.height,
         radius: radii[target.formFactor] ?? 8,
+        details: own.length,
+        opened: own.some((detail) => shown.has(detail.id)),
       },
     };
   }

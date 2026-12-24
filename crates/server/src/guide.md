@@ -19,6 +19,8 @@ Call `sync_map` with `mode: "partial"` and only what is new or different. Includ
 - **Keys are permanent.** Use dotted lowercase names from the code: `auth.sign-in`, `settings.profile`. Never change a key because a title changed.
 - **Groups** are what a person would call the areas of the app: Onboarding, Trips, Settings. A typical app has 4 to 10; a small one has fewer.
 - **`parent`** builds the site map: what contains what. Tab screens have no parent.
+- **The simplified flow** shows only main screens, so that a large app can be understood at a glance. It works by itself when `kind` and `parent` are right: a `sheet` or `modal` with a parent is a detail and is tucked into that parent, unless a main screen lives inside it. Everything else is a main screen. So give every sheet, dialog, picker and confirmation its true kind and the screen it opens from as `parent`.
+- **`level`** corrects that choice; leave it out otherwise. Use `main` for a sheet or modal that is a real step of a journey, such as a paywall, a camera or a checkout. Use `detail` for a full screen that hardly matters to the flow, such as a licence list. Test: would a person name it when explaining the app in two minutes?
 - **Connections** are what people do. Write `trigger` as an action: "Tap Sign in", "Swipe a row", "After payment". One connection per action.
 - **Kinds.** `push` is ordinary navigation, `modal` opens a modal or a sheet, `replace` cannot be undone (after signing in), `tab` switches tabs. Leave out ordinary back and close buttons. Do list an action that closes more than one screen, such as confirming a delete that returns to the list.
 - **Set `isEntry`** on the first screen people see.

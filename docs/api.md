@@ -21,7 +21,7 @@ If the server has a token, send `Authorization: Bearer <token>`. Browsers `POST 
 | `PATCH`, `DELETE /api/groups/:id` | `GroupInput` | `Group`, 204. Its screens become ungrouped |
 | `POST /api/projects/:project/screens` | `ScreenInput` (`title` required) | `Screen`. `key` is made from the title if missing |
 | `PATCH`, `DELETE /api/screens/:id` | `ScreenInput` | `Screen`, 204. Deleting removes its connections and screenshots |
-| `PUT /api/projects/:project/positions` | `ScreenPosition[]` | 204 |
+| `PUT /api/projects/:project/positions` | `ScreenPosition[]`. `simplified: true` sets the place in the simplified flow | 204 |
 | `POST /api/projects/:project/connections` | `ConnectionInput` (`fromId`, `toId` required) | `Connection` |
 | `PATCH`, `DELETE /api/connections/:id` | `ConnectionInput` | `Connection`, 204 |
 | `PUT /api/projects/:project/shots?screen=&target=&state=&sourceHash=&by=` | Raw PNG, JPEG or WebP bytes, up to 25 MB | `Shot`. Replaces the one for that screen, target and state. `screen` and `target` accept a key or an id. `state` defaults to `default`. `by` is `agent` unless the interface says `user` |

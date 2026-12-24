@@ -18,6 +18,7 @@ export type { ProjectMap } from "./generated/ProjectMap";
 export type { ProjectSummary } from "./generated/ProjectSummary";
 export type { Screen } from "./generated/Screen";
 export type { ScreenInput } from "./generated/ScreenInput";
+export type { ScreenLevel } from "./generated/ScreenLevel";
 export type { ScreenKind } from "./generated/ScreenKind";
 export type { ScreenPosition } from "./generated/ScreenPosition";
 export type { Shot } from "./generated/Shot";

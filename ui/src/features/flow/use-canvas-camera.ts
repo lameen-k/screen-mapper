@@ -34,6 +34,7 @@ export function useCanvasCamera(container: RefObject<HTMLDivElement | null>, fra
       if (element.style.getPropertyValue("--scale") !== scale) element.style.setProperty("--scale", scale);
       const { level } = useCanvasStore.getState();
       const next = zoomLevel(zoom, frameWidth, level);
+      element.toggleAttribute("data-enlarged", zoom > 1);
       element.toggleAttribute("data-overview", zoom * frameWidth < OVERVIEW_WIDTH);
       if (element.dataset.level !== next) element.setAttribute("data-level", next);
       if (next !== level) useCanvasStore.setState({ level: next });

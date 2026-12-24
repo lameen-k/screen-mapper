@@ -535,7 +535,11 @@ impl Store {
         self.edit(project, PERSON, |db, map| {
             for p in positions {
                 let screen = find(&mut map.screens, "Screen", &p.screen_id, |s| s.id == p.screen_id)?;
-                (screen.x, screen.y) = (p.x, p.y);
+                if p.simplified {
+                    (screen.simple_x, screen.simple_y) = (p.x, p.y);
+                } else {
+                    (screen.x, screen.y) = (p.x, p.y);
+                }
                 save(db, &map.project.id, SCREEN, &screen.id, screen)?;
             }
             Ok(())
@@ -835,6 +839,7 @@ fn apply_screen_input(map: &mut ProjectMap, id: &str, input: &ScreenInput) -> Re
     field!("title", screen.title, input.title.as_ref().map(|t| t.trim().to_string()));
     field!("description", screen.description, input.description.clone());
     field!("kind", screen.kind, input.kind);
+    field!("level", screen.level, input.level);
     field!("groupId", screen.group_id, group_id);
     field!("parentId", screen.parent_id, parent_id);
     field!("route", screen.route, input.route.clone());

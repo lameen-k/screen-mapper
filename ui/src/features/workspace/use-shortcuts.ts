@@ -4,7 +4,8 @@ import type { Workspace } from "./workspace-context";
 
 /** Escape clears the route, then the selection, then the shown change. Arrow keys follow connections of the selected screen. */
 export function useShortcuts(workspace: Workspace, enabled: boolean) {
-  const { selected, select, route, setRoute, shownChange, showChange, connections, view } = workspace;
+  const { selected, select, route, setRoute, shownChange, showChange, flow, view } = workspace;
+  const { connections } = flow;
   useEffect(() => {
     if (!enabled) return;
     const onKeyDown = (event: KeyboardEvent) => {

@@ -2,6 +2,7 @@ import { createContext, useContext } from "react";
 import type { Change, Connection, ProjectMap, Screen, Target } from "@/api/types";
 import type { View } from "@/lib/workspace-url";
 import type { ShotIndex } from "@/logic/shots";
+import type { Flow, FlowMode } from "@/logic/simplify";
 import type { DisplayOptions } from "@/logic/view";
 
 /** What every part of the project workspace shares. */
@@ -17,6 +18,12 @@ export interface Workspace {
   /** Screens and connections of the current target, following "show hidden". */
   screens: Screen[];
   connections: Connection[];
+  /** What the flow canvas shows of them: everything, or only main screens. */
+  flow: Flow;
+  mode: FlowMode;
+  setMode: (mode: FlowMode) => void;
+  /** Shows or hides the details tucked into a main screen of the simplified flow. */
+  openDetails: (screenId: string, open: boolean) => void;
   display: DisplayOptions;
   setDisplay: (change: Partial<DisplayOptions>) => void;
   select: (screenId: string | null) => void;

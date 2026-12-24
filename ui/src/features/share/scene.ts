@@ -56,7 +56,7 @@ export function sceneLayoutInput({ sections, connections }: { sections: GroupSec
 
 export function buildScene(map: ProjectMap, target: Target, part: SharedPart, layout: AutoLayout, display: DisplayOptions): Scene {
   const frame = frameSize(target);
-  const nodes = buildNodes({ sections: part.sections, layout, frame, target, shots: indexShots(map.shots) });
+  const nodes = buildNodes({ sections: part.sections, layout, frame, target, shots: indexShots(map.shots), details: new Map() });
   const edges = buildEdges({ ...part, layout, display, pointedOut: [] });
 
   const scene: Scene = { bounds: { x: 0, y: 0, width: 0, height: 0 }, frame: { ...frame, radius: 0 }, groups: [], screens: [], arrows: [] };

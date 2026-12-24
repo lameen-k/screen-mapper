@@ -88,6 +88,9 @@ pub(crate) fn new_screen(key: &str, title: &str, created_by: Actor, now: &str) -
         notes: String::new(),
         x: None,
         y: None,
+        level: ScreenLevel::Auto,
+        simple_x: None,
+        simple_y: None,
         hidden_target_ids: vec![],
         locked_fields: vec![],
         lifecycle: Lifecycle::Active,
@@ -284,6 +287,7 @@ fn apply_screens(map: &mut ProjectMap, input: &SyncInput, deleted: &Deleted, now
         field!("title", screen.title, s.title.clone().filter(|t| !t.trim().is_empty()));
         field!("description", screen.description, s.description.clone());
         field!("kind", screen.kind, s.kind);
+        field!("level", screen.level, s.level);
         field!("groupId", screen.group_id, s.group.as_ref().map(|g| group_ids.get(g).cloned()));
         field!("parentId", screen.parent_id, s.parent.as_ref().map(|p| screen_ids.get(p).cloned()));
         field!("route", screen.route, s.route.clone());
@@ -476,6 +480,7 @@ pub(crate) fn export(map: &ProjectMap) -> SyncInput {
             title: Some(s.title.clone()),
             description: some(&s.description),
             kind: Some(s.kind),
+            level: (s.level != ScreenLevel::Auto).then_some(s.level),
             group: s.group_id.as_ref().and_then(|id| map.groups.iter().find(|g| g.id == *id)).map(|g| g.key.clone()),
             parent: s.parent_id.as_ref().and_then(screen_key),
             route: some(&s.route),

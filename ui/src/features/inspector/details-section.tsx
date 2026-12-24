@@ -2,7 +2,7 @@ import { Lock } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Screen, ScreenInput } from "@/api/types";
 import { Switch } from "@/components/ui/switch";
-import { fieldLabel, screenKinds } from "@/lib/labels";
+import { fieldLabel, screenKinds, screenLevels } from "@/lib/labels";
 import { DraftInput, DraftTextarea } from "../shared/draft-field";
 import { Field } from "../shared/form-dialog";
 import { OptionSelect } from "../shared/option-select";
@@ -55,6 +55,9 @@ export function DetailsSection({ screen, onSave }: Props) {
             {(id) => <OptionSelect id={id} value={screen.kind} options={screenKinds} onChange={(kind) => onSave({ kind })} />}
           </Field>
         </div>
+        <Field label={locked("level", "In the simplified flow")}>
+          {(id) => <OptionSelect id={id} value={screen.level} options={screenLevels} onChange={(level) => onSave({ level })} />}
+        </Field>
         <Field label={locked("parentId", "Parent in the site map")}>
           {() => (
             <ScreenPicker

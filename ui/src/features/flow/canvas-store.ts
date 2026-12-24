@@ -10,11 +10,14 @@ interface CanvasState extends Highlight {
   level: ZoomLevel;
   /** Screens in view when zoomed in close. Only these load their full-size screenshot. */
   sharpScreens: ReadonlySet<string>;
+  /** Kept here so that screens do not depend on the workspace, which changes often. */
+  openDetails: (screenId: string, open: boolean) => void;
 }
 
 export const useCanvasStore = create<CanvasState>(() => ({
   level: "middle",
   sharpScreens: new Set(),
+  openDetails: () => undefined,
   selectedId: null,
   brightScreens: null,
   brightEdges: null,

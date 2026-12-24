@@ -32,6 +32,15 @@ string_enum!(ScreenKind {
     /// Something outside the app, such as a web page or system settings.
     External = "external",
 });
+string_enum!(
+    /// Whether the simplified flow shows a screen.
+    ScreenLevel {
+    /// Decided by kind and parent: a sheet or modal inside a screen is a detail,
+    /// unless a main screen lives inside it.
+    #[default] Auto = "auto",
+    Main = "main",
+    Detail = "detail",
+});
 string_enum!(ConnectionKind {
     #[default] Push = "push",
     Modal = "modal",
@@ -129,6 +138,13 @@ pub struct Screen {
     /// Set when a person placed the screen. Null means automatic layout decides.
     pub x: Option<f64>,
     pub y: Option<f64>,
+    #[serde(default)]
+    pub level: ScreenLevel,
+    /// The same as `x` and `y`, for the simplified flow, which has its own arrangement.
+    #[serde(default)]
+    pub simple_x: Option<f64>,
+    #[serde(default)]
+    pub simple_y: Option<f64>,
     /// Targets this screen does not exist on.
     pub hidden_target_ids: Vec<String>,
     /// Fields a person edited, which a sync leaves alone.
@@ -248,6 +264,7 @@ pub struct ScreenInput {
     pub title: Option<String>,
     pub description: Option<String>,
     pub kind: Option<ScreenKind>,
+    pub level: Option<ScreenLevel>,
     pub group_id: Option<String>,
     pub parent_id: Option<String>,
     pub route: Option<String>,
@@ -280,6 +297,9 @@ pub struct ScreenPosition {
     pub screen_id: String,
     pub x: Option<f64>,
     pub y: Option<f64>,
+    /// True for its place in the simplified flow.
+    #[serde(default)]
+    pub simplified: bool,
 }
 
 // ---- Sync: what an agent sends. Refers to things by key, never by id. ----
@@ -327,6 +347,10 @@ pub struct SyncScreen {
     pub description: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub kind: Option<ScreenKind>,
+    /// Whether the simplified flow shows it. Leave out unless the automatic choice is wrong: a sheet or
+    /// modal with a parent is a detail, and everything else is a main screen.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub level: Option<ScreenLevel>,
     /// Key of the feature group. Unknown keys create a group.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub group: Option<String>,

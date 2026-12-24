@@ -1,5 +1,5 @@
 import { LayoutGrid, Route, SlidersHorizontal } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { ScreenPosition } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,13 +10,20 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { type FlowMode, mainScreens } from "@/logic/simplify";
 import { useWorkspace } from "../workspace/workspace-context";
 import { PathFinder } from "./path-finder";
 
-export function CanvasToolbar({ onTidy }: { onTidy: (positions: ScreenPosition[]) => void }) {
-  const { map, display, setDisplay, selected, route, setRoute } = useWorkspace();
+const modes: Record<FlowMode, { label: string; hint: string }> = {
+  simple: { label: "Simplified", hint: "Only main screens. Sheets and dialogs are tucked into the screen they belong to" },
+  full: { label: "Detailed", hint: "Every screen, sheet and dialog" },
+};
+
+export function CanvasToolbar({ onTidy }: { onTidy: (positions: Omit<ScreenPosition, "simplified">[]) => void }) {
+  const { screens, flow, mode, setMode, display, setDisplay, selected, route, setRoute } = useWorkspace();
   const [finding, setFinding] = useState(false);
-  const placed = map.screens.filter((screen) => screen.x !== null);
+  const canSimplify = useMemo(() => mainScreens(screens).size < screens.length, [screens]);
+  const placed = flow.screens.filter((screen) => screen.x !== null);
   const tidy = (ids: string[]) => onTidy(ids.map((screenId) => ({ screenId, x: null, y: null })));
   const close = () => {
     setFinding(false);
@@ -26,6 +33,23 @@ export function CanvasToolbar({ onTidy }: { onTidy: (positions: ScreenPosition[]
   return (
     <div className="absolute top-3 right-3 z-10 flex flex-col items-end gap-2">
       <div className="flex items-center rounded-lg border bg-background p-0.5">
+        {canSimplify && (
+          <div role="group" aria-label="How much to show" className="mr-1 flex border-r pr-1">
+            {(Object.keys(modes) as FlowMode[]).map((name) => (
+              <Button
+                key={name}
+                variant="ghost"
+                size="sm"
+                aria-pressed={mode === name}
+                title={modes[name].hint}
+                className="text-muted-foreground aria-pressed:bg-accent aria-pressed:text-foreground"
+                onClick={() => setMode(name)}
+              >
+                {modes[name].label}
+              </Button>
+            ))}
+          </div>
+        )}
         <Button
           variant="ghost"
           size="sm"
@@ -43,7 +67,7 @@ export function CanvasToolbar({ onTidy }: { onTidy: (positions: ScreenPosition[]
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem
-              disabled={!selected || selected.x === null}
+              disabled={!placed.some((screen) => screen.id === selected?.id)}
               onSelect={() => selected && tidy([selected.id])}
             >
               Selected screen

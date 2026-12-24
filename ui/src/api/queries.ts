@@ -106,7 +106,9 @@ export function useMoveScreens(project: string) {
           ...map,
           screens: map.screens.map((screen) => {
             const position = moved.get(screen.id);
-            return position ? { ...screen, x: position.x, y: position.y } : screen;
+            if (!position) return screen;
+            const { x, y, simplified } = position;
+            return simplified ? { ...screen, simpleX: x, simpleY: y } : { ...screen, x, y };
           }),
         },
       );

@@ -2,6 +2,7 @@
 import type { Actor } from "./Actor";
 import type { Lifecycle } from "./Lifecycle";
 import type { ScreenKind } from "./ScreenKind";
+import type { ScreenLevel } from "./ScreenLevel";
 
 export type Screen = { id: string, 
 /**
@@ -23,7 +24,11 @@ notes: string,
 /**
  * Set when a person placed the screen. Null means automatic layout decides.
  */
-x: number | null, y: number | null, 
+x: number | null, y: number | null, level: ScreenLevel, 
+/**
+ * The same as `x` and `y`, for the simplified flow, which has its own arrangement.
+ */
+simpleX: number | null, simpleY: number | null, 
 /**
  * Targets this screen does not exist on.
  */

@@ -1,4 +1,4 @@
-import type { ConnectionKind, FormFactor, Platform, ScreenKind } from "@/api/types";
+import type { ConnectionKind, FormFactor, Platform, ScreenKind, ScreenLevel } from "@/api/types";
 import type { ScreenFlag } from "@/logic/shots";
 
 export const screenKinds: Record<ScreenKind, string> = {
@@ -7,6 +7,12 @@ export const screenKinds: Record<ScreenKind, string> = {
   modal: "Modal",
   sheet: "Sheet",
   external: "External",
+};
+
+export const screenLevels: Record<ScreenLevel, string> = {
+  auto: "Decide automatically",
+  main: "Always show",
+  detail: "Tuck into its parent",
 };
 
 export const connectionKinds: Record<ConnectionKind, string> = {
@@ -47,6 +53,9 @@ export function fieldLabel(field: string): string {
     sourceHash: "source code",
     x: "position",
     y: "position",
+    simpleX: "position",
+    simpleY: "position",
+    level: "simplified flow",
     position: "order",
     fromId: "start",
     toId: "destination",

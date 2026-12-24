@@ -91,7 +91,10 @@ fn sync_keeps_what_people_edited() {
     let edit = ScreenInput { title: Some("Trail feed".into()), notes: Some("Mine".into()), ..Default::default() };
     f.store.update_screen(&home.id, &edit).unwrap();
     f.store
-        .set_positions(&f.slug, &[ScreenPosition { screen_id: home.id.clone(), x: Some(10.0), y: Some(20.0) }])
+        .set_positions(
+            &f.slug,
+            &[ScreenPosition { screen_id: home.id.clone(), x: Some(10.0), y: Some(20.0), simplified: false }],
+        )
         .unwrap();
     let connection = f.map().connections[0].clone();
     let edit = ConnectionInput { trigger: Some("Open a trail".into()), ..Default::default() };
@@ -425,4 +428,21 @@ fn data_from_the_first_version_still_opens() {
     store.update_screen(&id, &title("New")).unwrap();
     store.undo(&slug, None).unwrap();
     assert_eq!(store.map(&slug).unwrap().screens[0].title, "A");
+}
+
+#[test]
+fn a_persons_level_and_each_flows_positions_are_kept() {
+    let f = fixture();
+    let input = full(vec![SyncScreen { level: Some(ScreenLevel::Main), ..screen("scan") }], vec![]);
+    f.sync(&input);
+    assert_eq!(f.screen("scan").level, ScreenLevel::Main);
+    let id = f.screen("scan").id;
+    f.store.update_screen(&id, &ScreenInput { level: Some(ScreenLevel::Detail), ..Default::default() }).unwrap();
+    assert_eq!(f.sync(&input).kept_user_edits, ["scan: level"]);
+    assert_eq!(f.store.export(&f.slug).unwrap().screens[0].level, Some(ScreenLevel::Detail));
+
+    let place =
+        |x: f64, simplified: bool| ScreenPosition { screen_id: id.clone(), x: Some(x), y: Some(0.0), simplified };
+    f.store.set_positions(&f.slug, &[place(1.0, false), place(2.0, true)]).unwrap();
+    assert_eq!((f.screen("scan").x, f.screen("scan").simple_x), (Some(1.0), Some(2.0)));
 }
