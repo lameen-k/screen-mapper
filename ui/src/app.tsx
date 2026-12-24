@@ -1,0 +1,32 @@
+import { useLiveUpdates, useStatus } from "@/api/queries";
+import { Button } from "@/components/ui/button";
+import { HomePage } from "@/features/home/home-page";
+import { LoginPage } from "@/features/home/login-page";
+import { WorkspacePage } from "@/features/workspace/workspace-page";
+import { useLocation } from "@/lib/router";
+import { parseWorkspaceUrl } from "@/lib/workspace-url";
+
+export function App() {
+  const { data: status, error, refetch } = useStatus();
+  if (error && !status) {
+    return (
+      <main className="grid h-full place-content-center justify-items-center gap-3 text-center">
+        <h1 className="text-base font-semibold">Screen View is not answering</h1>
+        <p className="text-muted-foreground">{error.message}</p>
+        <Button size="sm" onClick={() => void refetch()}>
+          Try again
+        </Button>
+      </main>
+    );
+  }
+  if (!status) return null;
+  if (status.authRequired && !status.authenticated) return <LoginPage />;
+  return <Pages />;
+}
+
+function Pages() {
+  useLiveUpdates();
+  const { path, params } = useLocation();
+  const url = parseWorkspaceUrl(path, params);
+  return url ? <WorkspacePage key={url.project} url={url} /> : <HomePage />;
+}

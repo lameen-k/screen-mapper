@@ -1,0 +1,9 @@
+# Decisions
+
+One short file per choice that closes off alternatives: what we chose, why, and what we gave up. Do not undo one without adding a new file that replaces it.
+
+- [001: Rust core with a Tauri app](001-rust-and-tauri.md)
+- [002: One shared flow across targets](002-shared-flow.md)
+- [003: People win over agents](003-people-win.md)
+- [004: Agents report source fingerprints](004-source-hash.md)
+- [005: Items stored as JSON documents](005-json-documents.md)

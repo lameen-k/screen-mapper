@@ -1,0 +1,38 @@
+# HTTP API
+
+Base URL `http://127.0.0.1:4747`. JSON in and out, camelCase. Types are in `ui/src/api/generated`; the source is `crates/core/src/model.rs`.
+
+`:project` accepts an id or a slug. Every other id is an id. In a `PATCH`, fields you leave out stay unchanged.
+
+Errors: status 400, 401, 403, 404, 409 or 500 with `{"error": "message a person can read"}`.
+
+If the server has a token, send `Authorization: Bearer <token>`. Browsers `POST /api/login` with `{"token"}` once and get a cookie. `GET /api/status` never needs a token and returns `{"version", "authRequired", "authenticated"}`.
+
+| Method and path | Body | Returns |
+|---|---|---|
+| `GET /api/projects` | | `ProjectSummary[]`, most recently updated first |
+| `POST /api/projects` | `ProjectInput` (`name` required) | `Project`. Starts with one iPhone target |
+| `GET /api/projects/:project` | | `ProjectMap` |
+| `PATCH /api/projects/:project` | `ProjectInput` | `Project` |
+| `DELETE /api/projects/:project` | | 204 |
+| `POST /api/projects/:project/targets` | `TargetInput` (`name` required) | `Target` |
+| `PATCH`, `DELETE /api/targets/:id` | `TargetInput` | `Target`, 204. The last target cannot be deleted (409) |
+| `POST /api/projects/:project/groups` | `GroupInput` (`name` required) | `Group` |
+| `PATCH`, `DELETE /api/groups/:id` | `GroupInput` | `Group`, 204. Its screens become ungrouped |
+| `POST /api/projects/:project/screens` | `ScreenInput` (`title` required) | `Screen`. `key` is made from the title if missing |
+| `PATCH`, `DELETE /api/screens/:id` | `ScreenInput` | `Screen`, 204. Deleting removes its connections and screenshots |
+| `PUT /api/projects/:project/positions` | `ScreenPosition[]` | 204 |
+| `POST /api/projects/:project/connections` | `ConnectionInput` (`fromId`, `toId` required) | `Connection` |
+| `PATCH`, `DELETE /api/connections/:id` | `ConnectionInput` | `Connection`, 204 |
+| `PUT /api/projects/:project/shots?screen=&target=&state=&sourceHash=` | Raw PNG, JPEG or WebP bytes, up to 25 MB | `Shot`. Replaces the one for that screen, target and state. `screen` and `target` accept a key or an id. `state` defaults to `default` |
+| `GET /api/shots/:id/image?size=full\|thumb` | | The image. `thumb` is 480 px wide at most |
+| `DELETE /api/shots/:id` | | 204 |
+| `POST /api/projects/:project/sync` | `SyncInput` | `SyncReport` |
+| `GET /api/projects/:project/export` | | The map as JSON in the `SyncInput` format, sorted so diffs stay small. No images, positions or notes |
+| `GET /api/events` | | Server-sent events named `change`, each a `ChangeEvent` |
+
+Edits made here count as a person's: each field changed on a screen is added to `lockedFields`, and a changed connection becomes `locked`. Edits made over MCP, and `/sync`, count as an agent's.
+
+A connection's `hotspots` are kept by target id, because the same button sits in another place on a tablet. In a `PATCH`, targets you leave out stay unchanged and `null` clears one.
+
+`/mcp` is the MCP endpoint (streamable HTTP).

@@ -1,0 +1,31 @@
+[package]
+name = "screenview-server"
+description = "HTTP API, MCP server and web UI host for Screen View."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "screen-view"
+path = "src/main.rs"
+
+[dependencies]
+screenview-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+axum = { version = "0.8", features = ["macros"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "sync"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+rmcp = { version = "3", features = ["server", "macros", "transport-streamable-http-server"] }
+schemars = "1"
+rust-embed = "8"
+mime_guess = "2"
+clap = { version = "4", features = ["derive", "env"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+subtle = "2"
+sha2 = "0.10"
+
+[dev-dependencies]
+tempfile = "3"
+tower = { version = "0.5", features = ["util"] }

@@ -1,0 +1,75 @@
+//! HTTP API, MCP server and web UI host. Used by the `screen-view` program and the desktop app.
+
+mod api;
+mod auth;
+mod mcp;
+#[cfg(test)]
+mod tests;
+mod ui;
+
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use axum::Router;
+use axum::extract::DefaultBodyLimit;
+use axum::middleware;
+use screenview_core::model::{Actor, ChangeEvent};
+use screenview_core::{Error, Result, Store};
+use tokio::net::TcpListener;
+use tokio::sync::broadcast;
+
+pub use screenview_core::default_data_dir;
+
+pub const DEFAULT_PORT: u16 = 4747;
+const MAX_UPLOAD_BYTES: usize = 25 * 1024 * 1024;
+
+#[derive(Clone)]
+pub struct AppState {
+    store: Arc<Store>,
+    events: broadcast::Sender<ChangeEvent>,
+    token: Option<Arc<str>>,
+}
+
+impl AppState {
+    pub fn new(data_dir: PathBuf, token: Option<String>) -> Result<Self> {
+        Ok(Self {
+            store: Arc::new(Store::open(&data_dir)?),
+            events: broadcast::channel(256).0,
+            token: token.filter(|t| !t.is_empty()).map(Into::into),
+        })
+    }
+
+    /// Runs storage work off the async threads.
+    async fn run<T: Send + 'static>(&self, work: impl FnOnce(&Store) -> Result<T> + Send + 'static) -> Result<T> {
+        let store = self.store.clone();
+        match tokio::task::spawn_blocking(move || work(&store)).await {
+            Ok(result) => result,
+            Err(e) => Err(Error::Io(std::io::Error::other(e))),
+        }
+    }
+
+    fn changed(&self, project_id: String, actor: Actor) {
+        // Fails only when nobody is listening, which is fine.
+        let _ = self.events.send(ChangeEvent { project_id, actor });
+    }
+}
+
+pub fn router(state: AppState) -> Router {
+    Router::new()
+        .nest("/api", api::routes())
+        .nest_service("/mcp", mcp::service(state.clone()))
+        .fallback(ui::serve)
+        .layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES))
+        .layer(middleware::from_fn_with_state(state.clone(), auth::guard))
+        .with_state(state)
+}
+
+/// Serves until the process ends. Refuses to listen beyond this machine without a token.
+pub async fn serve(listener: TcpListener, state: AppState) -> std::io::Result<()> {
+    if state.token.is_none() && !listener.local_addr()?.ip().is_loopback() {
+        return Err(std::io::Error::other(
+            "Listening on this address lets other machines connect, so a token is required. Set SCREEN_VIEW_TOKEN",
+        ));
+    }
+    axum::serve(listener, router(state)).await
+}

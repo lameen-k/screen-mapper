@@ -1,0 +1,275 @@
+//! The HTTP API, described in `docs/api.md`. Handlers only translate; the rules are in `screenview-core`.
+
+use std::convert::Infallible;
+
+use axum::body::Bytes;
+use axum::extract::rejection::JsonRejection;
+use axum::extract::{FromRequest, Path, Query, State};
+use axum::http::{StatusCode, header};
+use axum::response::sse::{Event, KeepAlive, Sse};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, patch, post, put};
+use axum::{Json, Router};
+use screenview_core::model::*;
+use screenview_core::{Error, ImageSize, Store};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use tokio_stream::wrappers::BroadcastStream;
+use tokio_stream::{Stream, StreamExt};
+
+use crate::{AppState, auth};
+
+type ApiResult<T> = Result<T, ApiError>;
+
+pub struct ApiError(StatusCode, String);
+
+pub fn error_body(message: &str) -> Json<Value> {
+    Json(json!({ "error": message }))
+}
+
+impl From<Error> for ApiError {
+    fn from(error: Error) -> Self {
+        let status = match &error {
+            Error::NotFound(_) => StatusCode::NOT_FOUND,
+            Error::Invalid(_) => StatusCode::BAD_REQUEST,
+            Error::Conflict(_) => StatusCode::CONFLICT,
+            Error::Database(_) | Error::Io(_) | Error::Json(_) => {
+                tracing::error!("{error}");
+                StatusCode::INTERNAL_SERVER_ERROR
+            }
+        };
+        Self(status, error.to_string())
+    }
+}
+
+impl From<JsonRejection> for ApiError {
+    fn from(rejection: JsonRejection) -> Self {
+        Self(rejection.status(), rejection.body_text())
+    }
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        (self.0, error_body(&self.1)).into_response()
+    }
+}
+
+/// JSON body whose errors use our error format.
+#[derive(FromRequest)]
+#[from_request(via(Json), rejection(ApiError))]
+struct Body<T>(T);
+
+pub fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/status", get(auth::status))
+        .route("/login", post(auth::login))
+        .route("/events", get(events))
+        .route("/projects", get(list_projects).post(create_project))
+        .route("/projects/{project}", get(get_map).patch(update_project).delete(delete_project))
+        .route("/projects/{project}/targets", post(create_target))
+        .route("/projects/{project}/groups", post(create_group))
+        .route("/projects/{project}/screens", post(create_screen))
+        .route("/projects/{project}/connections", post(create_connection))
+        .route("/projects/{project}/positions", put(set_positions))
+        .route("/projects/{project}/shots", put(put_shot))
+        .route("/projects/{project}/sync", post(sync))
+        .route("/projects/{project}/export", get(export))
+        .route("/targets/{id}", patch(update_target).delete(delete_target))
+        .route("/groups/{id}", patch(update_group).delete(delete_group))
+        .route("/screens/{id}", patch(update_screen).delete(delete_screen))
+        .route("/connections/{id}", patch(update_connection).delete(delete_connection))
+        .route("/shots/{id}", axum::routing::delete(delete_shot))
+        .route("/shots/{id}/image", get(shot_image))
+}
+
+/// Runs a change to a project, then tells everyone watching.
+async fn change<T: Send + 'static>(
+    state: &AppState,
+    project: String,
+    actor: Actor,
+    work: impl FnOnce(&Store, &str) -> screenview_core::Result<T> + Send + 'static,
+) -> ApiResult<T> {
+    let (id, result) = state
+        .run(move |store| {
+            let id = store.project_id(&project)?;
+            let result = work(store, &id)?;
+            Ok((id, result))
+        })
+        .await?;
+    state.changed(id, actor);
+    Ok(result)
+}
+
+/// The same, for a change to one item.
+async fn change_item<T: Send + 'static>(
+    state: &AppState,
+    id: String,
+    work: impl FnOnce(&Store, &str) -> screenview_core::Result<T> + Send + 'static,
+) -> ApiResult<T> {
+    let (project, result) = state
+        .run(move |store| {
+            let project = store.project_of(&id)?;
+            let result = work(store, &id)?;
+            Ok((project, result))
+        })
+        .await?;
+    state.changed(project, Actor::User);
+    Ok(result)
+}
+
+async fn events(State(state): State<AppState>) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
+    let stream = BroadcastStream::new(state.events.subscribe()).filter_map(|event| {
+        // A client that fell behind misses some events, but the next one refreshes the whole map.
+        Some(Ok(Event::default().event("change").json_data(event.ok()?).ok()?))
+    });
+    Sse::new(stream).keep_alive(KeepAlive::default())
+}
+
+async fn list_projects(State(state): State<AppState>) -> ApiResult<Json<Vec<ProjectSummary>>> {
+    Ok(Json(state.run(Store::projects).await?))
+}
+
+async fn create_project(
+    State(state): State<AppState>,
+    Body(input): Body<ProjectInput>,
+) -> ApiResult<(StatusCode, Json<Project>)> {
+    let project = state.run(move |s| s.create_project(&input, vec![])).await?;
+    state.changed(project.id.clone(), Actor::User);
+    Ok((StatusCode::CREATED, Json(project)))
+}
+
+async fn get_map(State(state): State<AppState>, Path(project): Path<String>) -> ApiResult<Json<ProjectMap>> {
+    Ok(Json(state.run(move |s| s.map(&project)).await?))
+}
+
+async fn delete_project(State(state): State<AppState>, Path(project): Path<String>) -> ApiResult<StatusCode> {
+    change(&state, project, Actor::User, |s, id| s.delete_project(id)).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn update_project(
+    State(state): State<AppState>,
+    Path(project): Path<String>,
+    Body(input): Body<ProjectInput>,
+) -> ApiResult<Json<Project>> {
+    Ok(Json(change(&state, project, Actor::User, move |s, id| s.update_project(id, &input)).await?))
+}
+
+macro_rules! create {
+    ($handler:ident, $input:ty, $output:ty) => {
+        async fn $handler(
+            State(state): State<AppState>,
+            Path(project): Path<String>,
+            Body(input): Body<$input>,
+        ) -> ApiResult<(StatusCode, Json<$output>)> {
+            let item = change(&state, project, Actor::User, move |s, id| s.$handler(id, &input)).await?;
+            Ok((StatusCode::CREATED, Json(item)))
+        }
+    };
+}
+create!(create_target, TargetInput, Target);
+create!(create_group, GroupInput, Group);
+create!(create_screen, ScreenInput, Screen);
+create!(create_connection, ConnectionInput, Connection);
+
+macro_rules! update {
+    ($handler:ident, $input:ty, $output:ty) => {
+        async fn $handler(
+            State(state): State<AppState>,
+            Path(id): Path<String>,
+            Body(input): Body<$input>,
+        ) -> ApiResult<Json<$output>> {
+            Ok(Json(change_item(&state, id, move |s, id| s.$handler(id, &input)).await?))
+        }
+    };
+}
+update!(update_target, TargetInput, Target);
+update!(update_group, GroupInput, Group);
+update!(update_screen, ScreenInput, Screen);
+update!(update_connection, ConnectionInput, Connection);
+
+macro_rules! delete {
+    ($handler:ident) => {
+        async fn $handler(State(state): State<AppState>, Path(id): Path<String>) -> ApiResult<StatusCode> {
+            change_item(&state, id, |s, id| s.$handler(id)).await?;
+            Ok(StatusCode::NO_CONTENT)
+        }
+    };
+}
+delete!(delete_target);
+delete!(delete_group);
+delete!(delete_screen);
+delete!(delete_connection);
+delete!(delete_shot);
+
+async fn set_positions(
+    State(state): State<AppState>,
+    Path(project): Path<String>,
+    Body(positions): Body<Vec<ScreenPosition>>,
+) -> ApiResult<StatusCode> {
+    change(&state, project, Actor::User, move |s, id| s.set_positions(id, &positions)).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ShotQuery {
+    screen: String,
+    target: String,
+    #[serde(default)]
+    state: String,
+    source_hash: Option<String>,
+}
+
+async fn put_shot(
+    State(state): State<AppState>,
+    Path(project): Path<String>,
+    Query(q): Query<ShotQuery>,
+    bytes: Bytes,
+) -> ApiResult<Json<Shot>> {
+    let shot = change(&state, project, Actor::User, move |s, id| {
+        s.put_shot(id, &q.screen, &q.target, &q.state, q.source_hash, &bytes)
+    });
+    Ok(Json(shot.await?))
+}
+
+#[derive(Deserialize)]
+struct ImageQuery {
+    size: Option<String>,
+}
+
+async fn shot_image(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Query(query): Query<ImageQuery>,
+) -> ApiResult<Response> {
+    let size = if query.size.as_deref() == Some("thumb") { ImageSize::Thumb } else { ImageSize::Full };
+    let (bytes, mime) = state
+        .run(move |s| {
+            let (path, mime) = s.shot_file(&id, size)?;
+            Ok((std::fs::read(path)?, mime))
+        })
+        .await?;
+    let headers = [
+        (header::CONTENT_TYPE, mime),
+        // The interface adds `?v=<hash>`, so a replaced image gets a new address.
+        (header::CACHE_CONTROL, "private, max-age=31536000, immutable"),
+        (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+    ];
+    Ok((headers, bytes).into_response())
+}
+
+async fn sync(
+    State(state): State<AppState>,
+    Path(project): Path<String>,
+    Body(input): Body<SyncInput>,
+) -> ApiResult<Json<SyncReport>> {
+    if input.dry_run {
+        return Ok(Json(state.run(move |s| s.sync(&project, &input)).await?));
+    }
+    Ok(Json(change(&state, project, Actor::Agent, move |s, id| s.sync(id, &input)).await?))
+}
+
+async fn export(State(state): State<AppState>, Path(project): Path<String>) -> ApiResult<Json<SyncInput>> {
+    Ok(Json(state.run(move |s| s.export(&project)).await?))
+}

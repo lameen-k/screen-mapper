@@ -1,0 +1,7 @@
+target
+**/node_modules
+**/dist
+.git
+scripts/demo-assets
+*.md
+!crates/server/src/guide.md

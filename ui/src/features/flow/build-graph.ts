@@ -1,0 +1,155 @@
+import type { Edge, Node } from "@xyflow/react";
+import type { Connection, Screen, ScreenKind, Target } from "@/api/types";
+import { groupColor } from "@/lib/colors";
+import { type AutoLayout, groupArea, type Point, placeScreens, type Route, type Size, TITLE_HEIGHT } from "@/logic/layout";
+import { screenFlags, type ShotIndex } from "@/logic/shots";
+import type { GroupSection } from "@/logic/tree";
+import { type DisplayOptions, groupLinks, isDrawn, isHiddenOn } from "@/logic/view";
+
+/** Only plain values, so that an unchanged node is recognised and not drawn again. */
+export type ScreenNodeData = {
+  title: string;
+  kind: ScreenKind;
+  isEntry: boolean;
+  shotId: string | null;
+  shotHash: string;
+  outdated: boolean;
+  removed: boolean;
+  hidden: boolean;
+  frameWidth: number;
+  frameHeight: number;
+  radius: number;
+};
+export type GroupNodeData = { name: string; color: string; screenCount: number; attention: number };
+export type FlowEdgeData = { trigger: string; kind: Connection["kind"]; removed: boolean; crossesGroups: boolean; route?: Route };
+export type GroupEdgeData = { count: number };
+
+export type ScreenFlowNode = Node<ScreenNodeData, "screen">;
+export type GroupFlowNode = Node<GroupNodeData, "area">;
+export type FlowNode = ScreenFlowNode | GroupFlowNode;
+export type ScreenFlowEdge = Edge<FlowEdgeData, "connection">;
+export type GroupFlowEdge = Edge<GroupEdgeData, "groups">;
+export type FlowEdge = ScreenFlowEdge | GroupFlowEdge;
+
+export const groupNodeId = (id: string) => `group:${id}`;
+
+const radii: Partial<Record<Target["formFactor"], number>> = { phone: 28, foldable: 20, tablet: 14, watch: 60 };
+
+interface NodeInput {
+  sections: GroupSection[];
+  layout: AutoLayout;
+  frame: Size;
+  target: Target;
+  shots: ShotIndex;
+}
+
+export function buildNodes({ sections, layout, frame, target, shots }: NodeInput): FlowNode[] {
+  const size = { width: frame.width, height: frame.height + TITLE_HEIGHT };
+  const positions = placeScreens(sections.flatMap((section) => section.screens), layout.screens, size);
+  return sections.flatMap((section): FlowNode[] => {
+    if (section.screens.length === 0) return [];
+    const flags = section.screens.map((screen) => screenFlags(screen, target.id, shots));
+    const area = groupArea(section.screens.map((screen) => positions.get(screen.id)!), size);
+    const group: GroupFlowNode = {
+      id: groupNodeId(section.id),
+      type: "area",
+      position: { x: area.x, y: area.y },
+      width: area.width,
+      height: area.height,
+      zIndex: -1,
+      draggable: false,
+      connectable: false,
+      data: {
+        name: section.group?.name ?? "No group",
+        color: groupColor(section.group?.color),
+        screenCount: section.screens.length,
+        attention: flags.filter((list) => list.length > 0).length,
+      },
+    };
+    return [group, ...section.screens.map((screen, i) => screenNode(screen, positions.get(screen.id)!, flags[i].includes("outdated")))];
+  });
+
+  function screenNode(screen: Screen, position: Point, outdated: boolean): ScreenFlowNode {
+    const shot = shots.get(screen.id, target.id);
+    return {
+      id: screen.id,
+      type: "screen",
+      position,
+      ...size,
+      zIndex: 1,
+      data: {
+        title: screen.title,
+        kind: screen.kind,
+        isEntry: screen.isEntry,
+        shotId: shot?.id ?? null,
+        shotHash: shot?.hash ?? "",
+        outdated,
+        removed: screen.lifecycle === "removed",
+        hidden: isHiddenOn(screen, target.id),
+        frameWidth: frame.width,
+        frameHeight: frame.height,
+        radius: radii[target.formFactor] ?? 8,
+      },
+    };
+  }
+}
+
+interface EdgeInput {
+  screens: Screen[];
+  connections: Connection[];
+  layout: AutoLayout;
+  display: DisplayOptions;
+  /** Always drawn, even when their kind is hidden. */
+  route: Connection[] | null;
+}
+
+export function buildEdges({ screens, connections, layout, display, route }: EdgeInput): FlowEdge[] {
+  const groupOf = new Map(screens.map((screen) => [screen.id, screen.groupId]));
+  const onRoute = new Set(route?.map((connection) => connection.id));
+  const drawn = connections.filter(
+    (connection) => (isDrawn(connection, display) || onRoute.has(connection.id)) && connection.fromId !== connection.toId,
+  );
+  const single = drawn.map((connection): ScreenFlowEdge => ({
+    id: connection.id,
+    type: "connection",
+    source: connection.fromId,
+    target: connection.toId,
+    data: {
+      trigger: connection.trigger,
+      kind: connection.kind,
+      removed: connection.lifecycle === "removed",
+      crossesGroups: groupOf.get(connection.fromId) !== groupOf.get(connection.toId),
+      route: layout.routes.get(connection.id),
+    },
+  }));
+  const merged = groupLinks(screens, drawn).map((link): GroupFlowEdge => ({
+    id: `groups:${link.id}`,
+    type: "groups",
+    source: groupNodeId(link.fromGroupId),
+    target: groupNodeId(link.toGroupId),
+    // Under the group cards, so that their names stay readable.
+    zIndex: -2,
+    data: { count: link.count },
+  }));
+  return [...single, ...merged];
+}
+
+/** Keeps the previous object for every node that did not change. */
+export function reuseNodes(previous: FlowNode[], next: FlowNode[]): FlowNode[] {
+  const before = new Map(previous.map((node) => [node.id, node]));
+  return next.map((node) => {
+    const old = before.get(node.id);
+    const same =
+      old &&
+      old.position.x === node.position.x &&
+      old.position.y === node.position.y &&
+      old.width === node.width &&
+      old.height === node.height &&
+      shallowEqual(old.data, node.data);
+    return same ? old : node;
+  });
+}
+
+function shallowEqual(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
+  return Object.keys(b).every((key) => Object.is(a[key], b[key]));
+}

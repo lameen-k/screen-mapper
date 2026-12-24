@@ -1,0 +1,125 @@
+use axum::Router;
+use axum::body::Body;
+use axum::http::{Request, StatusCode, header};
+use serde_json::{Value, json};
+use tempfile::TempDir;
+use tower::ServiceExt;
+
+use crate::{AppState, router};
+
+fn app(token: Option<&str>) -> (Router, TempDir) {
+    let dir = tempfile::tempdir().unwrap();
+    let state = AppState::new(dir.path().into(), token.map(Into::into)).unwrap();
+    (router(state), dir)
+}
+
+fn request(method: &str, path: &str, body: Value) -> Request<Body> {
+    Request::builder()
+        .method(method)
+        .uri(path)
+        .header(header::HOST, "127.0.0.1:4747")
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::ACCEPT, "application/json, text/event-stream")
+        .body(Body::from(body.to_string()))
+        .unwrap()
+}
+
+async fn send(app: &Router, request: Request<Body>) -> (StatusCode, Value) {
+    let response = app.clone().oneshot(request).await.unwrap();
+    let status = response.status();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+}
+
+async fn tool(app: &Router, name: &str, arguments: Value) -> (bool, String) {
+    let call = json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+        "params": { "name": name, "arguments": arguments } });
+    let (status, body) = send(app, request("POST", "/mcp", call)).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let result = &body["result"];
+    let failed = result["isError"].as_bool().unwrap_or(false);
+    (failed, result["content"][0]["text"].as_str().unwrap_or_default().to_string())
+}
+
+#[tokio::test]
+async fn an_agent_and_a_person_share_a_map() {
+    let (app, _dir) = app(None);
+    let (failed, project) = tool(&app, "create_project", json!({ "name": "Trailhead" })).await;
+    assert!(!failed && project.contains("\"slug\":\"trailhead\""), "{project}");
+    let map = json!({ "mode": "full", "screens": [{ "key": "home" }, { "key": "trail" }],
+        "connections": [{ "from": "home", "to": "trail", "trigger": "Tap a trail" }] });
+    let (failed, report) = tool(&app, "sync_map", json!({ "project": "trailhead", "map": map })).await;
+    assert!(!failed && report.contains("home/iphone"), "{report}");
+
+    let (_, stored) = send(&app, request("GET", "/api/projects/trailhead", Value::Null)).await;
+    let id = stored["screens"][0]["id"].as_str().unwrap();
+    let (status, edited) =
+        send(&app, request("PATCH", &format!("/api/screens/{id}"), json!({ "title": "Explore" }))).await;
+    assert_eq!((status, &edited["lockedFields"]), (StatusCode::OK, &json!(["title"])));
+
+    let (_, status) = tool(&app, "screenshot_status", json!({ "project": "trailhead" })).await;
+    assert!(status.contains("http://127.0.0.1:4747/api/projects/trailhead/shots"), "{status}");
+    let bad = json!({ "project": "trailhead", "map": { "screens": [{ "key": "x", "parent": "nope" }] } });
+    let (failed, message) = tool(&app, "sync_map", bad).await;
+    assert!(failed && message.contains("unknown parent `nope`"), "{message}");
+}
+
+#[tokio::test]
+async fn errors_are_readable() {
+    let (app, _dir) = app(None);
+    let (status, body) = send(&app, request("GET", "/api/projects/nope", Value::Null)).await;
+    assert_eq!((status, &body["error"]), (StatusCode::NOT_FOUND, &json!("Project `nope` was not found")));
+    let (status, body) = send(&app, request("POST", "/api/projects", json!({}))).await;
+    assert_eq!((status, &body["error"]), (StatusCode::BAD_REQUEST, &json!("A project name is required")));
+    let (status, body) = send(&app, request("POST", "/api/projects", json!([]))).await;
+    assert!(status.is_client_error() && body["error"].is_string());
+    assert_eq!(send(&app, request("GET", "/api/nope", Value::Null)).await.0, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn other_websites_are_refused() {
+    let (app, _dir) = app(None);
+    let with = |name: header::HeaderName, value: &str, path: &str| {
+        let mut r = request("GET", path, Value::Null);
+        r.headers_mut().insert(name, value.parse().unwrap());
+        r
+    };
+    for path in ["/api/projects", "/mcp"] {
+        assert_eq!(send(&app, with(header::HOST, "evil.example", path)).await.0, StatusCode::FORBIDDEN);
+        assert_eq!(send(&app, with(header::ORIGIN, "https://evil.example", path)).await.0, StatusCode::FORBIDDEN);
+        assert_eq!(send(&app, with(header::ORIGIN, "null", path)).await.0, StatusCode::FORBIDDEN);
+    }
+    let own = with(header::ORIGIN, "http://localhost:4748", "/api/projects");
+    assert_eq!(send(&app, own).await.0, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn a_token_protects_the_api_and_mcp() {
+    let (app, _dir) = app(Some("secret"));
+    for path in ["/api/projects", "/api/events", "/mcp"] {
+        assert_eq!(send(&app, request("GET", path, Value::Null)).await.0, StatusCode::UNAUTHORIZED, "{path}");
+    }
+    let (status, body) = send(&app, request("GET", "/api/status", Value::Null)).await;
+    assert_eq!((status, &body["authenticated"]), (StatusCode::OK, &json!(false)));
+
+    let mut bearer = request("GET", "/api/projects", Value::Null);
+    bearer.headers_mut().insert(header::AUTHORIZATION, "Bearer secret".parse().unwrap());
+    assert_eq!(send(&app, bearer).await.0, StatusCode::OK);
+
+    let wrong = request("POST", "/api/login", json!({ "token": "guess" }));
+    assert_eq!(send(&app, wrong).await.0, StatusCode::UNAUTHORIZED);
+    let login = app.clone().oneshot(request("POST", "/api/login", json!({ "token": "secret" }))).await.unwrap();
+    let cookie = login.headers()[header::SET_COOKIE].to_str().unwrap().split(';').next().unwrap().to_string();
+    assert!(!cookie.contains("secret"));
+    let mut signed_in = request("GET", "/api/projects", Value::Null);
+    signed_in.headers_mut().insert(header::COOKIE, cookie.parse().unwrap());
+    assert_eq!(send(&app, signed_in).await.0, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn refuses_to_listen_publicly_without_a_token() {
+    let dir = tempfile::tempdir().unwrap();
+    let state = AppState::new(dir.path().into(), None).unwrap();
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:0").await.unwrap();
+    assert!(crate::serve(listener, state).await.unwrap_err().to_string().contains("token is required"));
+}

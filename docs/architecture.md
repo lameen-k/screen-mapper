@@ -1,0 +1,32 @@
+# Architecture
+
+```
+coding agent ───MCP──▶ ┌────────────────────┐
+curl, scripts ──HTTP─▶ │  crates/server     │──▶ crates/core ──▶ SQLite + images/
+browser or Tauri ────▶ │  API, /mcp, web UI │
+        ▲              └─────────┬──────────┘
+        └── server-sent events ──┘ after every change
+```
+
+The same server runs in three places: the `screen-view` program, Docker, and inside the desktop app. The UI always talks to it over HTTP, so there is one code path to test.
+
+## Data
+
+A **project** is one app. It has **targets** (iPhone, Android tablet), **groups** (Onboarding, Settings), **screens** and **connections**. A **shot** is one screenshot: a screen, on a target, in a state such as `default` or `empty`.
+
+Everything is in one folder: `screen-view.db` and `images/`. The default is `~/Library/Application Support/screen-view` on a Mac and `~/.local/share/screen-view` on Linux; set `SCREEN_VIEW_DATA` to change it. Copy the folder to back it up.
+
+## Sync
+
+The agent sends the screens and connections it found. The core compares them with what is stored, by key:
+
+- New items are added and changed fields are updated, except those a person edited.
+- With `mode: full`, items that were not sent are flagged as removed. With `partial`, nothing is.
+- An item that was flagged and is sent again is restored.
+- The report lists what changed, which screenshots are missing, and which are outdated.
+
+**Outdated screenshots.** The server cannot see the app's code, and in Docker it never could. So the agent sends a `sourceHash` for each screen, and each shot remembers the hash it was taken with. When they differ, the shot is stale.
+
+## Canvas
+
+React Flow draws, ELK lays out. Screens with a stored position stay there; the rest are laid out by group. Zoom decides detail: groups, then thumbnails, then full screenshots with labels.

@@ -1,0 +1,379 @@
+/*
+ * Canvas styles. Zoom levels and highlighting are attributes on `.flow`, so changing them
+ * is one style change instead of a redraw of every screen. `--scale` grows as the canvas
+ * zooms out, which keeps text and lines readable.
+ *
+ * Only screens fade. In WebKit, a transition on groups, arrows or labels gives each of them a layer
+ * as large as the map, which froze zooming for over a second with 100 screens.
+ */
+.flow {
+  --scale: 1;
+  --xy-background-color: var(--canvas);
+  --xy-attribution-background-color: transparent;
+  --xy-background-pattern-color: var(--canvas-dot);
+}
+
+/* Screens */
+.screen-node {
+  height: 100%;
+  transition: opacity 180ms ease;
+}
+.screen-title {
+  --size: calc(13px * min(var(--scale), 3));
+  height: 92px;
+  padding: 0 2px calc(5px * min(var(--scale), 2.2));
+  display: flex;
+  align-items: flex-end;
+  gap: 0.35em;
+  font-size: var(--size);
+  font-weight: 550;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+.screen-title span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  /* Long words may use the gap beside the screen. */
+  margin-right: -48px;
+  padding-bottom: 0.08em;
+}
+.screen-title svg {
+  flex: none;
+  width: 0.9em;
+  height: 0.9em;
+  margin-bottom: 0.16em;
+}
+.screen-title i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.25em;
+  height: 1.25em;
+  border-radius: 0.3em;
+  color: var(--muted-foreground);
+  background: color-mix(in oklab, var(--foreground) 9%, transparent);
+}
+.screen-title i[data-kind="tab"] {
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+.screen-title i svg {
+  margin: 0;
+}
+.screen-frame {
+  position: relative;
+  overflow: hidden;
+  background: var(--card);
+  box-shadow:
+    0 0 0 4px var(--bezel),
+    0 0 0 5px var(--bezel-edge);
+}
+.flow {
+  --bezel: oklch(0.24 0.006 270);
+  --bezel-edge: oklch(0.42 0.006 270);
+}
+.dark .flow {
+  --bezel: oklch(0.09 0.004 270);
+  --bezel-edge: oklch(0.4 0.008 270);
+}
+.screen-frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  transition: opacity 160ms ease;
+}
+.screen-node:hover .screen-frame {
+  box-shadow:
+    0 0 0 4px var(--bezel),
+    0 0 0 calc(4px + 1.5px * var(--scale)) color-mix(in oklab, var(--primary) 55%, transparent);
+}
+.screen-node[data-selected] .screen-frame {
+  box-shadow:
+    0 0 0 4px var(--bezel),
+    0 0 0 calc(4px + 2.5px * var(--scale)) var(--primary);
+}
+.screen-node[data-off] .screen-frame > :not(.screen-badges) {
+  opacity: 0.4;
+  filter: grayscale(0.8);
+}
+.screen-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--muted-foreground);
+  background: var(--muted);
+  font-size: calc(12px * min(var(--scale), 2));
+}
+.screen-placeholder svg {
+  width: calc(22px * min(var(--scale), 2.6));
+  height: auto;
+}
+.screen-badges {
+  position: absolute;
+  inset: auto 0 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+}
+.screen-badges span {
+  color: #fff;
+  font-size: calc(11px * min(var(--scale), 2.8));
+  font-weight: 600;
+  line-height: 1;
+  padding: 0.4em 0.7em;
+  border-radius: 99px;
+}
+
+/* Drawing a connection */
+.react-flow .connect-source {
+  width: calc(14px * min(var(--scale), 2.4));
+  height: calc(14px * min(var(--scale), 2.4));
+  top: calc(50% + 46px);
+  border: calc(2px * min(var(--scale), 2.4)) solid var(--background);
+  background: var(--primary);
+  opacity: 0;
+}
+.screen-node:hover .connect-source,
+.screen-node[data-selected] .connect-source {
+  opacity: 1;
+}
+.react-flow .connect-target {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  pointer-events: none;
+}
+.flow[data-connecting] .connect-target {
+  pointer-events: all;
+}
+.flow[data-connecting] .connect-target.connectingto {
+  background: color-mix(in oklab, var(--primary) 22%, transparent);
+}
+.react-flow__connection-path {
+  stroke: var(--primary);
+  stroke-width: calc(1.8px * var(--scale));
+}
+
+/* Groups */
+.react-flow__node-area {
+  pointer-events: none !important;
+}
+.group-node {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 36px;
+  background: color-mix(in oklab, var(--group) 8%, var(--canvas));
+  border: calc(1px * var(--scale)) solid color-mix(in oklab, var(--group) 26%, var(--canvas));
+}
+.group-label {
+  position: absolute;
+  top: 22px;
+  left: 54px;
+  font-size: min(calc(14px * var(--scale)), 72px, var(--fit));
+  line-height: 1.15;
+  font-weight: 650;
+  letter-spacing: -0.012em;
+  white-space: nowrap;
+  color: color-mix(in oklab, var(--group) 82%, var(--foreground));
+}
+.group-label small {
+  font-size: 0.8em;
+  font-weight: 500;
+  opacity: 0.7;
+  margin-left: 0.5em;
+}
+.group-card {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: min(calc(12px * var(--scale)), calc(var(--fit) * 0.75));
+  line-height: 1.4;
+  color: var(--muted-foreground);
+  opacity: 0;
+}
+/* Solid, so that arrows passing behind do not strike through the text. */
+.group-card > div {
+  display: grid;
+  padding: 0.2em 0.25em;
+  border-radius: 0.6em;
+  background: color-mix(in oklab, var(--group) 13%, var(--canvas));
+}
+.group-card strong {
+  font-size: min(calc(16px * var(--scale)), var(--fit));
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  color: color-mix(in oklab, var(--group) 70%, var(--foreground));
+}
+
+/* Arrows */
+.react-flow__edges path {
+  fill: none;
+}
+.edge-line {
+  stroke: var(--edge);
+  stroke-width: calc(1.4px * var(--scale) * var(--weight, 1));
+}
+.react-flow__edges .edge-head {
+  fill: var(--edge);
+  scale: calc(min(var(--scale), 4) * 1.1);
+}
+.react-flow__edge-interaction {
+  stroke-width: calc(14px * var(--scale));
+}
+.screen-edge {
+  cursor: pointer;
+}
+.screen-edge[data-crossing] {
+  opacity: 0.5;
+}
+.screen-edge[data-kind="modal"] .edge-line {
+  stroke-dasharray: calc(5px * var(--scale)) calc(4px * var(--scale));
+}
+.screen-edge:is([data-kind="deep_link"], [data-kind="external"], [data-kind="back"], [data-kind="tab"]) .edge-line {
+  stroke-dasharray: calc(1.5px * var(--scale)) calc(4px * var(--scale));
+  stroke-linecap: round;
+}
+.screen-edge[data-off] {
+  opacity: 0.3;
+}
+.screen-edge:is(:hover, [data-bright]) {
+  opacity: 1;
+}
+.screen-edge:is(:hover, [data-bright]) .edge-line {
+  stroke: var(--primary);
+  stroke-width: calc(2px * var(--scale));
+}
+.screen-edge:is(:hover, [data-bright]) .edge-head {
+  fill: var(--primary);
+}
+.edge-label {
+  position: absolute;
+  max-width: calc(180px * var(--scale));
+  padding: 0.25em 0.6em;
+  border-radius: 99px;
+  font-size: calc(11px * var(--scale));
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  background: var(--background);
+  border: calc(1px * var(--scale)) solid var(--border);
+  opacity: 0;
+  pointer-events: none;
+}
+.edge-label b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5em;
+  height: 1.5em;
+  border-radius: 99px;
+  font-size: 0.92em;
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+.edge-label:is([data-step], [data-hovered]),
+.flow[data-level="close"] .edge-label[data-bright] {
+  opacity: 1;
+  z-index: 5;
+  color: var(--foreground);
+  border-color: color-mix(in oklab, var(--primary) 45%, var(--border));
+}
+
+/* Zoomed out there is only room for the number of a step. */
+.edge-label[data-step] {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.2em;
+}
+.edge-label[data-step] span {
+  padding-right: 0.4em;
+}
+.flow:not([data-level="close"]) .edge-label[data-step]:not([data-hovered]) span {
+  display: none;
+}
+
+/* Zoom levels */
+.group-edge {
+  opacity: 0;
+  pointer-events: none;
+}
+.flow[data-level="close"] .edge-label:not([data-crossing]) {
+  opacity: 1;
+}
+.flow[data-level="far"]:not([data-focus]) {
+  & .screen-node {
+    opacity: 0.13;
+  }
+  & .react-flow__node-screen,
+  & .screen-edge {
+    pointer-events: none !important;
+  }
+  & .react-flow__node-area {
+    pointer-events: all !important;
+    cursor: pointer;
+  }
+  & .group-node {
+    background: color-mix(in oklab, var(--group) 13%, transparent);
+  }
+  & .screen-edge,
+  & .group-label {
+    opacity: 0;
+  }
+  & .group-card {
+    opacity: 1;
+  }
+  & .group-edge {
+    opacity: 0.75;
+  }
+}
+
+/* Focus: only the selected screen, its neighbours and their arrows stay bright */
+.flow[data-focus] {
+  & .screen-node:not([data-bright]) {
+    opacity: 0.16;
+  }
+  & .screen-edge:not([data-bright]) {
+    opacity: 0.08;
+  }
+  & .edge-label:not([data-bright], [data-hovered]) {
+    opacity: 0;
+  }
+}
+
+/* Controls */
+/* There is nothing to find in the small map while the whole map fits the window. */
+.react-flow__minimap {
+  transition: opacity 180ms ease;
+}
+.flow[data-whole] .react-flow__minimap {
+  opacity: 0;
+  pointer-events: none;
+}
+.group-node .react-flow__handle {
+  visibility: hidden;
+}
+.react-flow__minimap {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--background);
+}

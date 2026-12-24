@@ -1,0 +1,144 @@
+//! The desktop app: runs the server and shows its interface in a window.
+//! Closing the window keeps the server running in the menu bar, so agents can still connect.
+
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use std::io::ErrorKind;
+use std::time::Duration;
+
+use screenview_server::{AppState, DEFAULT_PORT, default_data_dir, serve};
+use tauri::image::Image;
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tauri::tray::TrayIconBuilder;
+use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+use tauri_plugin_opener::OpenerExt;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::{TcpListener, TcpStream};
+
+const WINDOW: &str = "main";
+
+fn main() {
+    let app = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| show_window(app)))
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            if let Err(message) = tauri::async_runtime::block_on(start_server()) {
+                app.dialog()
+                    .message(message)
+                    .title("Screen View could not start")
+                    .kind(MessageDialogKind::Error)
+                    .blocking_show();
+                std::process::exit(1);
+            }
+            add_tray(app.handle())?;
+            show_window(app.handle());
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = window.hide();
+            }
+        })
+        .build(tauri::generate_context!());
+
+    match app {
+        Ok(app) => app.run(|app, event| {
+            // Clicking the Dock icon brings the window back.
+            #[cfg(target_os = "macos")]
+            if let RunEvent::Reopen { .. } = event {
+                show_window(app);
+            }
+            #[cfg(not(target_os = "macos"))]
+            let _ = (app, event, RunEvent::Ready);
+        }),
+        Err(error) => eprintln!("Screen View could not start: {error}"),
+    }
+}
+
+/// The port is fixed so that agents' settings keep working.
+async fn start_server() -> Result<(), String> {
+    let listener = match TcpListener::bind(("127.0.0.1", DEFAULT_PORT)).await {
+        Ok(listener) => listener,
+        // Someone started `screen-view` in a terminal. Show that one.
+        Err(e) if e.kind() == ErrorKind::AddrInUse && is_screen_view().await => return Ok(()),
+        Err(e) => return Err(format!("Port {DEFAULT_PORT} is not available: {e}")),
+    };
+    let state = AppState::new(default_data_dir(), None).map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn(async move {
+        if let Err(e) = serve(listener, state).await {
+            eprintln!("The server stopped: {e}");
+        }
+    });
+    Ok(())
+}
+
+/// Asks whatever is using our port what it is.
+async fn is_screen_view() -> bool {
+    let ask = async {
+        let mut stream = TcpStream::connect(("127.0.0.1", DEFAULT_PORT)).await.ok()?;
+        let request =
+            format!("GET /api/status HTTP/1.1\r\nHost: 127.0.0.1:{DEFAULT_PORT}\r\nConnection: close\r\n\r\n");
+        stream.write_all(request.as_bytes()).await.ok()?;
+        let mut reply = String::new();
+        stream.take(4096).read_to_string(&mut reply).await.ok()?;
+        let body: serde_json::Value = serde_json::from_str(reply.split("\r\n\r\n").nth(1)?).ok()?;
+        Some(body["app"] == "screen-view")
+    };
+    matches!(tokio::time::timeout(Duration::from_secs(2), ask).await, Ok(Some(true)))
+}
+
+fn address() -> String {
+    format!("http://127.0.0.1:{DEFAULT_PORT}")
+}
+
+fn show_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(WINDOW) {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+        return;
+    }
+    let Ok(url) = address().parse() else { return };
+    let window = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::External(url))
+        .title("Screen View")
+        .inner_size(1440.0, 900.0)
+        .min_inner_size(900.0, 600.0)
+        // Lets screenshots be dropped onto the page.
+        .disable_drag_drop_handler()
+        .on_navigation(|url| url.host_str() == Some("127.0.0.1") && url.port() == Some(DEFAULT_PORT))
+        .build();
+    if let Err(error) = window {
+        eprintln!("The window could not be opened: {error}");
+    }
+}
+
+fn add_tray(app: &AppHandle) -> tauri::Result<()> {
+    let menu = Menu::with_items(
+        app,
+        &[
+            &MenuItem::with_id(app, "show", "Open Screen View", true, None::<&str>)?,
+            &MenuItem::with_id(app, "browser", "Open in browser", true, None::<&str>)?,
+            &PredefinedMenuItem::separator(app)?,
+            &MenuItem::with_id(app, "status", format!("Agents connect to {}/mcp", address()), false, None::<&str>)?,
+            &PredefinedMenuItem::separator(app)?,
+            &MenuItem::with_id(app, "quit", "Quit Screen View", true, None::<&str>)?,
+        ],
+    )?;
+    TrayIconBuilder::new()
+        .icon_templated(Image::from_bytes(include_bytes!("../icons/tray.png"))?)
+        .tooltip("Screen View")
+        .menu(&menu)
+        .on_menu_event(|app, event| match event.id().as_ref() {
+            "show" => show_window(app),
+            "browser" => {
+                let _ = app.opener().open_url(address(), None::<&str>);
+            }
+            "quit" => app.exit(0),
+            _ => {}
+        })
+        .build(app)?;
+    Ok(())
+}

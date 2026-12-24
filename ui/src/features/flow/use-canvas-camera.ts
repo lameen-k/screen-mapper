@@ -1,0 +1,96 @@
+import { getViewportForBounds, useOnViewportChange, useReactFlow, type Viewport } from "@xyflow/react";
+import { type RefObject, useCallback, useMemo } from "react";
+import type { Rect } from "@/logic/layout";
+import { labelScale, zoomLevel } from "@/logic/zoom";
+import type { FlowEdge, FlowNode } from "./build-graph";
+import { useCanvasStore } from "./canvas-store";
+
+export const MIN_ZOOM = 0.04;
+export const MAX_ZOOM = 2.5;
+
+/** Reads the setting each time, because it can change while the app is open. */
+const flightTime = () => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 420);
+
+type Padding = Parameters<typeof getViewportForBounds>[5];
+
+interface Flight {
+  maxZoom?: number;
+  padding?: Padding;
+  /** Jump there without an animation. */
+  instant?: boolean;
+}
+
+/** Moves around the canvas, and keeps the level of detail in step with the zoom. */
+export function useCanvasCamera(container: RefObject<HTMLDivElement | null>) {
+  const { setViewport, getViewport, getNodesBounds, getNode, getNodes } = useReactFlow<FlowNode, FlowEdge>();
+
+  const applyZoom = useCallback(
+    ({ zoom }: Viewport) => {
+      const element = container.current;
+      if (!element) return;
+      const scale = String(labelScale(zoom));
+      if (element.style.getPropertyValue("--scale") !== scale) element.style.setProperty("--scale", scale);
+      const { level } = useCanvasStore.getState();
+      const next = zoomLevel(zoom, level);
+      element.setAttribute("data-level", next);
+      if (next !== level) useCanvasStore.setState({ level: next });
+      const { width, height } = getNodesBounds(getNodes());
+      element.toggleAttribute("data-whole", width * zoom <= element.clientWidth && height * zoom <= element.clientHeight);
+    },
+    [container, getNodes, getNodesBounds],
+  );
+  /** Once the canvas is still, sharpens what is in view. Doing it on the way would load images nobody looks at. */
+  const sharpen = useCallback(
+    ({ x, y, zoom }: Viewport) => {
+      const element = container.current;
+      const before = useCanvasStore.getState().sharpScreens;
+      const inView = (node: FlowNode) => {
+        const left = node.position.x * zoom + x;
+        const top = node.position.y * zoom + y;
+        const { clientWidth, clientHeight } = element!;
+        return left < clientWidth && top < clientHeight && left + node.width! * zoom > 0 && top + node.height! * zoom > 0;
+      };
+      const close = element && useCanvasStore.getState().level === "close";
+      const ids = close ? getNodes().filter((node) => node.type === "screen" && inView(node)).map((node) => node.id) : [];
+      if (ids.length !== before.size || ids.some((id) => !before.has(id))) {
+        useCanvasStore.setState({ sharpScreens: new Set(ids) });
+      }
+    },
+    [container, getNodes],
+  );
+  useOnViewportChange({ onChange: applyZoom, onEnd: sharpen });
+
+  return useMemo(() => {
+    const fly = (bounds: Rect, { maxZoom = MAX_ZOOM, padding = "8%", instant = false }: Flight = {}) => {
+      const element = container.current;
+      if (!element || bounds.width === 0) return;
+      const { clientWidth, clientHeight } = element;
+      const viewport = getViewportForBounds(bounds, clientWidth, clientHeight, MIN_ZOOM, maxZoom, padding);
+      if (instant) applyZoom(viewport);
+      void setViewport(viewport, { duration: instant ? 0 : flightTime() }).then(() => sharpen(getViewport()));
+    };
+    return {
+      restore: (viewport: Viewport) => {
+        applyZoom(viewport);
+        void setViewport(viewport).then(() => sharpen(viewport));
+      },
+      toAll: (options?: { instant?: boolean }) => fly(getNodesBounds(getNodes()), { maxZoom: 1, padding: { top: "60px", bottom: "24px", x: "24px" }, ...options }),
+      toNodes: (ids: string[], options?: Flight) => {
+        const nodes = ids.filter((id) => getNode(id));
+        if (nodes.length > 0) fly(getNodesBounds(nodes), options);
+      },
+      /** True when a node is completely inside the canvas. */
+      canSee: (id: string) => {
+        const element = container.current;
+        const node = getNode(id);
+        if (!element || !node) return false;
+        const { x, y, zoom } = getViewport();
+        const left = node.position.x * zoom + x;
+        const top = node.position.y * zoom + y;
+        const right = left + (node.width ?? 0) * zoom;
+        const bottom = top + (node.height ?? 0) * zoom;
+        return left >= 0 && top >= 0 && right <= element.clientWidth && bottom <= element.clientHeight;
+      },
+    };
+  }, [applyZoom, container, getNode, getNodes, getNodesBounds, getViewport, setViewport, sharpen]);
+}
