@@ -1,18 +1,18 @@
 {
-  "name": "screen-view",
+  "name": "screen-mapper",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "dev": "concurrently -k -n server,ui -c blue,green \"cargo run -p screenview-server\" \"pnpm --filter ui dev\"",
+    "dev": "concurrently -k -n server,ui -c blue,green \"cargo run -p screenmapper-server\" \"pnpm --filter ui dev\"",
     "demo": "node scripts/demo.mjs",
     "check": "cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace && pnpm check:ui",
     "check:ui": "pnpm --filter ui lint && pnpm --filter ui typecheck && pnpm --filter ui test",
-    "e2e": "pnpm --filter ui build && cargo build -p screenview-server && pnpm --filter ui e2e",
-    "types": "cargo test -p screenview-core export_bindings",
-    "build": "pnpm --filter ui build && cargo build --release -p screenview-server",
+    "e2e": "pnpm --filter ui build && cargo build -p screenmapper-server && pnpm --filter ui e2e",
+    "types": "cargo test -p screenmapper-core export_bindings",
+    "build": "pnpm --filter ui build && cargo build --release -p screenmapper-server",
     "desktop": "pnpm --filter desktop tauri dev"
   },
   "devDependencies": {

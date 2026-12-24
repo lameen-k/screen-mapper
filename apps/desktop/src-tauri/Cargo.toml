@@ -1,6 +1,6 @@
 [package]
-name = "screenview-desktop"
-description = "Desktop app for Screen View."
+name = "screenmapper-desktop"
+description = "Desktop app for Screen Mapper."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,7 +9,7 @@ license.workspace = true
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-screenview-server = { path = "../../../crates/server" }
+screenmapper-server = { path = "../../../crates/server" }
 serde_json.workspace = true
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-dialog = "2"

@@ -1,4 +1,4 @@
-// The fictional app "Trailhead": what a coding agent would send to Screen View.
+// The fictional app "Trailhead": what a coding agent would send to Screen Mapper.
 
 export const targets = [
   { key: "iphone", name: "iPhone", platform: "ios", formFactor: "phone", width: 393, height: 852 },

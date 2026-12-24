@@ -1,4 +1,4 @@
-# Screen View
+# Screen Mapper
 
 See your whole mobile app on one map: every screen as a real screenshot, joined by arrows that show how people get from one to the next.
 
@@ -27,7 +27,7 @@ Or without the desktop app:
 
 ```sh
 pnpm build
-./target/release/screen-view        # then open http://127.0.0.1:4747
+./target/release/screen-mapper        # then open http://127.0.0.1:4747
 ```
 
 To look around with a sample app, run `pnpm demo` while it is running.
@@ -35,8 +35,8 @@ To look around with a sample app, run `pnpm demo` while it is running.
 ### On a server, with Docker
 
 ```sh
-docker build -t screen-view .
-docker run -p 4747:4747 -e SCREEN_VIEW_TOKEN=choose-a-long-secret -v screen-view:/data screen-view
+docker build -t screen-mapper .
+docker run -p 4747:4747 -e SCREEN_MAPPER_TOKEN=choose-a-long-secret -v screen-mapper:/data screen-mapper
 ```
 
 Put it behind HTTPS before you open it to the internet. Everyone who has the token can see and change everything.
@@ -46,14 +46,14 @@ Put it behind HTTPS before you open it to the internet. Everyone who has the tok
 Any agent that supports MCP over HTTP can connect to `http://127.0.0.1:4747/mcp`. For Claude Code:
 
 ```sh
-claude mcp add --transport http --scope user screen-view http://127.0.0.1:4747/mcp
+claude mcp add --transport http --scope user screen-mapper http://127.0.0.1:4747/mcp
 ```
 
 Then, in your app's folder, ask it:
 
-> Map this app in Screen View, with screenshots.
+> Map this app in Screen Mapper, with screenshots.
 
-To keep the map current, add a line to the instructions your agent reads in that project, such as `AGENTS.md`: "After changing screens or navigation, update the map in Screen View."
+To keep the map current, add a line to the instructions your agent reads in that project, such as `AGENTS.md`: "After changing screens or navigation, update the map in Screen Mapper."
 
 ## Contribute
 

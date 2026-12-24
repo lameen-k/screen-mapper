@@ -1,5 +1,5 @@
 //! The data model. These types are the contract for the HTTP API, the MCP tools and the UI.
-//! TypeScript versions are generated into `ui/src/api/generated` by `cargo test -p screenview-core`.
+//! TypeScript versions are generated into `ui/src/api/generated` by `cargo test -p screenmapper-core`.
 
 use std::collections::BTreeMap;
 

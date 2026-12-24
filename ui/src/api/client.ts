@@ -20,7 +20,7 @@ async function request<Result>(method: string, path: string, body?: unknown): Pr
       body: body === undefined || isFile ? (body as Blob | undefined) : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError("Could not reach the Screen View server. Is it still running?", 0);
+    throw new ApiError("Could not reach the Screen Mapper server. Is it still running?", 0);
   }
   if (!response.ok) {
     const reply = (await response.json().catch(() => null)) as { error?: string } | null;

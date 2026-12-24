@@ -29,7 +29,7 @@ export function LoginPage() {
       >
         <Logo className="size-8" />
         <div>
-          <h1 className="text-base font-semibold">Sign in to Screen View</h1>
+          <h1 className="text-base font-semibold">Sign in to Screen Mapper</h1>
           <p className="mt-1 text-muted-foreground">Enter the access token this server was started with.</p>
         </div>
         <Field label="Access token">

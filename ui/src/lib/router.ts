@@ -6,7 +6,7 @@ export interface Location {
   params: URLSearchParams;
 }
 
-const changed = "screen-view:navigate";
+const changed = "screen-mapper:navigate";
 let current: Location & { href: string } = read();
 
 function read() {

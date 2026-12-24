@@ -1,6 +1,6 @@
 [package]
-name = "screenview-core"
-description = "Data model, storage and sync for Screen View. No HTTP, no UI."
+name = "screenmapper-core"
+description = "Data model, storage and sync for Screen Mapper. No HTTP, no UI."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

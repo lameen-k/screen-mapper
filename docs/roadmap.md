@@ -19,6 +19,7 @@ Update this file in the pull request that changes the status of something.
 - Try the Dockerfile: it is written, but has not been built yet
 - Zooming in with 100 screens: a few frames in WebKit still take up to 60 ms
 - First release. The workflow is written but has never run: it builds the Mac app and the Docker image from a tag. Signing needs Apple secrets
+- Homebrew: a tap with a formula for the server program and a cask for the Mac app, once there is a release to point at
 
 ## Later
 
@@ -26,5 +27,5 @@ Update this file in the pull request that changes the status of something.
 
 ## Not planned
 
-- Drawing or designing screens. Screen View shows apps that exist.
+- Drawing or designing screens. Screen Mapper shows apps that exist.
 - Reading an app's source code itself. The agent does that, which is why any language works.

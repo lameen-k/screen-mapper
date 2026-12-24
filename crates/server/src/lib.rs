@@ -1,4 +1,4 @@
-//! HTTP API, MCP server and web UI host. Used by the `screen-view` program and the desktop app.
+//! HTTP API, MCP server and web UI host. Used by the `screen-mapper` program and the desktop app.
 
 mod api;
 mod auth;
@@ -13,12 +13,12 @@ use std::sync::Arc;
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::middleware;
-use screenview_core::model::{Actor, ChangeEvent};
-use screenview_core::{Error, Result, Store};
+use screenmapper_core::model::{Actor, ChangeEvent};
+use screenmapper_core::{Error, Result, Store};
 use tokio::net::TcpListener;
 use tokio::sync::broadcast;
 
-pub use screenview_core::default_data_dir;
+pub use screenmapper_core::default_data_dir;
 
 pub const DEFAULT_PORT: u16 = 4747;
 const MAX_UPLOAD_BYTES: usize = 25 * 1024 * 1024;
@@ -68,7 +68,7 @@ pub fn router(state: AppState) -> Router {
 pub async fn serve(listener: TcpListener, state: AppState) -> std::io::Result<()> {
     if state.token.is_none() && !listener.local_addr()?.ip().is_loopback() {
         return Err(std::io::Error::other(
-            "Listening on this address lets other machines connect, so a token is required. Set SCREEN_VIEW_TOKEN",
+            "Listening on this address lets other machines connect, so a token is required. Set SCREEN_MAPPER_TOKEN",
         ));
     }
     axum::serve(listener, router(state)).await

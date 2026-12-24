@@ -77,10 +77,10 @@ pub struct ShotPlace<'a> {
     pub state: &'a str,
 }
 
-/// `SCREEN_VIEW_DATA`, or the usual place for app data on this system.
+/// `SCREEN_MAPPER_DATA`, or the usual place for app data on this system.
 pub fn default_data_dir() -> PathBuf {
     let var = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
-    if let Some(dir) = var("SCREEN_VIEW_DATA") {
+    if let Some(dir) = var("SCREEN_MAPPER_DATA") {
         return dir;
     }
     let home = var("HOME").or_else(|| var("USERPROFILE")).unwrap_or_else(|| PathBuf::from("."));
@@ -91,7 +91,7 @@ pub fn default_data_dir() -> PathBuf {
     } else {
         var("XDG_DATA_HOME").unwrap_or_else(|| home.join(".local/share"))
     };
-    base.join("screen-view")
+    base.join("screen-mapper")
 }
 
 fn now() -> String {
@@ -242,12 +242,12 @@ impl Store {
     pub fn open(dir: &Path) -> Result<Self> {
         let images = dir.join("images");
         std::fs::create_dir_all(&images)?;
-        let mut db = Db::open(dir.join("screen-view.db"))?;
+        let mut db = Db::open(dir.join("screen-mapper.db"))?;
         db.busy_timeout(std::time::Duration::from_secs(5))?;
         db.execute_batch("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;")?;
         let done = db.query_row("PRAGMA user_version", [], |r| r.get::<_, u32>(0))? as usize;
         if done > MIGRATIONS.len() {
-            return invalid("This data folder was made by a newer version of Screen View. Update the app to open it");
+            return invalid("This data folder was made by a newer version of Screen Mapper. Update the app to open it");
         }
         for (index, migration) in MIGRATIONS.iter().enumerate().skip(done) {
             let tx = db.transaction()?;

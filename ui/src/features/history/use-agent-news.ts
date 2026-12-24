@@ -17,7 +17,7 @@ interface Input {
 /** Says when an agent changed the open map. Returns whether there is something the person has not looked at yet. */
 export function useAgentNews({ projectId, changes, historyOpen, onShow }: Input): boolean {
   const last = changes && lastAgentChange(changes);
-  const [seen, setSeen] = useStoredState<Record<string, string>>("screen-view:seen-changes", {});
+  const [seen, setSeen] = useStoredState<Record<string, string>>("screen-mapper:seen-changes", {});
   const seenHere = seen[projectId];
 
   // Opening the history counts as looking. So does the first visit, when everything is new anyway.

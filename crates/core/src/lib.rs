@@ -1,4 +1,4 @@
-//! Data model, storage and sync for Screen View.
+//! Data model, storage and sync for Screen Mapper.
 
 mod error;
 mod history;

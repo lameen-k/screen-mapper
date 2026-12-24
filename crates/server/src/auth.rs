@@ -16,7 +16,7 @@ use subtle::ConstantTimeEq;
 use crate::AppState;
 use crate::api::error_body;
 
-const COOKIE: &str = "screen_view_session";
+const COOKIE: &str = "screen_mapper_session";
 
 pub async fn guard(State(state): State<AppState>, request: Request, next: Next) -> Response {
     let headers = request.headers();
@@ -64,7 +64,7 @@ fn is_loopback(authority: &str) -> bool {
 }
 
 fn session(token: &str) -> String {
-    Sha256::digest(format!("screen-view-session:{token}")).iter().map(|b| format!("{b:02x}")).collect()
+    Sha256::digest(format!("screen-mapper-session:{token}")).iter().map(|b| format!("{b:02x}")).collect()
 }
 
 fn same(a: &str, b: &str) -> bool {
@@ -90,7 +90,7 @@ fn is_signed_in(state: &AppState, headers: &HeaderMap) -> bool {
 
 pub async fn status(State(state): State<AppState>, headers: HeaderMap) -> impl IntoResponse {
     Json(json!({
-        "app": "screen-view",
+        "app": "screen-mapper",
         "version": env!("CARGO_PKG_VERSION"),
         "authRequired": state.token.is_some(),
         "authenticated": is_signed_in(&state, &headers),

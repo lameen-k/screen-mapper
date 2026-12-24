@@ -4,7 +4,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-const program = process.env.SCREEN_VIEW_BIN ?? path.resolve(import.meta.dirname, "../../target/debug/screen-view");
+const program = process.env.SCREEN_MAPPER_BIN ?? path.resolve(import.meta.dirname, "../../target/debug/screen-mapper");
 
 export interface Server {
   url: string;
@@ -13,10 +13,10 @@ export interface Server {
 
 /** Starts a server of its own, on a free port and with an empty data folder that is removed afterwards. */
 export async function startServer(env: Record<string, string> = {}): Promise<Server> {
-  const folder = await mkdtemp(path.join(tmpdir(), "screen-view-e2e-"));
+  const folder = await mkdtemp(path.join(tmpdir(), "screen-mapper-e2e-"));
   const port = await freePort();
   const child = spawn(program, [], {
-    env: { ...process.env, SCREEN_VIEW_HOST: "127.0.0.1", SCREEN_VIEW_PORT: String(port), SCREEN_VIEW_DATA: folder, ...env },
+    env: { ...process.env, SCREEN_MAPPER_HOST: "127.0.0.1", SCREEN_MAPPER_PORT: String(port), SCREEN_MAPPER_DATA: folder, ...env },
     stdio: ["ignore", "ignore", "inherit"],
   });
   const url = `http://127.0.0.1:${port}`;

@@ -11,7 +11,7 @@ export function App() {
   if (error && !status) {
     return (
       <main className="grid h-full place-content-center justify-items-center gap-3 text-center">
-        <h1 className="text-base font-semibold">Screen View is not answering</h1>
+        <h1 className="text-base font-semibold">Screen Mapper is not answering</h1>
         <p className="text-muted-foreground">{error.message}</p>
         <Button size="sm" onClick={() => void refetch()}>
           Try again

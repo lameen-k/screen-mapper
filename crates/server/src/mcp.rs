@@ -1,4 +1,4 @@
-//! MCP tools. Thin wrappers over `screenview-core`, like the HTTP API. Agents read `guide.md`.
+//! MCP tools. Thin wrappers over `screenmapper-core`, like the HTTP API. Agents read `guide.md`.
 
 use std::sync::Arc;
 
@@ -9,8 +9,8 @@ use rmcp::transport::streamable_http_server::session::local::LocalSessionManager
 use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService};
 use rmcp::{ServerHandler, tool, tool_handler, tool_router};
 use schemars::JsonSchema;
-use screenview_core::model::*;
-use screenview_core::{Error, Store};
+use screenmapper_core::model::*;
+use screenmapper_core::{Error, Store};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -93,7 +93,7 @@ impl Tools {
         GUIDE.into()
     }
 
-    #[tool(description = "List the apps in Screen View.", annotations(read_only_hint = true))]
+    #[tool(description = "List the apps in Screen Mapper.", annotations(read_only_hint = true))]
     async fn list_projects(&self) -> ToolResult {
         text(&self.run(Store::projects).await?)
     }
@@ -170,7 +170,7 @@ impl Tools {
         let header = |name| parts.headers.get(name).and_then(|h: &axum::http::HeaderValue| h.to_str().ok());
         let host = header(header::HOST.as_str()).unwrap_or("127.0.0.1:4747");
         let scheme = header("x-forwarded-proto").unwrap_or("http");
-        let auth = if self.state.token.is_some() { " -H \"Authorization: Bearer $SCREEN_VIEW_TOKEN\"" } else { "" };
+        let auth = if self.state.token.is_some() { " -H \"Authorization: Bearer $SCREEN_MAPPER_TOKEN\"" } else { "" };
         text(&json!({
             "missing": report.missing_screenshots,
             "stale": report.stale_screenshots,
@@ -185,9 +185,9 @@ impl Tools {
 impl ServerHandler for Tools {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-            .with_server_info(Implementation::new("screen-view", env!("CARGO_PKG_VERSION")))
+            .with_server_info(Implementation::new("screen-mapper", env!("CARGO_PKG_VERSION")))
             .with_instructions(
-                "Screen View maps a mobile app: its screens as screenshots and the navigation between them. \
+                "Screen Mapper maps a mobile app: its screens as screenshots and the navigation between them. \
                  Use it when asked to map an app or show its flow, and after you add, remove or change screens \
                  or navigation in an app that has a project here. Call get_guide before your first sync.",
             )

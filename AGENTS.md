@@ -1,8 +1,8 @@
-# Working on Screen View
+# Working on Screen Mapper
 
 Instructions for coding agents and people. `CLAUDE.md` points here; keep this the only copy.
 
-Screen View shows a mobile app's screens as real screenshots on a zoomable canvas, joined by arrows for navigation. A coding agent fills the map over MCP; people can edit everything by hand. **The purpose is readability**: an app with 40+ screens must stay easy to follow. Judge every feature by that.
+Screen Mapper shows a mobile app's screens as real screenshots on a zoomable canvas, joined by arrows for navigation. A coding agent fills the map over MCP; people can edit everything by hand. **The purpose is readability**: an app with 40+ screens must stay easy to follow. Judge every feature by that.
 
 Read next: [docs/architecture.md](docs/architecture.md), [docs/api.md](docs/api.md), [docs/decisions/](docs/decisions/) (why things are the way they are) and [docs/roadmap.md](docs/roadmap.md) (what is done and what is next).
 
@@ -11,7 +11,7 @@ Read next: [docs/architecture.md](docs/architecture.md), [docs/api.md](docs/api.
 | Path | What it is |
 |---|---|
 | `crates/core` | Data model, SQLite storage, sync. No HTTP and no UI |
-| `crates/server` | HTTP API, MCP server, serves the built UI. Library plus the `screen-view` program |
+| `crates/server` | HTTP API, MCP server, serves the built UI. Library plus the `screen-mapper` program |
 | `apps/desktop` | Tauri app. A thin shell that runs `crates/server` in-process |
 | `ui` | React and TypeScript interface |
 | `ui/src/api/generated` | TypeScript types generated from `crates/core/src/model.rs`. Never edit by hand |
@@ -49,7 +49,7 @@ Rules 1 to 3 and 8 have tests in `crates/core/src/tests.rs`. If one fails, fix t
 - `model.rs` is the contract. After changing it, run `pnpm types` and commit the result.
 - Database changes: add a new migration at the end of `MIGRATIONS` in `store.rs`. Never edit an old one.
 - Behaviour changes update the matching doc in the same pull request. A choice that closes off alternatives gets a file in `docs/decisions/`.
-- Changes to MCP tools also update `crates/server/src/guide.md`, which is what agents *using* Screen View read.
+- Changes to MCP tools also update `crates/server/src/guide.md`, which is what agents *using* Screen Mapper read.
 - Run `pnpm check` before you say something is done. For UI changes, also run `pnpm e2e` (once before that: `pnpm --filter ui exec playwright install chromium webkit`) and look at it with the demo data, in light and dark.
 
 ## Style

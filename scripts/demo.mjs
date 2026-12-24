@@ -1,10 +1,10 @@
-// Fills a running Screen View server with the sample app "Trailhead".
-// Usage: pnpm demo   (SCREEN_VIEW_URL and SCREEN_VIEW_TOKEN are optional)
+// Fills a running Screen Mapper server with the sample app "Trailhead".
+// Usage: pnpm demo   (SCREEN_MAPPER_URL and SCREEN_MAPPER_TOKEN are optional)
 import { readFile } from "node:fs/promises";
 import { connections, groups, missing, outdated, screens, targets, variants } from "./demo/data.mjs";
 
-const base = process.env.SCREEN_VIEW_URL ?? "http://127.0.0.1:4747";
-const token = process.env.SCREEN_VIEW_TOKEN;
+const base = process.env.SCREEN_MAPPER_URL ?? "http://127.0.0.1:4747";
+const token = process.env.SCREEN_MAPPER_TOKEN;
 const assets = new URL("./demo-assets/", import.meta.url);
 
 async function request(method, path, body, contentType = "application/json") {

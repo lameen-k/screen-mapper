@@ -8,7 +8,7 @@ import { TreeRows } from "./tree-rows";
 /** What contains what, from the parent of each screen. */
 export function SiteMapView() {
   const { screens } = useWorkspace();
-  const [{ thumbnails }, setOptions] = useStoredState("screen-view:site-map", { thumbnails: true });
+  const [{ thumbnails }, setOptions] = useStoredState("screen-mapper:site-map", { thumbnails: true });
   const roots = useMemo(() => buildTree(screens), [screens]);
 
   return (

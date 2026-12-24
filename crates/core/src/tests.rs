@@ -416,7 +416,7 @@ fn data_from_the_first_version_still_opens() {
     f.sync(&full(vec![screen("a")], vec![]));
     let Fixture { store, dir, slug } = f;
     drop(store);
-    let db = rusqlite::Connection::open(dir.path().join("screen-view.db")).unwrap();
+    let db = rusqlite::Connection::open(dir.path().join("screen-mapper.db")).unwrap();
     db.execute_batch("DROP TABLE change_items; DROP TABLE changes; PRAGMA user_version = 1;").unwrap();
     drop(db);
 

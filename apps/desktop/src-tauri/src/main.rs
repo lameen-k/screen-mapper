@@ -7,7 +7,7 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use screenview_server::{AppState, DEFAULT_PORT, default_data_dir, serve};
+use screenmapper_server::{AppState, DEFAULT_PORT, default_data_dir, serve};
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
@@ -29,7 +29,7 @@ fn main() {
             if let Err(message) = tauri::async_runtime::block_on(start_server()) {
                 app.dialog()
                     .message(message)
-                    .title("Screen View could not start")
+                    .title("Screen Mapper could not start")
                     .kind(MessageDialogKind::Error)
                     .blocking_show();
                 std::process::exit(1);
@@ -56,20 +56,20 @@ fn main() {
             #[cfg(not(target_os = "macos"))]
             let _ = (app, event, RunEvent::Ready);
         }),
-        Err(error) => eprintln!("Screen View could not start: {error}"),
+        Err(error) => eprintln!("Screen Mapper could not start: {error}"),
     }
 }
 
-/// Fixed unless `SCREEN_VIEW_PORT` says otherwise, so that agents' settings keep working.
+/// Fixed unless `SCREEN_MAPPER_PORT` says otherwise, so that agents' settings keep working.
 fn port() -> u16 {
-    std::env::var("SCREEN_VIEW_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(DEFAULT_PORT)
+    std::env::var("SCREEN_MAPPER_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(DEFAULT_PORT)
 }
 
 async fn start_server() -> Result<(), String> {
     let listener = match TcpListener::bind(("127.0.0.1", port())).await {
         Ok(listener) => listener,
-        // Someone started `screen-view` in a terminal. Show that one.
-        Err(e) if e.kind() == ErrorKind::AddrInUse && is_screen_view().await => return Ok(()),
+        // Someone started `screen-mapper` in a terminal. Show that one.
+        Err(e) if e.kind() == ErrorKind::AddrInUse && is_screen_mapper().await => return Ok(()),
         Err(e) => return Err(format!("Port {} is not available: {e}", port())),
     };
     let state = AppState::new(default_data_dir(), None).map_err(|e| e.to_string())?;
@@ -82,7 +82,7 @@ async fn start_server() -> Result<(), String> {
 }
 
 /// Asks whatever is using our port what it is.
-async fn is_screen_view() -> bool {
+async fn is_screen_mapper() -> bool {
     let ask = async {
         let mut stream = TcpStream::connect(("127.0.0.1", port())).await.ok()?;
         let request = format!("GET /api/status HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nConnection: close\r\n\r\n", port());
@@ -90,7 +90,7 @@ async fn is_screen_view() -> bool {
         let mut reply = String::new();
         stream.take(4096).read_to_string(&mut reply).await.ok()?;
         let body: serde_json::Value = serde_json::from_str(reply.split("\r\n\r\n").nth(1)?).ok()?;
-        Some(body["app"] == "screen-view")
+        Some(body["app"] == "screen-mapper")
     };
     matches!(tokio::time::timeout(Duration::from_secs(2), ask).await, Ok(Some(true)))
 }
@@ -108,7 +108,7 @@ fn show_window(app: &AppHandle) {
     }
     let Ok(url) = address().parse() else { return };
     let window = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::External(url))
-        .title("Screen View")
+        .title("Screen Mapper")
         .inner_size(1440.0, 900.0)
         .min_inner_size(900.0, 600.0)
         // Lets screenshots be dropped onto the page.
@@ -147,17 +147,17 @@ fn add_tray(app: &AppHandle) -> tauri::Result<()> {
     let menu = Menu::with_items(
         app,
         &[
-            &MenuItem::with_id(app, "show", "Open Screen View", true, None::<&str>)?,
+            &MenuItem::with_id(app, "show", "Open Screen Mapper", true, None::<&str>)?,
             &MenuItem::with_id(app, "browser", "Open in browser", true, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
             &MenuItem::with_id(app, "status", format!("Agents connect to {}/mcp", address()), false, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
-            &MenuItem::with_id(app, "quit", "Quit Screen View", true, None::<&str>)?,
+            &MenuItem::with_id(app, "quit", "Quit Screen Mapper", true, None::<&str>)?,
         ],
     )?;
     TrayIconBuilder::new()
         .icon_templated(Image::from_bytes(include_bytes!("../icons/tray.png"))?)
-        .tooltip("Screen View")
+        .tooltip("Screen Mapper")
         .menu(&menu)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "show" => show_window(app),

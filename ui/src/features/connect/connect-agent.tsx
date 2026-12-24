@@ -12,9 +12,9 @@ export function ConnectInstructions() {
   const header = secured ? ' --header "Authorization: Bearer <token>"' : "";
   return (
     <div className="grid gap-4">
-      <CopyField label="Claude Code" value={`claude mcp add --transport http screen-view ${url}${header}`} />
+      <CopyField label="Claude Code" value={`claude mcp add --transport http screen-mapper ${url}${header}`} />
       <CopyField label="Any other agent, as an HTTP MCP server" value={url} />
-      <CopyField label="Then ask it" value="Map every screen of this app in Screen View, with screenshots." />
+      <CopyField label="Then ask it" value="Map every screen of this app in Screen Mapper, with screenshots." />
       {secured && <p className="text-xs text-muted-foreground">Replace &lt;token&gt; with the access token of this server.</p>}
     </div>
   );

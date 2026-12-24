@@ -1,4 +1,4 @@
-//! The HTTP API, described in `docs/api.md`. Handlers only translate; the rules are in `screenview-core`.
+//! The HTTP API, described in `docs/api.md`. Handlers only translate; the rules are in `screenmapper-core`.
 
 use std::convert::Infallible;
 
@@ -10,8 +10,8 @@ use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, patch, post, put};
 use axum::{Json, Router};
-use screenview_core::model::*;
-use screenview_core::{Error, ImageSize, ShotPlace, Store};
+use screenmapper_core::model::*;
+use screenmapper_core::{Error, ImageSize, ShotPlace, Store};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio_stream::wrappers::BroadcastStream;
@@ -90,7 +90,7 @@ async fn change<T: Send + 'static>(
     state: &AppState,
     project: String,
     actor: Actor,
-    work: impl FnOnce(&Store, &str) -> screenview_core::Result<T> + Send + 'static,
+    work: impl FnOnce(&Store, &str) -> screenmapper_core::Result<T> + Send + 'static,
 ) -> ApiResult<T> {
     let (id, result) = state
         .run(move |store| {
@@ -107,7 +107,7 @@ async fn change<T: Send + 'static>(
 async fn change_item<T: Send + 'static>(
     state: &AppState,
     id: String,
-    work: impl FnOnce(&Store, &str) -> screenview_core::Result<T> + Send + 'static,
+    work: impl FnOnce(&Store, &str) -> screenmapper_core::Result<T> + Send + 'static,
 ) -> ApiResult<T> {
     let (project, result) = state
         .run(move |store| {

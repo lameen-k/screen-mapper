@@ -2,7 +2,7 @@ import { expect, test } from "./fixture";
 import { startServer } from "./server";
 
 test("a server with a token asks for it", async ({ page, problems }) => {
-  const server = await startServer({ SCREEN_VIEW_TOKEN: "a-secret-for-this-test" });
+  const server = await startServer({ SCREEN_MAPPER_TOKEN: "a-secret-for-this-test" });
   try {
     await page.goto(server.url);
     const token = page.getByLabel("Access token");

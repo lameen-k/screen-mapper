@@ -17,7 +17,7 @@ export function HomePage() {
     <div className="flex h-full flex-col">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
         <Logo className="size-5" />
-        <span className="font-semibold">Screen View</span>
+        <span className="font-semibold">Screen Mapper</span>
         <div className="ml-auto flex items-center gap-1">
           <Button variant="ghost" size="sm" onClick={() => setConnecting(true)}>
             <Plug /> Connect an agent

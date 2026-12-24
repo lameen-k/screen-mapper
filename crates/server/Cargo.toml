@@ -1,16 +1,16 @@
 [package]
-name = "screenview-server"
-description = "HTTP API, MCP server and web UI host for Screen View."
+name = "screenmapper-server"
+description = "HTTP API, MCP server and web UI host for Screen Mapper."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "screen-view"
+name = "screen-mapper"
 path = "src/main.rs"
 
 [dependencies]
-screenview-core.workspace = true
+screenmapper-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 axum = { version = "0.8", features = ["macros"] }

@@ -13,13 +13,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev &
 WORKDIR /app
 COPY . .
 COPY --from=ui /app/ui/dist ui/dist
-RUN cargo build --release --locked -p screenview-server
+RUN cargo build --release --locked -p screenmapper-server
 
 FROM debian:stable-slim
 RUN useradd --uid 10001 --user-group app && mkdir /data && chown app:app /data
-COPY --from=server /app/target/release/screen-view /usr/local/bin/screen-view
+COPY --from=server /app/target/release/screen-mapper /usr/local/bin/screen-mapper
 USER app
-ENV SCREEN_VIEW_HOST=0.0.0.0 SCREEN_VIEW_DATA=/data
+ENV SCREEN_MAPPER_HOST=0.0.0.0 SCREEN_MAPPER_DATA=/data
 VOLUME /data
 EXPOSE 4747
-CMD ["screen-view"]
+CMD ["screen-mapper"]

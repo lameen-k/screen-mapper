@@ -8,13 +8,13 @@ browser or Tauri ────▶ │  API, /mcp, web UI │
         └── server-sent events ──┘ after every change
 ```
 
-The same server runs in three places: the `screen-view` program, Docker, and inside the desktop app. The UI always talks to it over HTTP, so there is one code path to test.
+The same server runs in three places: the `screen-mapper` program, Docker, and inside the desktop app. The UI always talks to it over HTTP, so there is one code path to test.
 
 ## Data
 
 A **project** is one app. It has **targets** (iPhone, Android tablet), **groups** (Onboarding, Settings), **screens** and **connections**. A **shot** is one screenshot: a screen, on a target, in a state such as `default` or `empty`.
 
-Everything is in one folder: `screen-view.db` and `images/`. The default is `~/Library/Application Support/screen-view` on a Mac and `~/.local/share/screen-view` on Linux; set `SCREEN_VIEW_DATA` to change it. Copy the folder to back it up.
+Everything is in one folder: `screen-mapper.db` and `images/`. The default is `~/Library/Application Support/screen-mapper` on a Mac and `~/.local/share/screen-mapper` on Linux; set `SCREEN_MAPPER_DATA` to change it. Copy the folder to back it up.
 
 ## Sync
 

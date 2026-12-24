@@ -41,7 +41,7 @@ export function WorkspacePage({ url }: { url: WorkspaceUrl }) {
 
 function LoadedWorkspace({ map, url }: { map: ProjectMap; url: WorkspaceUrl }) {
   const { project, view, target: targetKey, screen: screenKey } = url;
-  const [display, setDisplay] = useStoredState("screen-view:display", defaultDisplay);
+  const [display, setDisplay] = useStoredState("screen-mapper:display", defaultDisplay);
   const [route, setRoute] = useState<Connection[] | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);

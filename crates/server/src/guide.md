@@ -1,6 +1,6 @@
-# Mapping an app in Screen View
+# Mapping an app in Screen Mapper
 
-Screen View shows an app's screens as real screenshots, joined by arrows for navigation. You keep the map true to the code. People look at it and edit it.
+Screen Mapper shows an app's screens as real screenshots, joined by arrows for navigation. You keep the map true to the code. People look at it and edit it.
 
 ## First time
 
@@ -32,7 +32,7 @@ Send `sourceFiles` and a `sourceHash` for each screen. The hash can be anything 
 
     cat src/Home.tsx src/TrailCard.tsx | git hash-object --stdin
 
-Each screenshot remembers the hash it was taken with, so Screen View can tell when it is old. Sync the new hash before you upload.
+Each screenshot remembers the hash it was taken with, so Screen Mapper can tell when it is old. Sync the new hash before you upload.
 
 If you are mapping from a description and have no code, leave out `route`, `sourceFiles` and `sourceHash`.
 
@@ -43,7 +43,7 @@ Images are uploaded over HTTP, never through MCP. `screenshot_status` gives the 
     curl -sf -X PUT --data-binary @home.png \
       "http://127.0.0.1:4747/api/projects/my-app/shots?screen=home&target=iphone&state=default"
 
-PNG, JPEG and WebP work, up to 25 MB. Uploading again replaces the old one. If the command includes a token header and `SCREEN_VIEW_TOKEN` is not set, ask the person to set it; do not ask them to paste the token.
+PNG, JPEG and WebP work, up to 25 MB. Uploading again replaces the old one. If the command includes a token header and `SCREEN_MAPPER_TOKEN` is not set, ask the person to set it; do not ask them to paste the token.
 
 To take one: `xcrun simctl io booted screenshot home.png` on an iOS simulator, `adb exec-out screencap -p > home.png` on Android. Use sample data, not real people's details.
 
