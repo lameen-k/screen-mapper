@@ -53,7 +53,7 @@ function Canvas() {
   const [nodes, setNodes, onNodesChange] = useNodesState<FlowNode>([]);
   const dragging = useRef(false);
   const clickedOnCanvas = useRef(false);
-  const place = `${project}/${target.id}/${mode}`;
+  const place = `${project}/${target.id}`;
 
   const frame = useMemo(() => frameSize(target), [target]);
   const camera = useCanvasCamera(container, frame.width);
@@ -99,6 +99,15 @@ function Canvas() {
     if (last) camera.restore(last);
     else if (!selectedId) camera.toAll({ instant: true });
   }, [ready, place, camera, selectedId]);
+  // The simplified and the detailed flow are arranged differently. What is looked at stays where it is.
+  const shownMode = useRef(mode);
+  useEffect(() => {
+    if (shownMode.current === mode) return;
+    shownMode.current = mode;
+    lookAgain.current = null;
+    camera.hold(nodes, selectedId && camera.canSee(selectedId) ? selectedId : null);
+  }, [mode, nodes, selectedId, camera]);
+  useEffect(() => camera.follow(nodes), [nodes, camera]);
   useEffect(() => {
     lookAgain.current = null;
     if (!ready || !selectedId) return;
@@ -208,6 +217,7 @@ function Canvas() {
         onPaneClick={() => select(null)}
         onNodeDragStart={() => {
           dragging.current = true;
+          camera.release();
         }}
         onNodeDragStop={(_, _node, moved) => {
           dragging.current = false;

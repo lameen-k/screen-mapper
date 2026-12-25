@@ -37,7 +37,7 @@ An agent's uploads within ten minutes of each other are one step. Files of repla
 
 React Flow draws, ELK lays out. Screens with a stored position stay there; the rest are laid out by group. Zoom decides detail: groups, then thumbnails, then full screenshots with labels.
 
-The **simplified flow** leaves out details, such as sheets and confirmations (`ui/src/logic/simplify.ts`). Where a path runs through hidden screens, one arrow stands for it. A screen's `level` overrides the automatic choice, and each flow has its own positions.
+The **simplified flow** leaves out details, such as sheets and confirmations (`ui/src/logic/simplify.ts`). Where a path runs through hidden screens, one arrow stands for it. A screen's `level` overrides the automatic choice, and each flow has its own positions. Switching between them keeps the zoom, and the screen being looked at stays in place.
 
 By default only **main arrows** are drawn: one into each screen, from its parent or else along the shortest way from the start (`ui/src/logic/main-arrows.ts`). Selecting a screen shows its other arrows. The Display menu can show all of them.
 
