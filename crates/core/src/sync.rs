@@ -2,12 +2,13 @@
 //!
 //! The rules: people's edits win, nothing is deleted, and things are matched by key.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use uuid::Uuid;
 
 use crate::error::{Result, invalid};
 use crate::model::*;
+use crate::store::slugify;
 
 pub(crate) const GROUP_COLORS: [&str; 10] =
     ["blue", "violet", "teal", "orange", "pink", "green", "amber", "cyan", "red", "slate"];
@@ -91,6 +92,7 @@ pub(crate) fn new_screen(key: &str, title: &str, created_by: Actor, now: &str) -
         level: ScreenLevel::Auto,
         simple_x: None,
         simple_y: None,
+        states: vec![],
         hidden_target_ids: vec![],
         locked_fields: vec![],
         lifecycle: Lifecycle::Active,
@@ -176,6 +178,19 @@ fn check(map: &ProjectMap, input: &SyncInput, deleted: &Deleted) -> Result<()> {
         }
         for key in screen.hidden_on.iter().flatten().filter(|k| !targets.contains(*k)) {
             problems.push(format!("screen `{}` is hidden on unknown target `{key}`", screen.key));
+        }
+    }
+    for screen in &input.screens {
+        let mut seen = HashSet::new();
+        for ScreenState { key, .. } in screen.states.iter().flatten() {
+            if key.is_empty() || slugify(key) != *key {
+                problems.push(format!(
+                    "screen `{}` has state `{key}`: use lowercase letters, digits and hyphens",
+                    screen.key
+                ));
+            } else if !seen.insert(key) {
+                problems.push(format!("screen `{}` lists state `{key}` twice", screen.key));
+            }
         }
     }
     for c in &input.connections {
@@ -297,6 +312,7 @@ fn apply_screens(map: &mut ProjectMap, input: &SyncInput, deleted: &Deleted, now
             screen.hidden_target_ids,
             s.hidden_on.as_ref().map(|keys| keys.iter().filter_map(|k| target_ids.get(k).cloned()).collect::<Vec<_>>())
         );
+        changed |= set(&mut screen.states, &s.states);
         changed |= set(&mut screen.source_files, &s.source_files);
         changed |= set(&mut screen.source_hash, &s.source_hash.clone().map(Some));
         report.kept_user_edits.extend(kept.iter().map(|field| format!("{}: {field}", s.key)));
@@ -444,16 +460,16 @@ pub(crate) fn is_stale(shot: &Shot, screen: &Screen) -> bool {
 }
 
 pub(crate) fn fill_screenshot_status(map: &ProjectMap, report: &mut SyncReport) {
-    let shots: HashSet<(&str, &str)> = map
-        .shots
-        .iter()
-        .filter(|s| s.state == "default")
-        .map(|s| (s.screen_id.as_str(), s.target_id.as_str()))
-        .collect();
+    let shots: HashSet<(&str, &str, &str)> =
+        map.shots.iter().map(|s| (s.screen_id.as_str(), s.target_id.as_str(), s.state.as_str())).collect();
     for screen in map.screens.iter().filter(|s| s.lifecycle == Lifecycle::Active) {
         for target in map.targets.iter().filter(|t| !screen.hidden_target_ids.contains(&t.id)) {
-            if !shots.contains(&(screen.id.as_str(), target.id.as_str())) {
+            let has = |state: &str| shots.contains(&(screen.id.as_str(), target.id.as_str(), state));
+            if !has("default") {
                 report.missing_screenshots.push(format!("{}/{}", screen.key, target.key));
+            }
+            for state in screen.states.iter().filter(|s| s.key != "default" && !has(&s.key)) {
+                report.missing_screenshots.push(format!("{}/{}/{}", screen.key, target.key, state.key));
             }
             for shot in map.shots.iter().filter(|s| s.screen_id == screen.id && s.target_id == target.id) {
                 if is_stale(shot, screen) {
@@ -461,6 +477,14 @@ pub(crate) fn fill_screenshot_status(map: &ProjectMap, report: &mut SyncReport) 
                 }
             }
         }
+        let unlisted: BTreeSet<&str> = map
+            .shots
+            .iter()
+            .filter(|s| s.screen_id == screen.id && s.state != "default")
+            .map(|s| s.state.as_str())
+            .filter(|state| !screen.states.iter().any(|s| s.key == *state))
+            .collect();
+        report.unlisted_states.extend(unlisted.iter().map(|state| format!("{}/{state}", screen.key)));
     }
 }
 
@@ -487,6 +511,7 @@ pub(crate) fn export(map: &ProjectMap) -> SyncInput {
             is_entry: s.is_entry.then_some(true),
             source_files: some_list(s.source_files.clone()),
             source_hash: s.source_hash.clone(),
+            states: (!s.states.is_empty()).then(|| s.states.clone()),
             hidden_on: some_list(s.hidden_target_ids.iter().filter_map(target_key).collect()),
         })
         .collect();

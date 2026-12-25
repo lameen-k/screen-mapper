@@ -8,6 +8,7 @@ The first version:
 
 - A zoomable map of an app's screens with real screenshots, grouped by feature, with a simplified and a detailed flow to switch between without losing your place
 - An MCP server through which a coding agent creates the map, uploads screenshots and keeps both current
+- Tours, tips, small sheets and empty or error views kept inside their screen as states: a count on the map, and a way to step through them in play mode
 - Several devices per app, side by side comparison, a site map, a path finder and a mode to click through the app
 - Editing by hand that a sync never overwrites, with undo and a history of what changed
 - Sharing as an image, an offline web page or JSON

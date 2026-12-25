@@ -40,6 +40,11 @@
 }
 
 .dark {
+  /* Repeated, because these are worked out where they are set. Play mode is dark inside a light page. */
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --secondary-foreground: var(--foreground);
+  --accent-foreground: var(--foreground);
   --background: oklch(0.195 0.006 270);
   --foreground: oklch(0.93 0.004 270);
   --canvas: oklch(0.155 0.005 270);

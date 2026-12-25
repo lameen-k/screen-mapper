@@ -1,5 +1,5 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
-import { ArrowUpRight, ImageOff, type LucideIcon, PanelBottom, PanelTop, Play, RectangleEllipsis } from "lucide-react";
+import { ArrowUpRight, ImageOff, Layers, type LucideIcon, PanelBottom, PanelTop, Play, RectangleEllipsis } from "lucide-react";
 import { memo, useState } from "react";
 import type { ScreenKind } from "@/api/types";
 import { screenKinds } from "@/lib/labels";
@@ -28,6 +28,7 @@ export const ScreenNode = memo(function ScreenNode({ id, data }: NodeProps<Scree
       data-selected={selected || undefined}
       data-bright={bright || undefined}
       data-mark={mark}
+      data-stacked={data.states > 1 || undefined}
       data-off={data.removed || data.hidden || undefined}
     >
       <div className="screen-title">
@@ -38,6 +39,12 @@ export const ScreenNode = memo(function ScreenNode({ id, data }: NodeProps<Scree
           </i>
         )}
         <span>{data.title}</span>
+        {data.states > 1 && (
+          <b title={`${data.states} states inside this screen`}>
+            <Layers aria-label="States inside this screen:" />
+            {data.states}
+          </b>
+        )}
       </div>
       <div className="screen-frame" style={{ height: data.frameHeight, borderRadius: data.radius }}>
         {data.shotId ? <Screenshot key={data.shotHash} id={data.shotId} hash={data.shotHash} sharp={sharp} shape={{ width: data.frameWidth, height: data.frameHeight, radius: data.radius }} /> : <Placeholder />}

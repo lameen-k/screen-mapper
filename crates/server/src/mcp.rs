@@ -124,7 +124,7 @@ impl Tools {
     }
 
     #[tool(
-        description = "Add or update screens, connections, groups and targets, matched by key. mode `full` means this is the whole app and flags anything missing as removed; `partial` (the default) only adds and updates. Nothing is saved if there is a problem. People's edits are kept. Returns what changed and which screenshots are missing or outdated."
+        description = "Add or update screens, connections, groups and targets, matched by key. Tours, tips and small sheets inside a screen are its `states`, not screens. mode `full` means this is the whole app and flags anything missing as removed; `partial` (the default) only adds and updates. Nothing is saved if there is a problem. People's edits are kept. Returns what changed and which screenshots are missing or outdated."
     )]
     async fn sync_map(&self, Parameters(args): Parameters<SyncArgs>) -> ToolResult {
         let saved = !args.map.dry_run;
@@ -157,7 +157,7 @@ impl Tools {
     }
 
     #[tool(
-        description = "List missing and outdated screenshots, with the command that uploads one.",
+        description = "List missing and outdated screenshots, and states whose order is unknown because the screen does not list them, with the command that uploads a screenshot.",
         annotations(read_only_hint = true)
     )]
     async fn screenshot_status(
@@ -174,6 +174,7 @@ impl Tools {
         text(&json!({
             "missing": report.missing_screenshots,
             "stale": report.stale_screenshots,
+            "unlistedStates": report.unlisted_states,
             "upload": format!(
                 "curl -sf -X PUT{auth} --data-binary @FILE \"{scheme}://{host}/api/projects/{slug}/shots?screen=SCREEN&target=TARGET&state=default\""
             ),

@@ -55,7 +55,7 @@ function LoadedWorkspace({ map, url }: { map: ProjectMap; url: WorkspaceUrl }) {
   const shownChange = changes?.find((change) => change.id === shownChangeId) ?? null;
   const target = map.targets.find((item) => item.key === targetKey) ?? map.targets[0];
   const selected = map.screens.find((screen) => screen.key === screenKey) ?? null;
-  const shots = useMemo(() => indexShots(map.shots), [map.shots]);
+  const shots = useMemo(() => indexShots(map.shots, map.screens), [map.shots, map.screens]);
   const screensById = useMemo(() => new Map(map.screens.map((screen) => [screen.id, screen])), [map.screens]);
   const screens = useMemo(() => visibleScreens(map, target.id, display.showHidden), [map, target.id, display.showHidden]);
   const connections = useMemo(

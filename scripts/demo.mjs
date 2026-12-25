@@ -41,7 +41,10 @@ async function main() {
     dryRun: false,
     targets,
     groups,
-    screens,
+    screens: screens.map((screen) => {
+      const states = variants.filter((v) => v.screen === screen.key).map(({ state, title, trigger }) => ({ key: state, title, trigger }));
+      return states.length > 0 ? { ...screen, states } : screen;
+    }),
     connections: connections.map((c) => ({ ...c, hotspots: hotspots[`${c.from}>${c.to}`] })),
   });
 

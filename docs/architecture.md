@@ -12,7 +12,7 @@ The same server runs in three places: the `screen-mapper` program, Docker, and i
 
 ## Data
 
-A **project** is one app. It has **targets** (iPhone, Android tablet), **groups** (Onboarding, Settings), **screens** and **connections**. A **shot** is one screenshot: a screen, on a target, in a state such as `default` or `empty`.
+A **project** is one app. It has **targets** (iPhone, Android tablet), **groups** (Onboarding, Settings), **screens** and **connections**. A **shot** is one screenshot: a screen, on a target, in a state such as `default` or `empty`. A screen lists its **states** in the order people meet them, each with a title and what leads to it. Screenshots in a state that is not listed still show, after the others.
 
 Everything is in one folder: `screen-mapper.db` and `images/`. The default is `~/Library/Application Support/screen-mapper` on a Mac and `~/.local/share/screen-mapper` on Linux; set `SCREEN_MAPPER_DATA` to change it. Copy the folder to back it up.
 

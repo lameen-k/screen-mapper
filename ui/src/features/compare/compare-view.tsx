@@ -4,7 +4,7 @@ import type { Screen, Target } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { groupColor } from "@/lib/colors";
 import { cn } from "@/lib/utils";
-import { DEFAULT_STATE } from "@/logic/shots";
+import { DEFAULT_STATE, listStates } from "@/logic/shots";
 import { sectionByGroup } from "@/logic/tree";
 import { isHiddenOn } from "@/logic/view";
 import { DeviceIcon } from "../shared/device-icon";
@@ -35,10 +35,8 @@ export function CompareView() {
   }, [ordered, index, select]);
 
   const group = map.groups.find((item) => item.id === screen.groupId);
-  const states = [
-    ...new Set([DEFAULT_STATE, ...map.targets.flatMap((target) => shots.states(screen.id, target.id).map((shot) => shot.state))]),
-  ];
-  const state = states.includes(wantedState) ? wantedState : DEFAULT_STATE;
+  const states = listStates(screen, map.targets.flatMap((target) => shots.states(screen.id, target.id).map((shot) => shot.state)));
+  const state = states.some(({ key }) => key === wantedState) ? wantedState : DEFAULT_STATE;
 
   return (
     <div className="flex h-full flex-col">
@@ -51,10 +49,10 @@ export function CompareView() {
           </p>
         </div>
         {states.length > 1 && (
-          <div role="group" aria-label="State" className="ml-4 flex rounded-lg bg-muted p-0.5">
-            {states.map((name) => (
-              <Button key={name} size="xs" variant="ghost" aria-pressed={name === state} className="capitalize aria-pressed:bg-background" onClick={() => setState(name)}>
-                {name}
+          <div role="group" aria-label="State" className="ml-4 flex min-w-0 flex-wrap rounded-lg bg-muted p-0.5">
+            {states.map(({ key, title }) => (
+              <Button key={key} size="xs" variant="ghost" aria-pressed={key === state} className="aria-pressed:bg-background" onClick={() => setState(key)}>
+                {title}
               </Button>
             ))}
           </div>
