@@ -42,6 +42,9 @@ export function FlowCanvas() {
   );
 }
 
+/** Milliseconds in which a new arrangement counts as caused by what was just looked at. */
+const LOOK_AGAIN_WITHIN = 3000;
+
 function Canvas() {
   const workspace = useWorkspace();
   const { map, project, target, shots, flow, mode, openDetails, display, selected, select, route, shownChange, minimapSlot, setEditing } = workspace;
@@ -81,6 +84,12 @@ function Canvas() {
   }, [screens, connections, display, route, shownChange, selectedId]);
 
   // Camera: first look, then follow the selection and the route.
+  // What is looked at may open details, which moves everything a moment later. Then it looks once more.
+  const lookAgain = useRef<{ look: () => void; since: number }>(null);
+  const look = useCallback((now: () => void) => {
+    now();
+    lookAgain.current = { look: now, since: performance.now() };
+  }, []);
   const shownPlace = useRef<string>(undefined);
   const ready = nodes.length > 0;
   useEffect(() => {
@@ -91,25 +100,28 @@ function Canvas() {
     else if (!selectedId) camera.toAll({ instant: true });
   }, [ready, place, camera, selectedId]);
   useEffect(() => {
+    lookAgain.current = null;
     if (!ready || !selectedId) return;
     const stay = clickedOnCanvas.current && camera.canSee(selectedId);
     clickedOnCanvas.current = false;
-    if (!stay) camera.toNodes([selectedId], { maxZoom: 0.7, padding: "8%" });
-  }, [ready, selectedId, camera]);
+    if (!stay) look(() => camera.toNodes([selectedId], { maxZoom: 0.7, padding: "8%" }));
+  }, [ready, selectedId, camera, look]);
   useEffect(() => {
     if (ready && route?.length) {
       const ids = route.flatMap((step) => [step.fromId, step.toId]);
       // Leaves room for the list of steps on the right.
-      camera.toNodes(ids, { maxZoom: 0.8, padding: { left: "40px", y: "40px", right: "330px" } });
+      look(() => camera.toNodes(ids, { maxZoom: 0.8, padding: { left: "40px", y: "40px", right: "330px" } }));
     }
-  }, [ready, route, camera]);
+  }, [ready, route, camera, look]);
 
   const shownChangeId = shownChange?.id;
   useEffect(() => {
     if (!ready || !shownChangeId) return;
-    const { marks, brightScreens } = useCanvasStore.getState();
-    if (marks) camera.toNodes([...(brightScreens ?? [])], { maxZoom: 0.7, padding: { top: "90px", x: "40px", bottom: "60px" } });
-  }, [ready, shownChangeId, camera]);
+    look(() => {
+      const { marks, brightScreens } = useCanvasStore.getState();
+      if (marks) camera.toNodes([...(brightScreens ?? [])], { maxZoom: 0.7, padding: { top: "90px", x: "40px", bottom: "60px" } });
+    });
+  }, [ready, shownChangeId, camera, look]);
   const followTidy = useRef(false);
   const refit = useRef(false);
   useEffect(() => {
@@ -132,27 +144,33 @@ function Canvas() {
   }, [nodes, selectedId, camera]);
 
   // After opening or closing a screen's details, look at the screen with what is left around it.
-  const lookAt = useRef<{ id: string; layout: typeof layout; nodes?: FlowNode[] }>(null);
   useEffect(() => {
     useCanvasStore.setState({
       openDetails: (id, open) => {
-        lookAt.current = { id, layout };
         // Something selected inside would keep it open.
         if (!open && details.get(id)?.some((screen) => screen.id === selectedId)) select(id);
         openDetails(id, open);
+        const ids = [id, ...(details.get(id) ?? []).map((screen) => screen.id)];
+        lookAgain.current = { look: () => camera.toNodes(ids, { maxZoom: 0.6, padding: "10%" }), since: performance.now() };
       },
     });
-  }, [openDetails, details, layout, selectedId, select]);
+  }, [openDetails, details, selectedId, select, camera]);
+
+  // First a new arrangement arrives, then the nodes move to it.
+  const arrangement = useRef<{ layout: typeof layout; before: FlowNode[] | null }>({ layout, before: null });
   useEffect(() => {
-    // First the new arrangement arrives, then the nodes move to it. Before that there is nothing to look at.
-    const wanted = lookAt.current;
-    if (!wanted || wanted.layout === layout) return;
-    wanted.nodes ??= nodes;
-    if (wanted.nodes === nodes) return;
-    const { id } = wanted;
-    lookAt.current = null;
-    camera.toNodes([id, ...(details.get(id) ?? []).map((screen) => screen.id)], { maxZoom: 0.6, padding: "10%" });
-  }, [nodes, layout, details, camera]);
+    const seen = arrangement.current;
+    if (seen.layout !== layout) {
+      arrangement.current = { layout, before: nodes };
+      return;
+    }
+    if (!seen.before || seen.before === nodes) return;
+    seen.before = null;
+    const again = lookAgain.current;
+    lookAgain.current = null;
+    // A later arrangement comes from an edit or a sync, which should not move the camera.
+    if (again && performance.now() - again.since < LOOK_AGAIN_WITHIN) again.look();
+  }, [nodes, layout]);
 
   // Editing
   const { mutate: save } = useMoveScreens(project);

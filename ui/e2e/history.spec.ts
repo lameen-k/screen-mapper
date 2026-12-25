@@ -29,8 +29,12 @@ test("an agent's changes are announced, listed and pointed out", async ({ app, p
   await history.getByRole("button", { name: /^Changed Item/ }).click();
   await expect(app.inspector("Item").getByRole("region", { name: "In this change" })).toContainText("Title");
 
-  await page.keyboard.press("Escape");
+  // The details cover the history on the right. The list of screens stays on the left.
+  await expect(history).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Screens" })).toBeVisible();
+  await page.getByRole("button", { name: "Back to history" }).click();
   await expect(app.inspector("Item")).toHaveCount(0);
+  await expect(history).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("region", { name: "Shown change" })).toHaveCount(0);
 
@@ -50,4 +54,23 @@ test("a burst of changes gives one toast, and the person's own edits none", asyn
   await expect(app.toast("Agent made 2 changes")).toBeVisible();
   await expect(app.toast("You")).toHaveCount(0);
   await expect(page.locator("[data-sonner-toast]")).toHaveCount(1);
+});
+
+test("the history opens on the right, in place of the details of a screen", async ({ app, page }) => {
+  await app.open({ screen: "home" });
+  const button = page.getByRole("button", { name: "History", exact: true });
+  const history = page.getByRole("region", { name: "History" });
+  await expect(app.inspector("Home")).toBeVisible();
+  await button.click();
+  await expect(history).toBeVisible();
+  await expect(app.inspector("Home")).toHaveCount(0);
+  const canvas = (await page.locator(".flow").boundingBox())!;
+  expect((await history.boundingBox())!.x).toBeGreaterThanOrEqual(canvas.x + canvas.width - 1);
+
+  await page.getByRole("navigation", { name: "Screens" }).getByRole("button", { name: "Details" }).click();
+  await expect(app.inspector("Details")).toBeVisible();
+  await button.click();
+  await expect(history).toBeVisible();
+  await button.click();
+  await expect(history).toHaveCount(0);
 });

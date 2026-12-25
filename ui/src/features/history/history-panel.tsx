@@ -15,7 +15,7 @@ export function HistoryPanel() {
   const { setHistoryOpen, shownChange, showChange } = useWorkspace();
   const { changes, travel } = useHistory();
   return (
-    <section aria-label="History" className="flex min-h-0 flex-1 flex-col">
+    <section aria-label="History" className="flex w-[340px] shrink-0 flex-col border-l bg-background">
       <header className="flex h-11 shrink-0 items-center justify-between pr-2 pl-4">
         <h2 className="font-semibold">History</h2>
         <IconButton label="Close history" size="icon-xs" onClick={() => setHistoryOpen(false)}>

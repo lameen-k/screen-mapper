@@ -9,6 +9,7 @@ import { indexShots } from "@/logic/shots";
 import { defaultDisplay, usableConnections, visibleScreens } from "@/logic/view";
 import { CompareView } from "../compare/compare-view";
 import { FlowCanvas } from "../flow/flow-canvas";
+import { HistoryPanel } from "../history/history-panel";
 import { Inspector } from "../inspector/inspector";
 import { PlayMode } from "../play/play-mode";
 import { SiteMapView } from "../sitemap/site-map-view";
@@ -97,10 +98,15 @@ function LoadedWorkspace({ map, url }: { map: ProjectMap; url: WorkspaceUrl }) {
     },
     [project, targetKey],
   );
-  const toggleHistory = useCallback((open: boolean) => {
-    setHistoryOpen(open);
-    if (!open) setShownChangeId(null);
-  }, []);
+  const inspected = view === "compare" ? null : selected;
+  const toggleHistory = useCallback(
+    (open: boolean) => {
+      setHistoryOpen(open);
+      if (open) select(null);
+      else setShownChangeId(null);
+    },
+    [select],
+  );
   const play = useCallback(
     (screenId?: string) => {
       const start = screenId ?? (screens.find((screen) => screen.isEntry) ?? screens[0])?.id;
@@ -113,7 +119,7 @@ function LoadedWorkspace({ map, url }: { map: ProjectMap; url: WorkspaceUrl }) {
     map, project, target, view, selected, shots, screensById, screens, connections,
     flow, mode, setMode, openDetails,
     display, setDisplay, select, setView, setTarget, route, setRoute, editing, setEditing, play,
-    historyOpen, setHistoryOpen: toggleHistory, shownChange, showChange, minimapSlot,
+    historyOpen, historyVisible: historyOpen && !inspected, setHistoryOpen: toggleHistory, shownChange, showChange, minimapSlot,
   };
   useShortcuts(workspace, playing === null);
 
@@ -134,7 +140,7 @@ function LoadedWorkspace({ map, url }: { map: ProjectMap; url: WorkspaceUrl }) {
               <CompareView />
             )}
           </main>
-          {selected && view !== "compare" && <Inspector key={selected.id} screen={selected} />}
+          {inspected ? <Inspector key={inspected.id} screen={inspected} /> : historyOpen && <HistoryPanel />}
         </div>
       </div>
       {playing && <PlayMode startId={playing} onClose={() => setPlaying(null)} />}

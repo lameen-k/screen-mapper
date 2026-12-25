@@ -1,4 +1,4 @@
-import { Play, RotateCcw, Trash2, X } from "lucide-react";
+import { ArrowLeft, Play, RotateCcw, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { api } from "@/api/client";
 import { useChange, useRemove } from "@/api/queries";
@@ -16,7 +16,7 @@ import { ScreenshotSection } from "./screenshot-section";
 
 /** Everything about the selected screen. */
 export function Inspector({ screen }: { screen: Screen }) {
-  const { map, project, select, play } = useWorkspace();
+  const { map, project, select, play, historyOpen } = useWorkspace();
   const [deleting, setDeleting] = useState(false);
   const update = useChange((input: ScreenInput) => api.updateScreen(screen.id, input));
   const remove = useRemove(project, api.deleteScreen);
@@ -25,6 +25,11 @@ export function Inspector({ screen }: { screen: Screen }) {
 
   return (
     <aside aria-label={`Details of ${screen.title}`} className="flex w-[340px] shrink-0 flex-col border-l bg-background">
+      {historyOpen && (
+        <Button size="sm" variant="ghost" className="m-1 mb-0 self-start text-muted-foreground" onClick={() => select(null)}>
+          <ArrowLeft /> Back to history
+        </Button>
+      )}
       <header className="flex items-start gap-1 border-b py-2.5 pr-2 pl-4">
         <div className="min-w-0 flex-1">
           <DraftInput

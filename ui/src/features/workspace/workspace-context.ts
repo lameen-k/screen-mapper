@@ -33,6 +33,8 @@ export interface Workspace {
   route: Connection[] | null;
   setRoute: (route: Connection[] | null) => void;
   historyOpen: boolean;
+  /** False while the details of a selected screen cover the history. They share the right side. */
+  historyVisible: boolean;
   setHistoryOpen: (open: boolean) => void;
   /** The change from the history that the canvas points out. */
   shownChange: Change | null;
