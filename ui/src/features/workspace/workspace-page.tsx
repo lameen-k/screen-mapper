@@ -133,7 +133,7 @@ function LoadedWorkspace({ map, url }: { map: ProjectMap; url: WorkspaceUrl }) {
             {map.screens.length === 0 ? (
               <EmptyProject />
             ) : view === "flow" ? (
-              <FlowCanvas key={`${target.id} ${mode}`} />
+              <FlowCanvas key={target.id} />
             ) : view === "map" ? (
               <SiteMapView />
             ) : (

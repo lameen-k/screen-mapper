@@ -6,7 +6,7 @@ What changed for people who use Screen Mapper. Versions follow [semantic version
 
 The first version:
 
-- A zoomable map of an app's screens with real screenshots, grouped by feature, with a simplified and a detailed flow
+- A zoomable map of an app's screens with real screenshots, grouped by feature, with a simplified and a detailed flow to switch between without losing your place
 - An MCP server through which a coding agent creates the map, uploads screenshots and keeps both current
 - Several devices per app, side by side comparison, a site map, a path finder and a mode to click through the app
 - Editing by hand that a sync never overwrites, with undo and a history of what changed

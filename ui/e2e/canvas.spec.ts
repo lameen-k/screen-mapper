@@ -146,3 +146,34 @@ test("only main arrows show until a screen is selected, unless all are asked for
   await page.getByRole("menuitemradio", { name: "All arrows" }).click();
   await expect(extra).toHaveCSS("display", "inline");
 });
+
+test("switching between the simplified and the detailed flow keeps the zoom and the place", async ({ app, page }) => {
+  await app.sync((input) => {
+    Object.assign(input.screens.find((screen) => screen.key === "settings")!, { parent: "home" });
+  });
+  const home = await app.screen("home");
+  // Far from where the simplified flow has it.
+  await app.api("PUT", `/projects/${app.slug}/positions`, [{ screenId: home.id, x: 2400, y: 1700 }]);
+  await app.open({ screen: "home" });
+  const node = await app.node("home");
+  const settings = page.locator(".screen-node", { hasText: "Settings" });
+  await settled(node);
+  await page.keyboard.press("Escape");
+  await expect(app.inspector("Home")).toHaveCount(0);
+  const before = await settled(node);
+
+  const stays = async () => {
+    const after = await settled(node);
+    for (const side of ["x", "y", "width", "height"] as const) expect(Math.abs(after[side] - before[side])).toBeLessThan(1.5);
+  };
+  await page.getByRole("button", { name: "Simplified" }).click();
+  await expect(settings).toHaveCount(0);
+  await expect(stays).toPass({ timeout: 4000 });
+  // The arrangement arrives in steps, so it still has to hold when all of them are done.
+  await page.waitForTimeout(600);
+  await stays();
+  await page.getByRole("button", { name: "Detailed" }).click();
+  await expect(settings).toHaveCount(1);
+  await page.waitForTimeout(600);
+  await stays();
+});
