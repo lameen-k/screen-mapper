@@ -75,13 +75,49 @@
 .screen-title i svg {
   margin: 0;
 }
+/* How many states are inside the screen */
+.screen-title b {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  height: 1.25em;
+  padding: 0 0.35em;
+  border-radius: 0.3em;
+  font-size: 0.92em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+  background: color-mix(in oklab, var(--foreground) 9%, transparent);
+}
+.screen-title b svg {
+  margin: 0;
+}
+.flow[data-level="close"] .screen-title:has(b) span {
+  margin-right: 0;
+}
+/* Zoomed out the title needs the whole width, so the count moves to the corner of the screenshot. */
+.flow:not([data-level="close"]) .screen-title b {
+  position: absolute;
+  top: 82px;
+  right: -12px;
+  z-index: 1;
+  color: var(--foreground);
+  background: var(--background);
+  box-shadow: 0 0 0 calc(1px * min(var(--scale), 3)) var(--border);
+}
+/* Another screenshot peeks out behind it. */
+.screen-node[data-stacked] {
+  --stack: 9px 9px 0 3px var(--card), 9px 9px 0 4px var(--bezel-edge);
+}
 .screen-frame {
   position: relative;
   overflow: hidden;
   background: var(--card);
   box-shadow:
     0 0 0 4px var(--bezel),
-    0 0 0 5px var(--bezel-edge);
+    0 0 0 5px var(--bezel-edge),
+    var(--stack, 0 0 transparent);
 }
 .flow {
   --bezel: oklch(0.24 0.006 270);
@@ -111,12 +147,14 @@
 .screen-node:hover .screen-frame {
   box-shadow:
     0 0 0 4px var(--bezel),
-    0 0 0 calc(4px + 1.5px * var(--scale)) color-mix(in oklab, var(--primary) 55%, transparent);
+    0 0 0 calc(4px + 1.5px * var(--scale)) color-mix(in oklab, var(--primary) 55%, transparent),
+    var(--stack, 0 0 transparent);
 }
 .screen-node[data-selected] .screen-frame {
   box-shadow:
     0 0 0 4px var(--bezel),
-    0 0 0 calc(4px + 2.5px * var(--scale)) var(--primary);
+    0 0 0 calc(4px + 2.5px * var(--scale)) var(--primary),
+    var(--stack, 0 0 transparent);
 }
 .screen-node[data-off] .screen-frame > :not(.screen-badges, .screen-mark) {
   opacity: 0.4;
@@ -435,7 +473,8 @@
 .screen-node[data-mark]:not([data-selected]) .screen-frame {
   box-shadow:
     0 0 0 4px var(--bezel),
-    0 0 0 calc(4px + 2.5px * var(--scale)) var(--mark);
+    0 0 0 calc(4px + 2.5px * var(--scale)) var(--mark),
+    var(--stack, 0 0 transparent);
 }
 .screen-mark {
   position: absolute;

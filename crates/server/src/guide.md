@@ -7,7 +7,7 @@ Screen Mapper shows an app's screens as real screenshots, joined by arrows for n
 1. `list_projects`. If the app is not there, `create_project` with its name and targets (the devices it runs on, such as `iphone` and `android-phone`).
 2. Read the app's navigation code and find every screen: routes, tabs, modals and sheets. Look at the whole app before you send anything.
 3. `sync_map` with `mode: "full"`, every screen and every connection. Try `dryRun: true` first if you are unsure.
-4. Upload a screenshot of each screen (see below).
+4. Upload a screenshot of each screen and of each of its states (see below).
 5. `screenshot_status` shows what is still missing.
 
 ## When the app changes
@@ -25,9 +25,35 @@ Call `sync_map` with `mode: "partial"` and only what is new or different. Includ
 - **Connections** are what people do. Write `trigger` as an action: "Tap Sign in", "Swipe a row", "After payment". One connection per action.
 - **Kinds.** `push` is ordinary navigation, `modal` opens a modal or a sheet, `replace` cannot be undone (after signing in), `tab` switches tabs. Leave out ordinary back and close buttons. Do list an action that closes more than one screen, such as confirming a delete that returns to the list.
 - **Set `isEntry`** on the first screen people see.
-- **States are not screens.** Upload empty, loading and error versions as states of the same screen.
+- **What happens inside a screen is a state, not a screen.** See the next section.
 - **Same flow on every device.** Use `hiddenOn` for screens a target lacks and `onlyOn` for connections only some targets have.
 - **`hotspots`** is the button's place on the screenshot for each target, as fractions from 0 to 1: `{"iphone": {"x": 0.05, "y": 0.85, "w": 0.9, "h": 0.06}}`. Add it when you know it; it makes play mode tappable.
+
+## Screen or state?
+
+Some things happen without leaving a screen: the steps of a tour, tips and coach marks, a small sheet or menu that opens and closes again, a filled in form, empty, loading and error views. List them in the screen's `states`, in the order people meet them:
+
+    {"key": "app-tour", "title": "App tour", "kind": "modal", "parent": "home", "states": [
+      {"key": "default", "title": "Welcome"},
+      {"key": "books", "title": "Books", "trigger": "Tap Next"},
+      {"key": "loans", "title": "Loans", "trigger": "Tap Next"},
+      {"key": "skipped", "title": "Skipped", "trigger": "Tap Skip"}
+    ]}
+
+The map shows one screen with a count, and people step through its states in play mode. Seven almost equal screens in a row would only make the map harder to read.
+
+To decide, ask these in order:
+
+1. Does it lead to other screens of its own, or can it be opened from several screens? Then it is a **screen**, with `kind` `sheet` or `modal` if it is one.
+2. Is it a real step of a journey, such as a paywall, a camera or a checkout? Then it is a **screen**.
+3. Does it close back to the same screen, or only change what that screen shows? Then it is a **state**.
+
+- `default` is how the screen first looks. It always exists and comes first; list it only to give it a title.
+- Upload one screenshot for each state, with `state=` set to its key. States without one are in `missingScreenshots` as `screen/target/state`.
+- `unlistedStates` names screenshots whose state is not in the list. Add them, or people see them in alphabetical order.
+- `states` replaces the whole list, so send all of them. Leave the field out to keep the list as it is. Screenshots are never deleted by this.
+- Do not draw connections between states. A connection starts from the screen, and its `hotspots` belong to the `default` screenshot; leave them out for a button that only another state shows.
+- If a map already has separate screens that should be states, tell the person before you change it. Then add the states, upload their screenshots, and flag the old screens with `mark_removed`.
 
 ## Outdated screenshots
 

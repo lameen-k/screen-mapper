@@ -21,6 +21,7 @@ export type { ScreenInput } from "./generated/ScreenInput";
 export type { ScreenLevel } from "./generated/ScreenLevel";
 export type { ScreenKind } from "./generated/ScreenKind";
 export type { ScreenPosition } from "./generated/ScreenPosition";
+export type { ScreenState } from "./generated/ScreenState";
 export type { Shot } from "./generated/Shot";
 export type { Target } from "./generated/Target";
 export type { TargetInput } from "./generated/TargetInput";

@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { timeAgo } from "@/lib/labels";
-import { DEFAULT_STATE } from "@/logic/shots";
+import { DEFAULT_STATE, listStates } from "@/logic/shots";
 import { IconButton } from "../shared/icon-button";
+import { StateList } from "../shared/state-list";
 import { ShotSlot } from "../shared/shot-slot";
 import { acceptedImages, useUploadShot } from "../shared/use-upload-shot";
 import { useWorkspace } from "../workspace/workspace-context";
@@ -16,15 +17,18 @@ import { HotspotLayer } from "./hotspot-layer";
 
 /** The screenshot in each state, on the current target. */
 export function ScreenshotSection({ screen }: { screen: Screen }) {
-  const { project, target, shots, connections, editing, select } = useWorkspace();
-  const [state, setState] = useState(DEFAULT_STATE);
+  const { project, target, shots, connections, editing, setEditing, select } = useWorkspace();
+  const [picked, setState] = useState(DEFAULT_STATE);
+  // Tappable areas belong to the default screenshot, so that is the one to draw on.
+  const drawing = connections.some((c) => c.id === editing && c.fromId === screen.id);
+  const state = drawing ? DEFAULT_STATE : picked;
   const input = useRef<HTMLInputElement>(null);
   const { upload } = useUploadShot();
   const removeShot = useRemove(project, api.deleteShot);
   const saveHotspot = useChange(({ id, hotspot }: { id: string; hotspot: Hotspot }) => api.updateConnection(id, { hotspots: { [target.id]: hotspot } }));
 
   const existing = shots.states(screen.id, target.id).map((shot) => shot.state);
-  const states = [...new Set([DEFAULT_STATE, ...existing, state])];
+  const states = listStates(screen, [...existing, state]);
   const shot = shots.get(screen.id, target.id, state);
   const place = { screenId: screen.id, targetId: target.id, state };
 
@@ -43,18 +47,8 @@ export function ScreenshotSection({ screen }: { screen: Screen }) {
   return (
     <section aria-label="Screenshot" className="p-4">
       <div className="mb-3 flex items-center gap-1">
-        <div role="group" aria-label="State" className="flex min-w-0 flex-1 flex-wrap gap-1">
-          {states.map((name) => (
-            <button
-              key={name}
-              type="button"
-              aria-pressed={name === state}
-              onClick={() => setState(name)}
-              className="h-6 rounded-md px-2 text-xs text-muted-foreground capitalize hover:bg-accent aria-pressed:bg-accent aria-pressed:font-medium aria-pressed:text-foreground"
-            >
-              {name}
-            </button>
-          ))}
+        <h2 className="text-xs font-medium text-muted-foreground">{states.length > 1 ? `Inside this screen · ${states.length} states` : "Screenshot"}</h2>
+        <div className="flex-1">
           <AddState onAdd={setState} />
         </div>
         {shot && (
@@ -85,6 +79,18 @@ export function ScreenshotSection({ screen }: { screen: Screen }) {
           }}
         />
       </div>
+      {states.length > 1 && (
+        <StateList
+          className="mb-3"
+          states={states}
+          current={state}
+          shotOf={(key) => shots.get(screen.id, target.id, key)}
+          onSelect={(key) => {
+            if (drawing) setEditing(null);
+            setState(key);
+          }}
+        />
+      )}
       <ShotSlot
         screen={screen}
         target={target}
@@ -92,7 +98,7 @@ export function ScreenshotSection({ screen }: { screen: Screen }) {
         shot={shot}
         className="mx-auto max-h-[520px]"
         style={{ width: `min(100%, ${(520 * (shot?.width ?? target.width)) / (shot?.height ?? target.height)}px)` }}
-        overlay={
+        overlay={state === DEFAULT_STATE &&
           <HotspotLayer
             connections={connections.filter((c) => c.fromId === screen.id)}
             drawingId={editing}

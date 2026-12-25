@@ -446,3 +446,47 @@ fn a_persons_level_and_each_flows_positions_are_kept() {
     f.store.set_positions(&f.slug, &[place(1.0, false), place(2.0, true)]).unwrap();
     assert_eq!((f.screen("scan").x, f.screen("scan").simple_x), (Some(1.0), Some(2.0)));
 }
+
+fn state(key: &str) -> ScreenState {
+    ScreenState { key: key.into(), ..Default::default() }
+}
+
+#[test]
+fn states_keep_their_order_and_ask_for_screenshots() {
+    let f = fixture();
+    let tour = |states: Option<Vec<ScreenState>>| full(vec![SyncScreen { states, ..screen("tour") }], vec![]);
+    let next = ScreenState { title: "Loans".into(), trigger: "Tap Next".into(), ..state("loans") };
+    let report = f.sync(&tour(Some(vec![state("default"), next.clone(), state("book")])));
+    assert_eq!(report.missing_screenshots, ["tour/iphone", "tour/iphone/loans", "tour/iphone/book"]);
+    assert_eq!(f.screen("tour").states[1], next);
+
+    for state in ["loans", "extra"] {
+        let place = ShotPlace { state, ..on("tour") };
+        f.store.put_shot(&f.slug, Actor::Agent, place, None, &png(10, 20)).unwrap();
+    }
+    let report = f.sync(&tour(None));
+    assert!(report.updated.is_empty(), "leaving states out keeps them");
+    assert_eq!(report.missing_screenshots, ["tour/iphone", "tour/iphone/book"]);
+    assert_eq!(report.unlisted_states, ["tour/extra"]);
+    assert_eq!(f.store.export(&f.slug).unwrap().screens[0].states.as_ref().unwrap().len(), 3);
+
+    assert_eq!(f.sync(&tour(Some(vec![]))).updated, ["tour"]);
+    assert_eq!(f.map().shots.len(), 2, "a sync never deletes screenshots");
+}
+
+#[test]
+fn bad_states_are_refused() {
+    let f = fixture();
+    let states = Some(vec![state("Step 1"), state("a"), state("a")]);
+    let error = f.store.sync(&f.slug, &full(vec![SyncScreen { states, ..screen("tour") }], vec![])).unwrap_err();
+    assert!(error.to_string().contains("state `Step 1`") && error.to_string().contains("`a` twice"), "{error}");
+}
+
+#[test]
+fn screens_saved_before_states_still_open() {
+    let f = fixture();
+    f.sync(&full(vec![screen("a")], vec![]));
+    let mut saved = serde_json::to_value(f.screen("a")).unwrap();
+    saved.as_object_mut().unwrap().remove("states");
+    assert!(serde_json::from_value::<Screen>(saved).unwrap().states.is_empty());
+}

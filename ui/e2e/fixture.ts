@@ -62,8 +62,8 @@ export class App {
     change(input);
     return this.api("POST", `/projects/${this.slug}/sync`, input);
   };
-  upload = (screen: string, image: Buffer, target = "iphone") =>
-    this.api<Shot>("PUT", `/projects/${this.slug}/shots?screen=${screen}&target=${target}`, image);
+  upload = (screen: string, image: Buffer, target = "iphone", state = "default") =>
+    this.api<Shot>("PUT", `/projects/${this.slug}/shots?screen=${screen}&target=${target}&state=${state}`, image);
 
   /** Opens the flow, and waits until the screens are in place. */
   async open({ view = "flow", ...params }: { view?: "flow" | "map" | "compare"; screen?: string; target?: string } = {}) {

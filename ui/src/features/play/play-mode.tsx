@@ -1,30 +1,39 @@
-import { ArrowLeft, ImageOff, RotateCcw, X } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, ImageOff, RotateCcw, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { Connection } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { connectionKinds } from "@/lib/labels";
 import { hotspotStyle } from "@/logic/hotspot";
-import { shotUrl } from "@/logic/shots";
+import { DEFAULT_STATE, listStates, shotUrl } from "@/logic/shots";
 import { usableConnections } from "@/logic/view";
 import { IconButton } from "../shared/icon-button";
+import { StateList } from "../shared/state-list";
 import { useWorkspace } from "../workspace/workspace-context";
 
 /** Walk through the app: tap a marked area to go to the screen behind it. */
 export function PlayMode({ startId, onClose }: { startId: string; onClose: () => void }) {
   const { map, target, screensById, shots, select } = useWorkspace();
-  const [visited, setVisited] = useState([startId]);
+  const [visited, setVisited] = useState([{ id: startId, state: DEFAULT_STATE }]);
   const [showAreas, setShowAreas] = useState(false);
-  const currentId = visited[visited.length - 1];
+  const { id: currentId, state } = visited[visited.length - 1];
   const screen = screensById.get(currentId);
-  const shot = shots.get(currentId, target.id);
+  const shot = shots.get(currentId, target.id, state);
   const connections = useMemo(
     () => usableConnections(map, target.id).filter((c) => c.fromId === currentId && c.toId !== currentId && c.lifecycle === "active"),
     [map, target.id, currentId],
   );
-  const areas = shot ? connections.filter((connection) => connection.hotspots[target.id]) : [];
+  // Tappable areas belong to the default screenshot. In other states, the way on is in the list.
+  const areas = shot && state === DEFAULT_STATE ? connections.filter((connection) => connection.hotspots[target.id]) : [];
   const buttons = connections.filter((connection) => !areas.includes(connection));
 
+  const taken = shots.states(currentId, target.id);
+  const states = screen ? listStates(screen, taken.map((item) => item.state)).filter(({ key }) => key === DEFAULT_STATE || taken.some((item) => item.state === key)) : [];
+  const step = states.findIndex(({ key }) => key === state);
+
+  useEffect(() => {
+    for (const other of shots.states(currentId, target.id)) new Image().src = shotUrl(other, "full");
+  }, [shots, currentId, target.id]);
   useEffect(() => {
     for (const { toId } of connections) {
       const next = shots.get(toId, target.id);
@@ -34,7 +43,17 @@ export function PlayMode({ startId, onClose }: { startId: string; onClose: () =>
 
   const go = ({ toId }: Connection) => {
     setShowAreas(false);
-    setVisited((list) => [...list, toId]);
+    setVisited((list) => [...list, { id: toId, state: DEFAULT_STATE }]);
+  };
+  // Still the same screen, so this is not a step to go back from.
+  const show = (next: string) => {
+    setShowAreas(false);
+    setVisited((list) => [...list.slice(0, -1), { id: currentId, state: next }]);
+  };
+  const move = (by: number) => {
+    const next = states[step + by];
+    if (next) show(next.key);
+    return Boolean(next);
   };
   const back = () => setVisited((list) => (list.length > 1 ? list.slice(0, -1) : list));
   const close = () => {
@@ -53,15 +72,18 @@ export function PlayMode({ startId, onClose }: { startId: string; onClose: () =>
           event.preventDefault();
           (event.currentTarget as HTMLElement).focus();
         }}
-        onKeyDown={(event) => event.key === "ArrowLeft" && back()}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowRight") move(1);
+          if (event.key === "ArrowLeft" && !move(-1)) back();
+        }}
       >
-        <div className="flex min-w-0 flex-1 items-center justify-center p-8" onClick={() => setShowAreas(true)}>
+        <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-5 p-8" onClick={() => setShowAreas(true)}>
           <div
-            className="relative max-h-full max-w-full overflow-hidden rounded-[28px] bg-neutral-900 ring-6 ring-neutral-800"
+            className="relative min-h-0 max-w-full shrink overflow-hidden rounded-[28px] bg-neutral-900 ring-6 ring-neutral-800"
             style={{ aspectRatio: shot ? `${shot.width} / ${shot.height}` : `${target.width} / ${target.height}`, height: `min(100%, ${target.height}px)` }}
           >
             {shot ? (
-              <img key={shot.id} src={shotUrl(shot, "full")} alt={screen.title} draggable={false} className="size-full animate-in duration-150 fade-in-60" />
+              <img key={shot.id} src={shotUrl(shot, "full")} alt={states.length > 1 ? `${screen.title}, ${states[step]?.title}` : screen.title} draggable={false} className="size-full animate-in duration-150 fade-in-60" />
             ) : (
               <div className="grid size-full place-content-center justify-items-center gap-2 p-6 text-center text-muted-foreground">
                 <ImageOff className="size-6" strokeWidth={1.5} />
@@ -84,6 +106,22 @@ export function PlayMode({ startId, onClose }: { startId: string; onClose: () =>
               />
             ))}
           </div>
+          {states.length > 1 && (
+            <div className="flex shrink-0 items-center gap-2" onClick={(event) => event.stopPropagation()}>
+              <IconButton label="Previous state" hint="←" disabled={step <= 0} onClick={() => move(-1)}>
+                <ChevronLeft />
+              </IconButton>
+              <p className="min-w-40 text-center" aria-live="polite">
+                <span className="font-medium">{states[step]?.title}</span>{" "}
+                <span className="text-muted-foreground tabular-nums">
+                  {step + 1} of {states.length}
+                </span>
+              </p>
+              <IconButton label="Next state" hint="→" disabled={step === states.length - 1} onClick={() => move(1)}>
+                <ChevronRight />
+              </IconButton>
+            </div>
+          )}
         </div>
         <aside className="flex w-72 shrink-0 flex-col border-l bg-background">
           <header className="flex items-start gap-2 p-4">
@@ -99,11 +137,17 @@ export function PlayMode({ startId, onClose }: { startId: string; onClose: () =>
             <Button variant="outline" size="sm" disabled={visited.length === 1} onClick={back}>
               <ArrowLeft /> Back
             </Button>
-            <Button variant="outline" size="sm" disabled={visited.length === 1} onClick={() => setVisited([startId])}>
+            <Button variant="outline" size="sm" disabled={visited.length === 1} onClick={() => setVisited([{ id: startId, state: DEFAULT_STATE }])}>
               <RotateCcw /> Restart
             </Button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto border-t p-4">
+            {states.length > 1 && (
+              <section className="mb-5">
+                <h2 className="mb-2 text-xs font-medium text-muted-foreground">Inside this screen</h2>
+                <StateList states={states} current={state} shotOf={(key) => shots.get(currentId, target.id, key)} onSelect={show} />
+              </section>
+            )}
             {areas.length > 0 && (
               <p className="mb-4 text-xs text-muted-foreground">
                 {areas.length === 1 ? "One area" : `${areas.length} areas`} on this screen can be tapped. Click beside the screen to see them.

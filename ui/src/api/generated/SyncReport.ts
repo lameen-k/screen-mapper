@@ -6,10 +6,14 @@ export type SyncReport = { dryRun: boolean, added: Array<string>, updated: Array
  */
 keptUserEdits: Array<string>, 
 /**
- * `screen/target` pairs with no default screenshot.
+ * `screen/target` pairs with no default screenshot, and `screen/target/state` for listed states without one.
  */
 missingScreenshots: Array<string>, 
 /**
  * `screen/target/state` screenshots taken before the screen's source changed.
  */
-staleScreenshots: Array<string>, };
+staleScreenshots: Array<string>, 
+/**
+ * `screen/state` screenshots whose state is not in the screen's `states`, so their order is unknown.
+ */
+unlistedStates: Array<string>, };

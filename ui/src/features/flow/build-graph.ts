@@ -23,6 +23,8 @@ export type ScreenNodeData = {
   /** How many details are tucked into it, and whether they are shown. */
   details: number;
   opened: boolean;
+  /** How many states have a screenshot. */
+  states: number;
 };
 export type GroupNodeData = { name: string; color: string; screenCount: number; attention: number };
 export type FlowEdgeData = { trigger: string; kind: Connection["kind"]; removed: boolean; crossesGroups: boolean; extra: boolean; route?: Route };
@@ -98,6 +100,7 @@ export function buildNodes({ sections, layout, frame, target, shots, details }: 
         radius: radii[target.formFactor] ?? 8,
         details: own.length,
         opened: own.some((detail) => shown.has(detail.id)),
+        states: shots.states(screen.id, target.id).length,
       },
     };
   }

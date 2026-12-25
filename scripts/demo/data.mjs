@@ -182,11 +182,11 @@ export const connections = [
 
 /** Screens captured in more than the default state. */
 export const variants = [
-  { screen: "explore.search", state: "empty" },
-  { screen: "explore.home", state: "error" },
-  { screen: "plan.list", state: "empty" },
-  { screen: "profile.history", state: "empty" },
-  { screen: "onboarding.sign-in", state: "error" },
+  { screen: "explore.search", state: "empty", title: "Nothing found", trigger: "Search for something unknown" },
+  { screen: "explore.home", state: "error", title: "Offline", trigger: "Open without a connection" },
+  { screen: "plan.list", state: "empty", title: "No plans yet", trigger: "Open before planning a hike" },
+  { screen: "profile.history", state: "empty", title: "No hikes yet", trigger: "Open before the first hike" },
+  { screen: "onboarding.sign-in", state: "error", title: "Wrong password", trigger: "Tap Sign in with a wrong password" },
 ];
 
 /** Left without a screenshot, so the "missing" badge has something to show. */

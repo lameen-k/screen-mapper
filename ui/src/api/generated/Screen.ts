@@ -3,6 +3,7 @@ import type { Actor } from "./Actor";
 import type { Lifecycle } from "./Lifecycle";
 import type { ScreenKind } from "./ScreenKind";
 import type { ScreenLevel } from "./ScreenLevel";
+import type { ScreenState } from "./ScreenState";
 
 export type Screen = { id: string, 
 /**
@@ -29,6 +30,11 @@ x: number | null, y: number | null, level: ScreenLevel,
  * The same as `x` and `y`, for the simplified flow, which has its own arrangement.
  */
 simpleX: number | null, simpleY: number | null, 
+/**
+ * What happens inside the screen, in the order people meet it. Reported by the agent.
+ * Screenshots can have states that are not listed here.
+ */
+states: Array<ScreenState>, 
 /**
  * Targets this screen does not exist on.
  */

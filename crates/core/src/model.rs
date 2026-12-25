@@ -145,6 +145,10 @@ pub struct Screen {
     pub simple_x: Option<f64>,
     #[serde(default)]
     pub simple_y: Option<f64>,
+    /// What happens inside the screen, in the order people meet it. Reported by the agent.
+    /// Screenshots can have states that are not listed here.
+    #[serde(default)]
+    pub states: Vec<ScreenState>,
     /// Targets this screen does not exist on.
     pub hidden_target_ids: Vec<String>,
     /// Fields a person edited, which a sync leaves alone.
@@ -154,6 +158,22 @@ pub struct Screen {
     #[serde(default)]
     pub created_by: Actor,
     pub updated_at: String,
+}
+
+/// Something that happens inside a screen without leaving it: a step of a tour, a tip, a small sheet, an error.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema, TS)]
+#[ts(export)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ScreenState {
+    /// Lowercase letters, digits and hyphens, such as `loans`. Screenshots are uploaded with it as `state`.
+    /// `default` is how the screen first looks. It always exists; list it only to give it a title.
+    pub key: String,
+    /// What people read, such as `Loans`. Made from the key if left out.
+    #[serde(default)]
+    pub title: String,
+    /// What the person does to get there, such as "Tap Next".
+    #[serde(default)]
+    pub trigger: String,
 }
 
 /// One screenshot: a screen, on a target, in a state.
@@ -369,6 +389,10 @@ pub struct SyncScreen {
     /// Any fingerprint of the source files that changes when they do, such as `git hash-object` output.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source_hash: Option<String>,
+    /// What happens inside the screen without leaving it, in the order people meet it: steps of a tour, tips,
+    /// small sheets, empty and error states. Use this instead of separate screens. Replaces the whole list.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub states: Option<Vec<ScreenState>>,
     /// Keys of targets this screen does not exist on.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hidden_on: Option<Vec<String>>,
@@ -424,10 +448,12 @@ pub struct SyncReport {
     pub restored: Vec<String>,
     /// What was left alone because a person edited or deleted it, such as `home: title` or `old-screen: deleted by a person`.
     pub kept_user_edits: Vec<String>,
-    /// `screen/target` pairs with no default screenshot.
+    /// `screen/target` pairs with no default screenshot, and `screen/target/state` for listed states without one.
     pub missing_screenshots: Vec<String>,
     /// `screen/target/state` screenshots taken before the screen's source changed.
     pub stale_screenshots: Vec<String>,
+    /// `screen/state` screenshots whose state is not in the screen's `states`, so their order is unknown.
+    pub unlisted_states: Vec<String>,
 }
 
 string_enum!(ChangeKind {

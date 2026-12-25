@@ -5,6 +5,7 @@ Update this file in the pull request that changes the status of something.
 ## Done
 
 - Core: projects, targets, groups, screens, connections, screenshots with states
+- States: what happens inside a screen, in order, on the map and in play mode
 - Sync that keeps people's edits, flags removed screens and finds outdated screenshots
 - HTTP API, live updates and MCP server
 - Interface: flow canvas, site map, comparison, path finder, play mode, editing
