@@ -2,7 +2,7 @@
 
 ## Set up
 
-You need [Rust](https://rustup.rs) (stable) and [Node](https://nodejs.org) 22 or newer with [pnpm](https://pnpm.io).
+You need [Rust](https://rustup.rs) (stable), [Node](https://nodejs.org) 22 or newer, and [pnpm](https://pnpm.io). If you only have npm, run `npm install --global pnpm` once. Please do not install the project itself with npm: it does not read our workspace or lockfile, so parts would be missing.
 
 ```sh
 pnpm install

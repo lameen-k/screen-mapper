@@ -33,7 +33,11 @@ Your coding agent builds the map from your code and keeps it current. You look a
 > [!NOTE]
 > The first release is on its way, with a Mac app through Homebrew and a Docker image. Until then, build it from source.
 
-You need [Rust](https://rustup.rs) and [Node](https://nodejs.org) 22 or newer with [pnpm](https://pnpm.io).
+You need [Rust](https://rustup.rs) and [Node](https://nodejs.org) 22 or newer. The project uses [pnpm](https://pnpm.io). If you only have npm, which comes with Node, install pnpm with it once:
+
+```sh
+npm install --global pnpm
+```
 
 **Mac app**
 
