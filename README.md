@@ -74,15 +74,29 @@ For any other agent, add an HTTP MCP server with the address `http://127.0.0.1:4
 
 If your server has a token, also send the header `Authorization: Bearer <token>`.
 
-Then, in your app's folder, ask:
-
-> Map every screen of this app in Screen Mapper, with screenshots.
-
-The agent gets its instructions from Screen Mapper itself. **To keep the map up to date,** also ask:
+**To keep the map up to date,** ask your agent this once, in your app's folder:
 
 > Add this rule to the instructions file that coding agents read in this project, such as AGENTS.md: at the end of a task that changed screens or navigation, update the map and its screenshots in Screen Mapper.
 
 If you use several agents in one project, keep your rules in `AGENTS.md` and let the files of the others, such as `CLAUDE.md`, only point to it.
+
+## What to ask your agent
+
+Ask in your app's folder. The agent gets its instructions from Screen Mapper itself, so a sentence is enough:
+
+| To | Ask |
+|---|---|
+| Map an app | Map every screen of this app in Screen Mapper, with screenshots. |
+| Update the map after a change | I changed the checkout. Update its screens and screenshots in Screen Mapper. |
+| Replace old screenshots | Which screenshots in Screen Mapper are outdated? Take those again. |
+| Add empty and error views | Add the empty and error states of the main screens to Screen Mapper. |
+| Understand an app | Using Screen Mapper, explain how someone gets from sign-in to paying. |
+| Review the design | Get the Onboarding screenshots from Screen Mapper and tell me what looks inconsistent. |
+| Use the images | Get the five most important screens from Screen Mapper for our store page. |
+
+To take screenshots, the agent must be able to run your app, for example in a simulator.
+
+When an agent updates the map, it never deletes screens, overwrites your edits or changes your notes. A screen that is gone from the app is marked as removed, and you decide what happens to it.
 
 ## Good to know
 
