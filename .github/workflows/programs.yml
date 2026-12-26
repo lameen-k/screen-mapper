@@ -76,6 +76,10 @@ jobs:
           curl -sSf http://127.0.0.1:4747/ | grep "<title>Screen Mapper"
           curl -sSf http://127.0.0.1:4747/third-party-licenses.txt | grep "Screen Mapper is built with"
           curl -sSf -X POST http://127.0.0.1:4747/api/sample | grep trailhead
+          # The command that agents get, with the tools of this system.
+          cd "$RUNNER_TEMP"
+          curl -sSf -o screenshots.tar "http://127.0.0.1:4747/api/projects/trailhead/shots?target=iphone" && tar -xf screenshots.tar
+          test -s screenshots/onboarding.splash/iphone/default.webp
       - uses: actions/upload-artifact@v7
         with:
           name: program-${{ matrix.name }}

@@ -4,10 +4,9 @@ use std::collections::HashSet;
 use std::fs::File;
 use std::io::{BufWriter, Seek};
 use std::path::PathBuf;
+use std::time::UNIX_EPOCH;
 
 use serde::Serialize;
-use zip::write::SimpleFileOptions;
-use zip::{CompressionMethod, ZipWriter};
 
 use crate::error::{Error, Result};
 use crate::images::ImageSize;
@@ -30,7 +29,7 @@ pub struct ShotFilter {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FoundShot {
-    /// Where it is in the zip: `screen/target/state.png`.
+    /// Where it is once unpacked: `screenshots/screen/target/state.png`.
     pub file: String,
     pub screen: String,
     pub target: String,
@@ -77,7 +76,8 @@ impl Store {
                     // One whose file is gone cannot be handed out.
                     let Ok((path, _)) = self.shot_file(&shot.id, size) else { continue };
                     let extension = path.extension().unwrap_or_default().to_string_lossy();
-                    let base = [&screen.key, &target.key, &shot.state].map(|key| file_name(key)).join("/");
+                    let place = [&screen.key, &target.key, &shot.state].map(|key| file_name(key)).join("/");
+                    let base = format!("screenshots/{place}");
                     let file = (1..)
                         .map(|n| if n == 1 { format!("{base}.{extension}") } else { format!("{base}-{n}.{extension}") })
                         // Most computers see no difference between `Home` and `home`.
@@ -99,21 +99,25 @@ impl Store {
         Ok((map.project, found))
     }
 
-    /// The same screenshots as a zip that is gone once it is closed.
+    /// The same screenshots as a tar archive that is gone once it is closed. Not a zip, because every
+    /// system can unpack this with `tar`, while many have no `unzip`.
     pub fn shots_file(&self, project: &str, filter: &ShotFilter, size: ImageSize) -> Result<(Project, File)> {
         let (project, shots) = self.find_shots(project, filter, size)?;
         if shots.is_empty() {
             return Err(Error::NotFound("A screenshot like this".into()));
         }
-        let mut zip = ZipWriter::new(BufWriter::new(tempfile::tempfile_in(self.folder())?));
-        // Screenshots are compressed already.
-        let stored = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+        let mut archive = tar::Builder::new(BufWriter::new(tempfile::tempfile_in(self.folder())?));
         for shot in shots {
-            zip.start_file(shot.file, stored).map_err(std::io::Error::from)?;
-            std::io::copy(&mut File::open(&shot.path)?, &mut zip)?;
+            let image = File::open(&shot.path)?;
+            let about = image.metadata()?;
+            let taken = about.modified().ok().and_then(|time| time.duration_since(UNIX_EPOCH).ok());
+            let mut header = tar::Header::new_gnu();
+            header.set_size(about.len());
+            header.set_mode(0o644);
+            header.set_mtime(taken.unwrap_or_default().as_secs());
+            archive.append_data(&mut header, &shot.file, image)?;
         }
-        let mut file =
-            zip.finish().map_err(std::io::Error::from)?.into_inner().map_err(std::io::IntoInnerError::into_error)?;
+        let mut file = archive.into_inner()?.into_inner().map_err(std::io::IntoInnerError::into_error)?;
         file.rewind()?;
         Ok((project, file))
     }

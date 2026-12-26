@@ -257,7 +257,7 @@ impl Tools {
         text(&json!({
             "screenshots": shots,
             "download": format!(
-                "curl -sSf{auth} -o screenshots.zip \"{address}{query}\" && unzip -oq screenshots.zip -d screenshots"
+                "curl -sSf{auth} -o screenshots.tar \"{address}{query}\" && tar -xf screenshots.tar"
             ),
         }))
     }

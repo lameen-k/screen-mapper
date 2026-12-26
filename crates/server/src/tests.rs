@@ -422,10 +422,10 @@ async fn agents_can_download_screenshots() {
     let command = reply["download"].as_str().unwrap();
     let address = command.split('"').nth(1).unwrap().strip_prefix("http://127.0.0.1:4747").unwrap();
     let response = app.clone().oneshot(request("GET", address, Value::Null)).await.unwrap();
-    assert_eq!(response.headers()[header::CONTENT_TYPE], "application/zip");
-    let zip = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    assert_eq!(response.headers()[header::CONTENT_TYPE], "application/x-tar");
+    let archive = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
     let file = reply["screenshots"][0]["file"].as_str().unwrap().as_bytes();
-    assert!(zip.starts_with(b"PK") && zip.windows(file.len()).any(|part| part == file));
+    assert!(archive.windows(file.len()).any(|part| part == file));
 
     let (status, _) = send(&app, request("GET", "/api/projects/trailhead/shots?screens=home", Value::Null)).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);

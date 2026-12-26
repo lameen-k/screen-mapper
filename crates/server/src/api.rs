@@ -369,7 +369,7 @@ async fn download_shots(
         }
     }
     let (project, file) = state.run(move |s| s.shots_file(&project, &filter, size)).await?;
-    send_file(file, "application/zip", &project.slug, "-screenshots.zip")
+    send_file(file, "application/x-tar", &project.slug, "-screenshots.tar")
 }
 
 async fn sync(

@@ -95,5 +95,11 @@ jobs:
           curl -sSf http://127.0.0.1:4747/ | grep -q "<title>"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4747/api/projects)" = 401
           curl -sSf -H "Authorization: Bearer only-for-this-test" http://127.0.0.1:4747/api/projects
+      - name: Screenshots can be downloaded with the command that agents get
+        run: |
+          export SCREEN_MAPPER_TOKEN=only-for-this-test
+          curl -sSf -X POST -H "Authorization: Bearer $SCREEN_MAPPER_TOKEN" http://127.0.0.1:4747/api/sample
+          curl -sSf -H "Authorization: Bearer $SCREEN_MAPPER_TOKEN" -o screenshots.tar "http://127.0.0.1:4747/api/projects/trailhead/shots?target=iphone" && tar -xf screenshots.tar
+          test -s screenshots/onboarding.splash/iphone/default.webp
       - if: failure()
         run: docker logs app

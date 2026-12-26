@@ -74,6 +74,8 @@ Images are uploaded over HTTP, never through MCP. `screenshot_status` gives the 
 
 PNG, JPEG and WebP work, up to 25 MB. Uploading again replaces the old one. If the command includes a token header and `SCREEN_MAPPER_TOKEN` is not set, ask the person to set it; do not ask them to paste the token.
 
+The commands from `screenshot_status` and `get_screenshots` are for a Unix-style shell. Adapt them if yours is different.
+
 To take one: `xcrun simctl io booted screenshot home.png` on an iOS simulator, `adb exec-out screencap -p > home.png` on Android. Use sample data, not real people's details.
 
 ## Using the screenshots

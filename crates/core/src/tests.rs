@@ -907,20 +907,22 @@ fn screenshots_are_found_by_name() {
         f.store.find_shots(&f.slug, &filter, size).unwrap().1.into_iter().map(|s| s.file).collect()
     };
     let all = files(ShotFilter::default(), ImageSize::Full);
-    assert_eq!(all[..2], ["home/iphone/default.png", "home/iphone/empty.png"]);
+    assert_eq!(all[..2], ["screenshots/home/iphone/default.png", "screenshots/home/iphone/empty.png"]);
     // Never outside the folder, never one over the other, and no screen that is gone.
-    assert_eq!(all[2..], ["a-..-b/iphone/default.png", "a-..-b/iphone/default-2.png"]);
+    assert_eq!(all[2..], ["screenshots/a-..-b/iphone/default.png", "screenshots/a-..-b/iphone/default-2.png"]);
     let main = ShotFilter { groups: vec!["main AREA".into()], states: vec!["default".into()], ..Default::default() };
-    assert_eq!(files(main, ImageSize::Thumb), ["home/iphone/default.jpg"]);
+    assert_eq!(files(main, ImageSize::Thumb), ["screenshots/home/iphone/default.jpg"]);
     let old = ShotFilter { screens: vec!["old".into()], ..Default::default() };
-    assert_eq!(files(old, ImageSize::Full), ["old/iphone/default.png"]);
+    assert_eq!(files(old, ImageSize::Full), ["screenshots/old/iphone/default.png"]);
 
     let (_, file) = f.store.shots_file(&f.slug, &ShotFilter::default(), ImageSize::Full).unwrap();
-    let mut zip = zip::ZipArchive::new(file).unwrap();
-    assert_eq!(zip.len(), 4);
-    let mut bytes = vec![];
-    std::io::copy(&mut zip.by_name("home/iphone/empty.png").unwrap(), &mut bytes).unwrap();
-    assert_eq!(bytes, png(600, 1200));
+    // With the program of this system, as an agent does.
+    let folder = tempfile::tempdir().unwrap();
+    std::io::copy(&mut { file }, &mut std::fs::File::create(folder.path().join("shots.tar")).unwrap()).unwrap();
+    let unpacked = std::process::Command::new("tar").args(["-xf", "shots.tar"]).current_dir(&folder).status().unwrap();
+    assert!(unpacked.success());
+    assert!(all.iter().all(|file| folder.path().join(file).is_file()));
+    assert_eq!(std::fs::read(folder.path().join("screenshots/home/iphone/empty.png")).unwrap(), png(600, 1200));
 
     let typo = ShotFilter { screens: vec!["hoem".into()], ..Default::default() };
     let error = f.store.find_shots(&f.slug, &typo, ImageSize::Full).unwrap_err();
