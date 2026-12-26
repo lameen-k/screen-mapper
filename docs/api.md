@@ -14,7 +14,6 @@ If the server has a token, send `Authorization: Bearer <token>`. Browsers `POST 
 | `POST /api/data-folder/open` | | 204. Shows the data folder on the computer the desktop app runs on. 409 from any other server |
 | `POST /api/data-folder/change` | | `{"previous"}`: the folder used until now, or null if the person cancelled. Asks the person in windows of the desktop app and answers when they are done. 409 from any other server |
 | `GET /api/updates` | | Whether there is a newer version. Asks GitHub first if that was more than a day ago |
-| `PATCH /api/updates` | `{"daily"}` | The same. Turns the daily check on or off |
 | `POST /api/updates/check` | | The same, after asking GitHub now. 502 if that fails |
 | `POST /api/updates/install`, `/restart` | | Desktop app only, otherwise 409. Takes no version or address |
 | `GET /api/projects` | | `ProjectSummary[]`, most recently updated first |

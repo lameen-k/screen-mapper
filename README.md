@@ -21,7 +21,7 @@ Your coding agent builds the map from your code and keeps it current. You look a
 - **Shows what changed.** The history points out on the map what an agent added, changed or removed, and any step can be undone.
 - **Answers questions.** Find the path between two screens, or click through the app like a prototype.
 - **Easy to share.** Save the map as an image, or as one web page that works offline.
-- **Private.** It runs on your computer, keeps everything in one folder and never sends your projects anywhere. Once a day it asks GitHub whether there is a new version, which you can turn off in the settings.
+- **Private.** It runs on your computer, keeps everything in one folder and never sends your projects anywhere. Once a day it asks GitHub whether there is a new version. That request says nothing about you or your projects.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/screen-dark.webp">

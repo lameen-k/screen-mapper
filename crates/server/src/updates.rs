@@ -6,7 +6,6 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime};
 
-use screenmapper_core::Store;
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use ureq::tls::{RootCerts, TlsConfig};
@@ -15,7 +14,6 @@ use crate::{AppState, links};
 
 const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 const AFTER_A_FAILURE: Duration = Duration::from_secs(60 * 60);
-const DAILY: &str = "updates.daily";
 
 /// `off`, or the address of another manifest, which is for testing.
 const VARIABLE: &str = "SCREEN_MAPPER_UPDATES";
@@ -49,7 +47,6 @@ pub struct UpdateStatus {
     pub current: String,
     /// Not in builds for development, or when turned off with `SCREEN_MAPPER_UPDATES`.
     pub can_check: bool,
-    pub daily: bool,
     /// The newest version, if it is newer than this one.
     pub available: Option<String>,
     pub how: How,
@@ -144,15 +141,10 @@ fn this_version() -> Version {
     Version::parse(env!("CARGO_PKG_VERSION")).unwrap_or(Version::new(0, 0, 0))
 }
 
-fn is_daily(store: &Store) -> screenmapper_core::Result<bool> {
-    Ok(store.setting(DAILY)?.as_deref() != Some("off"))
-}
-
 impl AppState {
     /// What is known now. Checks first if that was more than a day ago; if it fails, nobody is bothered with it.
-    pub async fn updates(&self) -> screenmapper_core::Result<UpdateStatus> {
-        let daily = self.run(is_daily).await?;
-        if let Some(address) = self.updates.manifest.as_deref().filter(|_| daily && self.updates.is_due()) {
+    pub async fn updates(&self) -> UpdateStatus {
+        if let Some(address) = self.updates.manifest.as_deref().filter(|_| self.updates.is_due()) {
             let _one = self.updates.checking.lock().await;
             if self.updates.is_due()
                 && let Err(e) = self.updates.ask(address).await
@@ -160,7 +152,7 @@ impl AppState {
                 tracing::info!("Could not check for a new version: {e}");
             }
         }
-        Ok(self.update_status(daily))
+        self.update_status()
     }
 
     /// Checks now, because a person asked.
@@ -170,16 +162,10 @@ impl AppState {
         };
         let _one = self.updates.checking.lock().await;
         self.updates.ask(address).await.map_err(|e| format!("Could not check for a new version: {e}"))?;
-        let daily = self.run(is_daily).await.map_err(|e| e.to_string())?;
-        Ok(self.update_status(daily))
+        Ok(self.update_status())
     }
 
-    pub(crate) async fn check_daily(&self, on: bool) -> screenmapper_core::Result<UpdateStatus> {
-        self.run(move |store| store.set_setting(DAILY, if on { "on" } else { "off" })).await?;
-        Ok(self.update_status(on))
-    }
-
-    fn update_status(&self, daily: bool) -> UpdateStatus {
+    fn update_status(&self) -> UpdateStatus {
         let image = std::env::var(IMAGE).ok().filter(|v| !v.is_empty());
         let how = match &self.desktop {
             Some(desktop) if desktop.can_install_updates() => How::Install,
@@ -190,7 +176,6 @@ impl AppState {
         UpdateStatus {
             current: this_version().to_string(),
             can_check: self.updates.manifest.is_some(),
-            daily,
             available: progress.latest.as_ref().filter(|v| **v > this_version()).map(Version::to_string),
             how,
             download: links::download(self.desktop.is_some()),

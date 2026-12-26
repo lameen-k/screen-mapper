@@ -7,7 +7,6 @@ async function updates(page: Page, first: Partial<UpdateStatus>) {
   const status: UpdateStatus = {
     current: "0.1.0",
     canCheck: true,
-    daily: true,
     available: "0.2.0",
     how: "install",
     download: "https://example.com/Screen-Mapper.dmg",
@@ -21,7 +20,6 @@ async function updates(page: Page, first: Partial<UpdateStatus>) {
   await page.route("**/api/updates**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith("/install")) Object.assign(status, { stage: "downloading", percent: 45, problem: null });
-    if (route.request().method() === "PATCH") Object.assign(status, route.request().postDataJSON());
     if (route.request().method() !== "GET") asked.push(path);
     await route.fulfill(path.endsWith("/restart") ? { status: 204 } : { json: status });
   });
@@ -77,21 +75,18 @@ test("other systems get a download, and Docker the command", async ({ app, page 
   await expect(page.getByRole("dialog").getByText("docker pull ghcr.io/example/app")).toBeVisible();
 });
 
-test("the settings check for a new version, and turn the daily check off", async ({ app, page }) => {
-  const { status, asked } = await updates(page, { available: null });
+test("the settings check for a new version", async ({ app, page }) => {
+  const { asked } = await updates(page, { available: null });
   await page.goto(`${app.url}/settings`);
   const about = page.getByRole("region", { name: "About" });
   await about.getByRole("button", { name: "Check now" }).click();
   await expect(about.getByText("You are up to date")).toBeVisible();
   expect(asked).toEqual(["/api/updates/check"]);
-  await about.getByRole("switch", { name: "Check once a day" }).click();
-  await expect(about.getByRole("switch")).not.toBeChecked();
-  expect(status.daily).toBe(false);
 });
 
 test("a build for development does not check", async ({ app, page }) => {
   await page.goto(`${app.url}/settings`);
   const about = page.getByRole("region", { name: "About" });
   await expect(about.getByRole("link", { name: "GitHub" })).toBeVisible();
-  await expect(about.getByRole("switch")).toHaveCount(0);
+  await expect(about.getByRole("button", { name: "Check now" })).toHaveCount(0);
 });

@@ -71,7 +71,7 @@ pub fn routes() -> Router<AppState> {
         .route("/settings", get(settings))
         .route("/data-folder/open", post(open_data_folder))
         .route("/data-folder/change", post(change_data_folder))
-        .route("/updates", get(updates).patch(check_daily))
+        .route("/updates", get(updates))
         .route("/updates/check", post(check_for_updates))
         .route("/updates/install", post(install_update))
         .route("/updates/restart", post(restart_after_update))
@@ -132,17 +132,8 @@ async fn change_data_folder(State(state): State<AppState>) -> ApiResult<Json<Val
     Ok(Json(json!({ "previous": changed.map(|c| c.previous.to_string_lossy().into_owned()) })))
 }
 
-async fn updates(State(state): State<AppState>) -> ApiResult<Json<UpdateStatus>> {
-    Ok(Json(state.updates().await?))
-}
-
-#[derive(Deserialize)]
-struct Daily {
-    daily: bool,
-}
-
-async fn check_daily(State(state): State<AppState>, Body(input): Body<Daily>) -> ApiResult<Json<UpdateStatus>> {
-    Ok(Json(state.check_daily(input.daily).await?))
+async fn updates(State(state): State<AppState>) -> Json<UpdateStatus> {
+    Json(state.updates().await)
 }
 
 async fn check_for_updates(State(state): State<AppState>) -> ApiResult<Json<UpdateStatus>> {
@@ -152,7 +143,7 @@ async fn check_for_updates(State(state): State<AppState>) -> ApiResult<Json<Upda
 /// Takes no version or address: only our own signed releases can be installed.
 async fn install_update(State(state): State<AppState>) -> ApiResult<Json<UpdateStatus>> {
     state.install_update().map_err(|e| ApiError(StatusCode::CONFLICT, e))?;
-    Ok(Json(state.updates().await?))
+    Ok(Json(state.updates().await))
 }
 
 async fn restart_after_update(State(state): State<AppState>) -> ApiResult<StatusCode> {

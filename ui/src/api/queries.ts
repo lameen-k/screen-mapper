@@ -65,13 +65,12 @@ export const useUpdates = () =>
     refetchInterval: ({ state }) => (state.data?.stage === "downloading" ? 400 : hour),
   });
 
-function useUpdateChange<Input>(change: (input: Input) => Promise<UpdateStatus>) {
+function useUpdateChange(change: () => Promise<UpdateStatus>) {
   const client = useQueryClient();
   return useMutation({ mutationFn: change, onSuccess: (status) => client.setQueryData(keys.updates, status) });
 }
-export const useCheckDaily = () => useUpdateChange(api.checkDaily);
-export const useCheckForUpdates = () => useUpdateChange<void>(api.checkForUpdates);
-export const useInstallUpdate = () => useUpdateChange<void>(api.installUpdate);
+export const useCheckForUpdates = () => useUpdateChange(api.checkForUpdates);
+export const useInstallUpdate = () => useUpdateChange(api.installUpdate);
 export const useRestartUpdate = () => useMutation({ mutationFn: api.restartUpdate });
 
 /** Lets the person choose another data folder. Everything on screen may be different after it. */

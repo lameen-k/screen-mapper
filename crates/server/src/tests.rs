@@ -321,13 +321,9 @@ async fn new_versions_are_noticed_once_a_day() {
     let (code, _) = send(&app, request("POST", "/api/updates/install", Value::Null)).await;
     assert_eq!(code, StatusCode::CONFLICT);
 
-    // Turned off: only when asked, and it stays off.
+    // An older version is no news.
     let (address, asked) = releases(r#"{ "version": "0.0.1" }"#).await;
     let (app, _dir) = with_updates(Some(address), None);
-    let (_, off) = send(&app, request("PATCH", "/api/updates", json!({ "daily": false }))).await;
-    assert_eq!(off["daily"], false);
-    let (_, quiet) = send(&app, status()).await;
-    assert_eq!((*asked.lock().unwrap(), &quiet["daily"]), (0, &json!(false)));
     let (_, older) = send(&app, check()).await;
     assert_eq!((*asked.lock().unwrap(), &older["available"]), (1, &Value::Null));
 

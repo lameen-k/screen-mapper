@@ -8,6 +8,6 @@ The Mac app downloads the update, checks its signature and replaces itself, but 
 
 **Safety.** An update has to be signed with our own key, whose public half is in `tauri.conf.json`. The signature also covers the version, so nobody can offer an old release as a new one. The requests that install and restart take no address or version. Before a new version changes the format of the database, it keeps a copy in `backups/` in the data folder.
 
-**Privacy.** The request says nothing about the person or their maps, but GitHub does see that one was made. The check can be turned off in the settings, or with `SCREEN_MAPPER_UPDATES=off`. Builds for development never check.
+**Privacy.** The request says nothing about the person or their maps, but GitHub does see that one was made. There is no switch for it in the settings, because a check changes nothing by itself. Whoever wants no requests at all can start Screen Mapper with `SCREEN_MAPPER_UPDATES=off`. Builds for development never check.
 
 **Cost.** If the private key is lost, installed apps can no longer update themselves, and people have to download the next version by hand. An older version cannot open data that a newer one has changed, so going back means using the backup.

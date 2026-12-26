@@ -47,7 +47,6 @@ export const api = {
   changeDataFolder: () => request<{ previous: string | null }>("POST", "/data-folder/change"),
 
   updates: () => request<T.UpdateStatus>("GET", "/updates"),
-  checkDaily: (daily: boolean) => request<T.UpdateStatus>("PATCH", "/updates", { daily }),
   checkForUpdates: () => request<T.UpdateStatus>("POST", "/updates/check"),
   installUpdate: () => request<T.UpdateStatus>("POST", "/updates/install"),
   restartUpdate: () => request<void>("POST", "/updates/restart"),

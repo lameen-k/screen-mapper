@@ -55,7 +55,6 @@ export interface UpdateStatus {
   current: string;
   /** Not in builds for development, or when the server is told not to. */
   canCheck: boolean;
-  daily: boolean;
   /** The newest version, if it is newer than this one. */
   available: string | null;
   how: "install" | "download" | "docker";
