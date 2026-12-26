@@ -11,7 +11,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, patch, post, put};
 use axum::{Json, Router};
 use screenmapper_core::model::*;
-use screenmapper_core::{Error, ImageSize, ShotPlace, Store};
+use screenmapper_core::{Error, ImageSize, ShotFilter, ShotPlace, Store};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::io::AsyncWriteExt;
@@ -86,7 +86,7 @@ pub fn routes() -> Router<AppState> {
         .route("/projects/{project}/screens", post(create_screen))
         .route("/projects/{project}/connections", post(create_connection))
         .route("/projects/{project}/positions", put(set_positions))
-        .route("/projects/{project}/shots", put(put_shot))
+        .route("/projects/{project}/shots", get(download_shots).put(put_shot))
         .route("/projects/{project}/sync", post(sync))
         .route("/projects/{project}/changes", get(list_changes))
         .route("/projects/{project}/undo", post(undo))
@@ -343,6 +343,35 @@ async fn shot_image(
     Ok((headers, bytes).into_response())
 }
 
+/// `screen`, `group`, `target` and `state` can each be there more than once.
+async fn download_shots(
+    State(state): State<AppState>,
+    Path(project): Path<String>,
+    Query(query): Query<Vec<(String, String)>>,
+) -> ApiResult<Response> {
+    let mut filter = ShotFilter::default();
+    let mut size = ImageSize::Full;
+    for (name, value) in query {
+        match (name.as_str(), value.as_str()) {
+            ("screen", _) => filter.screens.push(value),
+            ("group", _) => filter.groups.push(value),
+            ("target", _) => filter.targets.push(value),
+            ("state", _) => filter.states.push(value),
+            ("size", "full") => size = ImageSize::Full,
+            ("size", "thumb") => size = ImageSize::Thumb,
+            // A typing mistake must not lead to every screenshot.
+            _ => {
+                return Err(ApiError(
+                    StatusCode::BAD_REQUEST,
+                    format!("`{name}={value}` is not something to choose by"),
+                ));
+            }
+        }
+    }
+    let (project, file) = state.run(move |s| s.shots_file(&project, &filter, size)).await?;
+    send_file(file, "application/zip", &project.slug, "-screenshots.zip")
+}
+
 async fn sync(
     State(state): State<AppState>,
     Path(project): Path<String>,
@@ -361,13 +390,17 @@ async fn export(State(state): State<AppState>, Path(project): Path<String>) -> A
 /// Sent piece by piece, because the screenshots of a large app may not fit in memory.
 async fn export_file(State(state): State<AppState>, Path(project): Path<String>) -> ApiResult<Response> {
     let (project, file) = state.run(move |s| s.export_file(&project)).await?;
+    send_file(file, "application/octet-stream", &project.slug, ".screenmapper")
+}
+
+fn send_file(file: std::fs::File, kind: &str, slug: &str, ending: &str) -> ApiResult<Response> {
     let size = file.metadata().map_err(Error::from)?.len();
     // A slug can have letters of any language, which a header cannot.
-    let name = links::encode(&project.slug);
+    let name = links::encode(slug);
     let headers = [
-        (header::CONTENT_TYPE, "application/octet-stream".to_string()),
+        (header::CONTENT_TYPE, kind.to_string()),
         (header::CONTENT_LENGTH, size.to_string()),
-        (header::CONTENT_DISPOSITION, format!("attachment; filename*=UTF-8''{name}.screenmapper")),
+        (header::CONTENT_DISPOSITION, format!("attachment; filename*=UTF-8''{name}{ending}")),
         (header::CACHE_CONTROL, "no-store".into()),
         (header::X_CONTENT_TYPE_OPTIONS, "nosniff".into()),
     ];

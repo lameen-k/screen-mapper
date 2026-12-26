@@ -76,6 +76,18 @@ PNG, JPEG and WebP work, up to 25 MB. Uploading again replaces the old one. If t
 
 To take one: `xcrun simctl io booted screenshot home.png` on an iOS simulator, `adb exec-out screencap -p > home.png` on Android. Use sample data, not real people's details.
 
+## Using the screenshots
+
+The screenshots on the map are there for you too: to see a screen before you change it, to check a design across the app, or for a store page, a README or release notes. `get_screenshots` finds them and gives one command that downloads exactly those:
+
+- One screen: `screens: ["book.detail"]`. Several: more keys. An area of the app: `groups: ["Onboarding"]`. Everything: neither.
+- `targets: ["iphone"]` for one device, `states: ["default"]` to leave out the other states.
+- `small: true` gives images 480 pixels wide at most. Use it to look around, and the originals to publish or to compare details.
+
+The files arrive as `screenshots/book.detail/iphone/default.png`. Run the command in a temporary folder, so that they do not end up in the app's code, and open only the ones you need. `outdated: true` means that the screen's code changed after the screenshot was taken.
+
+Uploading replaces a screenshot. To compare before and after, download the old one first.
+
 ## People's edits
 
 A sync never overwrites what a person changed and never brings back what a person deleted. That covers screens, connections, groups and targets. The reply lists these in `keptUserEdits`. Do not try to get around it. If the code and an edit disagree, tell the person.

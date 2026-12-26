@@ -404,3 +404,31 @@ async fn agents_that_connect_are_listed() {
     assert_eq!(later[0]["connectedAt"], first[0]["connectedAt"]);
     assert_ne!(later[0]["lastSeenAt"], first[0]["lastSeenAt"]);
 }
+
+#[tokio::test]
+async fn agents_can_download_screenshots() {
+    let (app, _dir) = app(None);
+    send(&app, request("POST", "/api/sample", Value::Null)).await;
+    let (_, map) = send(&app, request("GET", "/api/projects/trailhead", Value::Null)).await;
+    let shot = &map["shots"][0];
+    let screen = map["screens"].as_array().unwrap().iter().find(|s| s["id"] == shot["screenId"]).unwrap();
+    let ask = json!({ "project": "trailhead", "screens": [screen["key"]], "small": true });
+    let (failed, reply) = tool(&app, "get_screenshots", ask).await;
+    assert!(!failed, "{reply}");
+    let reply: Value = serde_json::from_str(&reply).unwrap();
+    assert_eq!(reply["screenshots"][0]["screen"], screen["key"]);
+
+    // The address in the command gives the files in the list.
+    let command = reply["download"].as_str().unwrap();
+    let address = command.split('"').nth(1).unwrap().strip_prefix("http://127.0.0.1:4747").unwrap();
+    let response = app.clone().oneshot(request("GET", address, Value::Null)).await.unwrap();
+    assert_eq!(response.headers()[header::CONTENT_TYPE], "application/zip");
+    let zip = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let file = reply["screenshots"][0]["file"].as_str().unwrap().as_bytes();
+    assert!(zip.starts_with(b"PK") && zip.windows(file.len()).any(|part| part == file));
+
+    let (status, _) = send(&app, request("GET", "/api/projects/trailhead/shots?screens=home", Value::Null)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let (failed, message) = tool(&app, "get_screenshots", json!({ "project": "trailhead", "screens": ["nope"] })).await;
+    assert!(failed && message.contains("Screen `nope` was not found"), "{message}");
+}

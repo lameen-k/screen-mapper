@@ -4,6 +4,7 @@ use tempfile::TempDir;
 
 use crate::Visitor;
 use crate::model::*;
+use crate::screenshots::ShotFilter;
 use crate::{Destination, Error, ImageSize, ShotPlace, Store};
 
 struct Fixture {
@@ -888,4 +889,40 @@ fn agents_are_remembered_by_name() {
         visit(Some(&format!("agent-{n}")), "", true);
     }
     assert_eq!(app.store.agents().unwrap().len(), 20);
+}
+
+#[test]
+fn screenshots_are_found_by_name() {
+    let f = fixture();
+    let grouped = SyncScreen { group: Some("main".into()), ..screen("home") };
+    let mut input = full(vec![grouped, screen("a/../b"), screen("a-..-b"), screen("old")], vec![]);
+    input.groups = vec![SyncGroup { key: "main".into(), name: Some("Main area".into()), ..Default::default() }];
+    f.sync(&input);
+    for place in [ShotPlace { state: "empty", ..on("home") }, on("home"), on("a/../b"), on("a-..-b"), on("old")] {
+        f.store.put_shot(&f.slug, Actor::Agent, place, None, &png(600, 1200)).unwrap();
+    }
+    f.store.mark_removed(&f.slug, &["old".into()]).unwrap();
+
+    let files = |filter: ShotFilter, size| -> Vec<String> {
+        f.store.find_shots(&f.slug, &filter, size).unwrap().1.into_iter().map(|s| s.file).collect()
+    };
+    let all = files(ShotFilter::default(), ImageSize::Full);
+    assert_eq!(all[..2], ["home/iphone/default.png", "home/iphone/empty.png"]);
+    // Never outside the folder, never one over the other, and no screen that is gone.
+    assert_eq!(all[2..], ["a-..-b/iphone/default.png", "a-..-b/iphone/default-2.png"]);
+    let main = ShotFilter { groups: vec!["main AREA".into()], states: vec!["default".into()], ..Default::default() };
+    assert_eq!(files(main, ImageSize::Thumb), ["home/iphone/default.jpg"]);
+    let old = ShotFilter { screens: vec!["old".into()], ..Default::default() };
+    assert_eq!(files(old, ImageSize::Full), ["old/iphone/default.png"]);
+
+    let (_, file) = f.store.shots_file(&f.slug, &ShotFilter::default(), ImageSize::Full).unwrap();
+    let mut zip = zip::ZipArchive::new(file).unwrap();
+    assert_eq!(zip.len(), 4);
+    let mut bytes = vec![];
+    std::io::copy(&mut zip.by_name("home/iphone/empty.png").unwrap(), &mut bytes).unwrap();
+    assert_eq!(bytes, png(600, 1200));
+
+    let typo = ShotFilter { screens: vec!["hoem".into()], ..Default::default() };
+    let error = f.store.find_shots(&f.slug, &typo, ImageSize::Full).unwrap_err();
+    assert_eq!(error.to_string(), "Screen `hoem` was not found");
 }

@@ -33,6 +33,7 @@ If the server has a token, send `Authorization: Bearer <token>`. Browsers `POST 
 | `POST /api/projects/:project/connections` | `ConnectionInput` (`fromId`, `toId` required) | `Connection` |
 | `PATCH`, `DELETE /api/connections/:id` | `ConnectionInput` | `Connection`, 204 |
 | `PUT /api/projects/:project/shots?screen=&target=&state=&sourceHash=&by=` | Raw PNG, JPEG or WebP bytes, up to 25 MB | `Shot`. Replaces the one for that screen, target and state. `screen` and `target` accept a key or an id. `state` defaults to `default`. `by` is `agent` unless the interface says `user` |
+| `GET /api/projects/:project/shots?screen=&group=&target=&state=&size=full\|thumb` | | A zip with these screenshots as `screen/target/state.png`. Each choice can be repeated, and leaving one out means all. `group` accepts a key or a name |
 | `GET /api/shots/:id/image?size=full\|thumb` | | The image. `thumb` is 480 px wide at most |
 | `DELETE /api/shots/:id` | | 204 |
 | `POST /api/projects/:project/sync` | `SyncInput` | `SyncReport` |

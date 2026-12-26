@@ -8,6 +8,7 @@ mod images;
 pub mod model;
 mod relocate;
 mod sample;
+mod screenshots;
 mod store;
 mod sync;
 #[cfg(test)]
@@ -21,4 +22,5 @@ pub use agents::Visitor;
 pub use error::{Error, Result};
 pub use images::ImageSize;
 pub use relocate::{Destination, FoundProject};
+pub use screenshots::{FoundShot, ShotFilter};
 pub use store::{ShotPlace, Store, default_data_dir};

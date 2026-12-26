@@ -18,11 +18,11 @@ use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, Stream
 use rmcp::{ErrorData, RoleServer, ServerHandler, tool, tool_handler, tool_router};
 use schemars::JsonSchema;
 use screenmapper_core::model::*;
-use screenmapper_core::{Error, Store, Visitor};
+use screenmapper_core::{Error, ImageSize, ShotFilter, Store, Visitor};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use crate::AppState;
+use crate::{AppState, links};
 
 const GUIDE: &str = include_str!("guide.md");
 
@@ -74,6 +74,27 @@ struct RemovedArgs {
     project: String,
     /// Keys of screens that no longer exist in the app.
     screens: Vec<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+struct ScreenshotsArgs {
+    /// Project slug or id.
+    project: String,
+    /// Keys of screens. Leave out `screens` and `groups` for the whole app.
+    #[serde(default)]
+    screens: Vec<String>,
+    /// Keys or names of groups, for every screen in them.
+    #[serde(default)]
+    groups: Vec<String>,
+    /// Keys of targets, such as `iphone`. All if left out.
+    #[serde(default)]
+    targets: Vec<String>,
+    /// Keys of states. All if left out; `default` alone gives one image per screen and target.
+    #[serde(default)]
+    states: Vec<String>,
+    /// Images at most 480 pixels wide, which are quicker to look through.
+    #[serde(default)]
+    small: bool,
 }
 
 fn text(value: &impl Serialize) -> ToolResult {
@@ -190,18 +211,64 @@ impl Tools {
     ) -> ToolResult {
         let (slug, report) =
             self.run(move |s| Ok((s.map(&args.project)?.project.slug, s.screenshot_status(&args.project)?))).await?;
-        let header = |name| parts.headers.get(name).and_then(|h: &axum::http::HeaderValue| h.to_str().ok());
-        let host = header(header::HOST.as_str()).unwrap_or("127.0.0.1:4747");
-        let scheme = header("x-forwarded-proto").unwrap_or("http");
-        let auth = if self.state.token.is_some() { " -H \"Authorization: Bearer $SCREEN_MAPPER_TOKEN\"" } else { "" };
+        let (auth, address) = self.shots_address(&parts, &slug);
         text(&json!({
             "missing": report.missing_screenshots,
             "stale": report.stale_screenshots,
             "unlistedStates": report.unlisted_states,
             "upload": format!(
-                "curl -sf -X PUT{auth} --data-binary @FILE \"{scheme}://{host}/api/projects/{slug}/shots?screen=SCREEN&target=TARGET&state=default\""
+                "curl -sf -X PUT{auth} --data-binary @FILE \"{address}?screen=SCREEN&target=TARGET&state=default\""
             ),
         }))
+    }
+
+    #[tool(
+        description = "Get screenshots that are on the map, to look at screens or to use the images: one screen, some, a whole group or all. Lists them and gives one command that downloads exactly these.",
+        annotations(read_only_hint = true)
+    )]
+    async fn get_screenshots(
+        &self,
+        Parameters(args): Parameters<ScreenshotsArgs>,
+        Extension(parts): Extension<Parts>,
+    ) -> ToolResult {
+        let filter =
+            ShotFilter { screens: args.screens, groups: args.groups, targets: args.targets, states: args.states };
+        let size = if args.small { ImageSize::Thumb } else { ImageSize::Full };
+        let mut query: Vec<String> = [
+            ("screen", &filter.screens),
+            ("group", &filter.groups),
+            ("target", &filter.targets),
+            ("state", &filter.states),
+        ]
+        .into_iter()
+        .flat_map(|(name, values)| values.iter().map(move |value| format!("{name}={}", links::encode(value))))
+        .collect();
+        if args.small {
+            query.push("size=thumb".into());
+        }
+        let (project, shots) = self.run(move |s| s.find_shots(&args.project, &filter, size)).await?;
+        if shots.is_empty() {
+            return text(
+                &json!({ "screenshots": shots, "note": "No screenshots match. screenshot_status lists the missing ones." }),
+            );
+        }
+        let (auth, address) = self.shots_address(&parts, &project.slug);
+        let query = if query.is_empty() { String::new() } else { format!("?{}", query.join("&")) };
+        text(&json!({
+            "screenshots": shots,
+            "download": format!(
+                "curl -sSf{auth} -o screenshots.zip \"{address}{query}\" && unzip -oq screenshots.zip -d screenshots"
+            ),
+        }))
+    }
+
+    /// Where the agent reaches the screenshots of a project, and the option for curl if a token is needed.
+    fn shots_address(&self, parts: &Parts, slug: &str) -> (&'static str, String) {
+        let header = |name| parts.headers.get(name).and_then(|h: &axum::http::HeaderValue| h.to_str().ok());
+        let host = header(header::HOST.as_str()).unwrap_or("127.0.0.1:4747");
+        let scheme = header("x-forwarded-proto").unwrap_or("http");
+        let auth = if self.state.token.is_some() { " -H \"Authorization: Bearer $SCREEN_MAPPER_TOKEN\"" } else { "" };
+        (auth, format!("{scheme}://{host}/api/projects/{}/shots", links::encode(slug)))
     }
 }
 
