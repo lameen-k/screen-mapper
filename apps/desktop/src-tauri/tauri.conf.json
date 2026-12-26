@@ -12,7 +12,7 @@
     "security": { "csp": "default-src 'self'" }
   },
   "plugins": {
-    "updater": { "pubkey": "", "requireSignedVersion": true }
+    "updater": { "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEJCQzgxQTM5Q0M3MjdDMzcKUldRM2ZITE1PUnJJdTlvaFhYdzRrSHZxMjV4alp1akpMV3VrWXBTanNlNUxPM1dyR0pHLzFVTGEK", "requireSignedVersion": true }
   },
   "bundle": {
     "active": true,
