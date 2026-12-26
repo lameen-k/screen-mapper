@@ -9,6 +9,7 @@ import { workspaceHref } from "@/lib/workspace-url";
 import { ConnectAgentDialog, ConnectInstructions } from "../connect/connect-agent";
 import { Logo } from "../shared/logo";
 import { ThemeMenu } from "../shared/theme-menu";
+import { ImportProjectButton } from "./import-project";
 import { ProjectCard } from "./project-card";
 import { ProjectDialog } from "./project-dialog";
 
@@ -46,9 +47,12 @@ export function HomePage() {
             <>
               <div className="mb-5 flex items-center justify-between">
                 <h1 className="text-lg font-semibold tracking-tight">Projects</h1>
-                <Button size="sm" onClick={() => setCreating(true)}>
-                  <Plus /> New project
-                </Button>
+                <div className="flex gap-2">
+                  <ImportProjectButton />
+                  <Button size="sm" onClick={() => setCreating(true)}>
+                    <Plus /> New project
+                  </Button>
+                </div>
               </div>
               <ul className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-5">
                 {projects.map((project) => (
@@ -89,6 +93,7 @@ function FirstProject({ onCreate }: { onCreate: () => void }) {
         <Button variant="outline" size="sm" onClick={onCreate}>
           <Plus /> Create an empty project
         </Button>
+        <ImportProjectButton />
       </div>
     </div>
   );

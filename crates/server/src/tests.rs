@@ -130,3 +130,22 @@ async fn refuses_to_listen_publicly_without_a_token() {
     let listener = tokio::net::TcpListener::bind("0.0.0.0:0").await.unwrap();
     assert!(crate::serve(listener, state).await.unwrap_err().to_string().contains("token is required"));
 }
+
+#[tokio::test]
+async fn a_project_can_be_downloaded_and_imported() {
+    let (app, _dir) = app(None);
+    send(&app, request("POST", "/api/projects", json!({ "name": "Жизнь" }))).await;
+    let slug = "%D0%B6%D0%B8%D0%B7%D0%BD%D1%8C";
+    let download = request("GET", &format!("/api/projects/{slug}/file"), Value::Null);
+    let response = app.clone().oneshot(download).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let name = response.headers()[header::CONTENT_DISPOSITION].to_str().unwrap();
+    assert_eq!(name, format!("attachment; filename*=UTF-8''{slug}.screenmapper"));
+    let file = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+
+    let import = |body: Body| Request::post("/api/import").header(header::HOST, "127.0.0.1:4747").body(body).unwrap();
+    let (status, project) = send(&app, import(Body::from(file.clone()))).await;
+    assert_eq!((status, &project["slug"]), (StatusCode::CREATED, &json!("жизнь-2")));
+    let (status, error) = send(&app, import(Body::from(file.slice(..file.len() / 2)))).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
+}

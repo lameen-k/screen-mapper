@@ -86,7 +86,8 @@ The agent gets its instructions from Screen Mapper itself. To keep the map curre
 
 ## Good to know
 
-- **Your data** is in `~/Library/Application Support/screen-mapper` on a Mac, `~/.local/share/screen-mapper` on Linux and `%APPDATA%\screen-mapper` on Windows. Copy that folder to back it up.
+- **To back up or move a project,** choose "Export project" in its menu on the first page. "Import project" adds the file as a new project, on the same computer or another one.
+- **Your data** is in `~/Library/Application Support/screen-mapper` on a Mac, `~/.local/share/screen-mapper` on Linux and `%APPDATA%\screen-mapper` on Windows. To back up everything at once, quit Screen Mapper and copy that folder.
 - **Settings** are environment variables: `SCREEN_MAPPER_DATA` (folder), `SCREEN_MAPPER_PORT`, `SCREEN_MAPPER_HOST` and `SCREEN_MAPPER_TOKEN`.
 - **Other tools** can use the [HTTP API](docs/api.md).
 - **It is young.** Expect rough edges, and please [report them](https://github.com/lameen-k/screen-mapper/issues). See the [roadmap](docs/roadmap.md) for what is next.

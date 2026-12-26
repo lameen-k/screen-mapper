@@ -2,7 +2,7 @@
 
 use std::convert::Infallible;
 
-use axum::body::Bytes;
+use axum::body::{Body as RawBody, Bytes};
 use axum::extract::rejection::JsonRejection;
 use axum::extract::{FromRequest, Path, Query, State};
 use axum::http::{StatusCode, header};
@@ -14,10 +14,15 @@ use screenmapper_core::model::*;
 use screenmapper_core::{Error, ImageSize, ShotPlace, Store};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use tokio::io::AsyncWriteExt;
 use tokio_stream::wrappers::BroadcastStream;
 use tokio_stream::{Stream, StreamExt};
+use tokio_util::io::ReaderStream;
 
 use crate::{AppState, auth};
+
+/// Far more than a project needs, and still an end for something that never stops sending.
+const MAX_PROJECT_BYTES: u64 = 4 * 1024 * 1024 * 1024;
 
 type ApiResult<T> = Result<T, ApiError>;
 
@@ -65,6 +70,7 @@ pub fn routes() -> Router<AppState> {
         .route("/login", post(auth::login))
         .route("/events", get(events))
         .route("/sample", post(create_sample))
+        .route("/import", post(import_project))
         .route("/projects", get(list_projects).post(create_project))
         .route("/projects/{project}", get(get_map).patch(update_project).delete(delete_project))
         .route("/projects/{project}/targets", post(create_target))
@@ -78,6 +84,7 @@ pub fn routes() -> Router<AppState> {
         .route("/projects/{project}/undo", post(undo))
         .route("/projects/{project}/redo", post(redo))
         .route("/projects/{project}/export", get(export))
+        .route("/projects/{project}/file", get(export_file))
         .route("/targets/{id}", patch(update_target).delete(delete_target))
         .route("/groups/{id}", patch(update_group).delete(delete_group))
         .route("/screens/{id}", patch(update_screen).delete(delete_screen))
@@ -286,6 +293,51 @@ async fn sync(
 
 async fn export(State(state): State<AppState>, Path(project): Path<String>) -> ApiResult<Json<SyncInput>> {
     Ok(Json(state.run(move |s| s.export(&project)).await?))
+}
+
+/// Sent piece by piece, because the screenshots of a large app may not fit in memory.
+async fn export_file(State(state): State<AppState>, Path(project): Path<String>) -> ApiResult<Response> {
+    let (project, file) = state.run(move |s| s.export_file(&project)).await?;
+    let size = file.metadata().map_err(Error::from)?.len();
+    // A slug can have letters of any language, which a header cannot.
+    let name: String = project
+        .slug
+        .bytes()
+        .map(|b| match b {
+            b if b.is_ascii_alphanumeric() || b == b'-' => char::from(b).to_string(),
+            b => format!("%{b:02X}"),
+        })
+        .collect();
+    let headers = [
+        (header::CONTENT_TYPE, "application/octet-stream".to_string()),
+        (header::CONTENT_LENGTH, size.to_string()),
+        (header::CONTENT_DISPOSITION, format!("attachment; filename*=UTF-8''{name}.screenmapper")),
+        (header::CACHE_CONTROL, "no-store".into()),
+        (header::X_CONTENT_TYPE_OPTIONS, "nosniff".into()),
+    ];
+    let body = ReaderStream::with_capacity(tokio::fs::File::from_std(file), 64 * 1024);
+    Ok((headers, RawBody::from_stream(body)).into_response())
+}
+
+async fn import_project(State(state): State<AppState>, body: RawBody) -> ApiResult<(StatusCode, Json<Project>)> {
+    let incoming = state.run(Store::incoming_file).await?;
+    let mut file = tokio::fs::File::from_std(incoming.reopen().map_err(Error::from)?);
+    let mut pieces = body.into_data_stream();
+    let mut size = 0;
+    while let Some(piece) = pieces.next().await {
+        let piece =
+            piece.map_err(|_| ApiError(StatusCode::BAD_REQUEST, "The file did not arrive completely".into()))?;
+        size += piece.len() as u64;
+        if size > MAX_PROJECT_BYTES {
+            return Err(ApiError(StatusCode::PAYLOAD_TOO_LARGE, "This file is too large".into()));
+        }
+        file.write_all(&piece).await.map_err(Error::from)?;
+    }
+    file.flush().await.map_err(Error::from)?;
+    drop(file);
+    let project = state.run(move |s| s.import_file(&incoming)).await?;
+    state.changed(project.id.clone(), Actor::User);
+    Ok((StatusCode::CREATED, Json(project)))
 }
 
 async fn list_changes(State(state): State<AppState>, Path(project): Path<String>) -> ApiResult<Json<Vec<Change>>> {

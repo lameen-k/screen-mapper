@@ -21,7 +21,8 @@ use tokio::sync::broadcast;
 pub use screenmapper_core::default_data_dir;
 
 pub const DEFAULT_PORT: u16 = 4747;
-const MAX_UPLOAD_BYTES: usize = 25 * 1024 * 1024;
+/// Screenshots and JSON. A project to import may be larger, see `api::import_project`.
+const MAX_UPLOAD_BYTES: usize = screenmapper_core::MAX_IMAGE_BYTES;
 
 #[derive(Clone)]
 pub struct AppState {

@@ -15,6 +15,7 @@ Update this file in the pull request that changes the status of something.
 - Only the main arrows until a screen is selected, or all of them
 - Sharing a map as an image, an offline web page or JSON
 - Interface tests in Chromium and WebKit
+- Exporting a project to one file, and importing it
 - Access token for hosted use
 - A sample app that opens from the first page
 

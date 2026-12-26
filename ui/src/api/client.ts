@@ -44,6 +44,9 @@ export const api = {
   projects: () => request<T.ProjectSummary[]>("GET", "/projects"),
   map: (project: string) => request<T.ProjectMap>("GET", `/projects/${enc(project)}`),
   createProject: (input: T.ProjectInput) => request<T.Project>("POST", "/projects", input),
+  importProject: (file: Blob) => request<T.Project>("POST", "/import", file),
+  /** Where the browser downloads a whole project from. */
+  projectFileUrl: (project: string) => `/api/projects/${enc(project)}/file`,
   createSample: () => request<T.Project>("POST", "/sample"),
   updateProject: (id: string, input: T.ProjectInput) => request<T.Project>("PATCH", `/projects/${enc(id)}`, input),
   deleteProject: (id: string) => request<void>("DELETE", `/projects/${enc(id)}`),

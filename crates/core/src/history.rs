@@ -288,15 +288,15 @@ fn put_back(db: &Db, project_id: &str, kind: &str, id: &str, from: Option<String
     Ok(())
 }
 
-/// Refuses an undo or redo that would leave something pointing at an item that is gone.
-pub(crate) fn check_references(map: &ProjectMap, undo: bool) -> Result<()> {
+/// True if everything that is referred to exists, and no two items share a key.
+pub(crate) fn is_sound(map: &ProjectMap) -> bool {
     let screens: HashSet<&String> = map.screens.iter().map(|s| &s.id).collect();
     let targets: HashSet<&String> = map.targets.iter().map(|t| &t.id).collect();
     let groups: HashSet<&String> = map.groups.iter().map(|g| &g.id).collect();
     let keys: HashSet<&String> = map.screens.iter().map(|s| &s.key).collect();
     let target_keys: HashSet<&String> = map.targets.iter().map(|t| &t.key).collect();
     let group_keys: HashSet<&String> = map.groups.iter().map(|g| &g.key).collect();
-    let sound = !targets.is_empty()
+    !targets.is_empty()
         && keys.len() == map.screens.len()
         && target_keys.len() == map.targets.len()
         && group_keys.len() == map.groups.len()
@@ -311,8 +311,12 @@ pub(crate) fn check_references(map: &ProjectMap, undo: bool) -> Result<()> {
                 && screens.contains(&c.to_id)
                 && c.target_ids.iter().chain(c.hotspots.keys()).all(|id| targets.contains(id))
         })
-        && map.shots.iter().all(|s| screens.contains(&s.screen_id) && targets.contains(&s.target_id));
-    if sound {
+        && map.shots.iter().all(|s| screens.contains(&s.screen_id) && targets.contains(&s.target_id))
+}
+
+/// Refuses an undo or redo that would leave something pointing at an item that is gone.
+pub(crate) fn check_references(map: &ProjectMap, undo: bool) -> Result<()> {
+    if is_sound(map) {
         return Ok(());
     }
     let word = if undo { "undone" } else { "redone" };

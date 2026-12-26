@@ -30,6 +30,8 @@ If the server has a token, send `Authorization: Bearer <token>`. Browsers `POST 
 | `DELETE /api/shots/:id` | | 204 |
 | `POST /api/projects/:project/sync` | `SyncInput` | `SyncReport` |
 | `GET /api/projects/:project/export` | | The map as JSON in the `SyncInput` format, sorted so diffs stay small. No images, positions or notes |
+| `GET /api/projects/:project/file` | | The whole project as a `.screenmapper` file: data, notes, positions and original screenshots, without the history |
+| `POST /api/import` | The bytes of such a file, up to 4 GB | `Project`, always a new one. 400 if the file is damaged or from a newer version |
 | `GET /api/projects/:project/changes` | | `Change[]`, newest first. The last 300 are kept |
 | `POST /api/projects/:project/undo`, `/redo` | `UndoInput` | The `Change`. Without `changeId`, the latest one a person made. 409 when there is nothing to undo, or later changes depend on it |
 | `GET /api/events` | | Server-sent events named `change`, each a `ChangeEvent` |

@@ -56,16 +56,17 @@ const MIGRATIONS: &[&str] = &[
 ",
 ];
 
-const TARGET: &str = "target";
-const GROUP: &str = "group";
-const SCREEN: &str = "screen";
-const CONNECTION: &str = "connection";
-const SHOT: &str = "shot";
+pub(crate) const TARGET: &str = "target";
+pub(crate) const GROUP: &str = "group";
+pub(crate) const SCREEN: &str = "screen";
+pub(crate) const CONNECTION: &str = "connection";
+pub(crate) const SHOT: &str = "shot";
 const PERSON: (Actor, ChangeKind) = (Actor::User, ChangeKind::Edit);
 const SYNC: (Actor, ChangeKind) = (Actor::Agent, ChangeKind::Sync);
 
 pub struct Store {
     db: Mutex<Db>,
+    folder: PathBuf,
     images: PathBuf,
 }
 
@@ -95,7 +96,7 @@ pub fn default_data_dir() -> PathBuf {
     base.join("screen-mapper")
 }
 
-fn now() -> String {
+pub(crate) fn now() -> String {
     chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
 }
 
@@ -134,7 +135,7 @@ fn not_blank(value: &Option<String>, what: &str) -> Result<()> {
     if value.is_some() { required(value, what).map(drop) } else { Ok(()) }
 }
 
-fn save<T: Serialize>(db: &Db, project_id: &str, kind: &str, id: &str, item: &T) -> Result<()> {
+pub(crate) fn save<T: Serialize>(db: &Db, project_id: &str, kind: &str, id: &str, item: &T) -> Result<()> {
     db.prepare_cached(
         "INSERT INTO items (id, project_id, kind, data) VALUES (?1, ?2, ?3, ?4)
          ON CONFLICT(id) DO UPDATE SET data = excluded.data",
@@ -154,7 +155,7 @@ fn remove(db: &Db, id: &str) -> Result<()> {
     Ok(())
 }
 
-fn save_project(db: &Db, project: &Project) -> Result<()> {
+pub(crate) fn save_project(db: &Db, project: &Project) -> Result<()> {
     db.execute(
         "INSERT INTO projects (id, slug, updated_at, data) VALUES (?1, ?2, ?3, ?4)
          ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, data = excluded.data",
@@ -172,7 +173,7 @@ fn load_project(db: &Db, id_or_slug: &str) -> Result<Project> {
     }
 }
 
-fn load_map(db: &Db, id_or_slug: &str) -> Result<ProjectMap> {
+pub(crate) fn load_map(db: &Db, id_or_slug: &str) -> Result<ProjectMap> {
     let project = load_project(db, id_or_slug)?;
     let id = project.id.clone();
     let mut map = ProjectMap {
@@ -192,7 +193,7 @@ fn load_map(db: &Db, id_or_slug: &str) -> Result<ProjectMap> {
     Ok(map)
 }
 
-fn save_map(db: &Db, map: &ProjectMap) -> Result<()> {
+pub(crate) fn save_map(db: &Db, map: &ProjectMap) -> Result<()> {
     let project = &map.project.id;
     for t in &map.targets {
         save(db, project, TARGET, &t.id, t)?;
@@ -209,13 +210,15 @@ fn save_map(db: &Db, map: &ProjectMap) -> Result<()> {
     Ok(())
 }
 
+pub(crate) fn free_slug(db: &Db, name: &str) -> Result<String> {
+    let mut query = db.prepare("SELECT slug FROM projects")?;
+    let taken: HashSet<String> = query.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+    Ok(unique(&slugify(name), "project", |s| taken.contains(s)))
+}
+
 /// Saves a new project that starts with this map.
 fn add_project(db: &Db, name: String, description: String, input: &SyncInput) -> Result<ProjectMap> {
-    let slug = {
-        let mut query = db.prepare("SELECT slug FROM projects")?;
-        let taken: HashSet<String> = query.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
-        unique(&slugify(&name), "project", |s| taken.contains(s))
-    };
+    let slug = free_slug(db, &name)?;
     let time = now();
     let mut map = ProjectMap {
         project: Project {
@@ -285,12 +288,17 @@ impl Store {
             tx.pragma_update(None, "user_version", index as u32 + 1)?;
             tx.commit()?;
         }
-        Ok(Self { db: Mutex::new(db), images })
+        Ok(Self { db: Mutex::new(db), folder: dir.into(), images })
     }
 
-    fn db(&self) -> MutexGuard<'_, Db> {
+    pub(crate) fn db(&self) -> MutexGuard<'_, Db> {
         // Writes use transactions, so a panic elsewhere cannot leave half-written data.
         self.db.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Where everything is kept. Temporary files go here too, so that they are on a disk with room for them.
+    pub(crate) fn folder(&self) -> &Path {
+        &self.folder
     }
 
     /// Loads the map, lets `change` edit and save parts of it, and records what happened so it can be undone.
@@ -681,7 +689,7 @@ impl Store {
         })
     }
 
-    fn write_files(&self, shot: &Shot, image: &Prepared, bytes: &[u8]) -> Result<()> {
+    pub(crate) fn write_files(&self, shot: &Shot, image: &Prepared, bytes: &[u8]) -> Result<()> {
         std::fs::write(self.images.join(format!("{}-{}.{}", shot.id, shot.hash, image.extension)), bytes)?;
         std::fs::write(self.images.join(format!("{}-{}.thumb.jpg", shot.id, shot.hash)), &image.thumb)?;
         Ok(())
@@ -715,7 +723,7 @@ impl Store {
     }
 
     /// Best effort: a leftover file is harmless, a failed request is not.
-    fn delete_files<'a>(&self, shots: impl Iterator<Item = &'a Shot>) {
+    pub(crate) fn delete_files<'a>(&self, shots: impl Iterator<Item = &'a Shot>) {
         for shot in shots {
             for extension in ["png", "jpg", "webp", "thumb.jpg"] {
                 let _ = std::fs::remove_file(self.images.join(format!("{}-{}.{extension}", shot.id, shot.hash)));

@@ -11,3 +11,4 @@ One short file per choice that closes off alternatives: what we chose, why, and 
 - [007: A Mac app through Homebrew, and Docker for servers](007-mac-app-and-docker.md)
 - [008: What happens inside a screen is a state](008-states-inside-a-screen.md)
 - [009: One program to download for Linux and Windows](009-downloads-for-linux-and-windows.md)
+- [010: A project moves as one file, and an import is always a new project](010-project-files.md)

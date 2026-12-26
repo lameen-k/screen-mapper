@@ -16,6 +16,8 @@ A **project** is one app. It has **targets** (iPhone, Android tablet), **groups*
 
 Everything is in one folder: `screen-mapper.db` and `images/`. The default is `~/Library/Application Support/screen-mapper` on a Mac, `~/.local/share/screen-mapper` on Linux and `%APPDATA%\screen-mapper` on Windows; set `SCREEN_MAPPER_DATA` to change it. Copy the folder to back it up.
 
+To move one project, **export** it (`crates/core/src/archive.rs`). The file is a zip with `project.json` and the original screenshots. An import checks everything in it, gives every item a new id and adds it as a new project.
+
 The **sample app** is part of the program: a map and its screenshots in `crates/core/sample`. After changing `scripts/demo`, make them again with `node scripts/demo/render.mjs`.
 
 ## Sync
