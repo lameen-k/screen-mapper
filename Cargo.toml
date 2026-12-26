@@ -15,8 +15,13 @@ screenmapper-core = { path = "crates/core" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
-# Reading screenshots is very slow without this, also in tests.
+# Reading screenshots is very slow without this, also in tests. The core is included because
+# much of the image code is compiled as part of it.
+[profile.dev.package.screenmapper-core]
+opt-level = 2
 [profile.dev.package.image]
 opt-level = 3
 [profile.dev.package.image-webp]
+opt-level = 3
+[profile.dev.package.sha2]
 opt-level = 3
