@@ -3,12 +3,13 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
-const server = "http://127.0.0.1:4747";
+// Not the port of the installed app, so that both can run. See `dev` in the package.json at the top.
+const server = "http://127.0.0.1:4757";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
-  server: { host: "127.0.0.1", port: 4748, strictPort: true, proxy: { "/api": server, "/mcp": server } },
+  server: { host: "127.0.0.1", port: 4758, strictPort: true, proxy: { "/api": server, "/mcp": server } },
   build: { target: ["chrome120", "safari17"], chunkSizeWarningLimit: 1500 },
   test: { include: ["src/**/*.test.ts"] },
 });

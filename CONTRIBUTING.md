@@ -11,11 +11,15 @@ You need:
 
 ```sh
 pnpm install
-pnpm dev     # server on :4747, interface with hot reload on :4748
+pnpm dev     # then open http://127.0.0.1:4758; changes to the interface show at once
 pnpm demo    # in another terminal: adds a sample app
 ```
 
-`pnpm dev` uses the same data folder and port as the installed app. Quit the app first, and set `SCREEN_MAPPER_DATA` to another folder to keep your own maps out of it.
+Development is separate from an installed Screen Mapper, so both can run at once and your own maps are never touched. `pnpm dev` and `pnpm desktop` keep their maps in `data/` in this folder; delete it to start fresh. To let an agent talk to the development server:
+
+```sh
+claude mcp add --transport http screen-mapper-dev http://127.0.0.1:4757/mcp
+```
 
 The Mac app is developed on macOS. On Linux, `pnpm check` needs the [libraries Tauri uses](https://tauri.app/start/prerequisites/); without them, check your change with `cargo test -p screenmapper-core -p screenmapper-server` and `pnpm check:ui`.
 
