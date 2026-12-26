@@ -12,6 +12,7 @@ If the server has a token, send `Authorization: Bearer <token>`. Browsers `POST 
 |---|---|---|
 | `GET /api/projects` | | `ProjectSummary[]`, most recently updated first |
 | `POST /api/projects` | `ProjectInput` (`name` required) | `Project`. Starts with one iPhone target |
+| `POST /api/sample` | | `Project`. Adds the sample app with its screenshots |
 | `GET /api/projects/:project` | | `ProjectMap` |
 | `PATCH /api/projects/:project` | `ProjectInput` | `Project` |
 | `DELETE /api/projects/:project` | | 204 |

@@ -4,6 +4,7 @@ mod error;
 mod history;
 mod images;
 pub mod model;
+mod sample;
 mod store;
 mod sync;
 #[cfg(test)]

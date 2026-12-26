@@ -2,7 +2,12 @@
 
 ## Set up
 
-You need [Rust](https://rustup.rs) (stable), [Node](https://nodejs.org) 22 or newer, and [pnpm](https://pnpm.io). If you only have npm, run `npm install --global pnpm` once. Please do not install the project itself with npm: it does not read our workspace or lockfile, so parts would be missing.
+You need:
+
+- [Rust](https://rustup.rs), the current stable version
+- [Node](https://nodejs.org) 22 or newer
+- [pnpm](https://pnpm.io). If you only have npm, which comes with Node, run `npm install --global pnpm` once. Please do not install the project itself with npm: it does not read our workspace or lockfile, so parts would be missing.
+- A C compiler, for the database: `xcode-select --install` on a Mac, `build-essential` or `gcc` on Linux. On Windows, the Rust installer offers the Visual Studio build tools.
 
 ```sh
 pnpm install
@@ -13,6 +18,18 @@ pnpm demo    # in another terminal: adds a sample app
 `pnpm dev` uses the same data folder and port as the installed app. Quit the app first, and set `SCREEN_MAPPER_DATA` to another folder to keep your own maps out of it.
 
 The Mac app is developed on macOS. On Linux, `pnpm check` needs the [libraries Tauri uses](https://tauri.app/start/prerequisites/); without them, check your change with `cargo test -p screenmapper-core -p screenmapper-server` and `pnpm check:ui`.
+
+## Build it yourself
+
+```sh
+git clone https://github.com/lameen-k/screen-mapper.git
+cd screen-mapper
+pnpm install
+```
+
+- **Mac app:** `pnpm desktop:build`, then `open "target/release/bundle/macos/Screen Mapper.app"`. Drag it to Applications to keep it.
+- **Program for any system:** `pnpm build`, then run `target/release/screen-mapper` and open http://127.0.0.1:4747.
+- **Docker image:** `docker build -t screen-mapper .`
 
 ## Send a change
 

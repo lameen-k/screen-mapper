@@ -607,3 +607,16 @@ fn an_export_never_refers_to_a_removed_screen() {
     f.store.sync(&copy.slug, &export).unwrap();
     assert_eq!(f.store.map(&copy.slug).unwrap().screens.len(), 1);
 }
+
+#[test]
+fn the_sample_app_opens_complete() {
+    let f = fixture();
+    let sample = f.store.create_sample().unwrap();
+    let map = f.store.map(&sample.slug).unwrap();
+    assert_eq!((map.screens.len(), map.targets.len(), map.shots.len()), (48, 3, 147));
+    let status = f.store.screenshot_status(&sample.slug).unwrap();
+    assert!(!status.missing_screenshots.is_empty() && !status.stale_screenshots.is_empty());
+    assert!(map.shots.iter().all(|s| f.store.shot_file(&s.id, ImageSize::Thumb).is_ok()));
+    assert!(f.store.changes(&sample.slug).unwrap().is_empty(), "it starts without a history");
+    assert_eq!(f.store.create_sample().unwrap().slug, "trailhead-2");
+}

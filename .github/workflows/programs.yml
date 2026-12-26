@@ -1,0 +1,82 @@
+# Builds the program for Linux and Windows, and starts each one to see that it works.
+# The release uses it. It also runs when a pull request touches what goes into the build.
+name: Programs
+
+on:
+  workflow_call:
+  pull_request:
+    paths: [.github/workflows/programs.yml, .github/workflows/release.yml, Cargo.toml, Cargo.lock, "crates/*/Cargo.toml"]
+
+permissions:
+  contents: read
+
+jobs:
+  # The same files for every system, so they are made once.
+  interface:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm third-party
+      - run: pnpm --filter ui build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: interface
+          path: ui/dist
+
+  program:
+    needs: interface
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # musl puts everything in the program, so that it runs on any Linux.
+          - { name: linux-x64, runner: ubuntu-latest, target: x86_64-unknown-linux-musl }
+          - { name: linux-arm64, runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+          - { name: windows-x64, runner: windows-latest, target: x86_64-pc-windows-msvc }
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      # On Windows: no separate Visual C++ download needed.
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: interface
+          path: ui/dist
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends musl-tools
+      - run: rustup update stable --no-self-update
+      - run: rustup target add ${{ matrix.target }}
+      - run: cargo build --release --locked -p screenmapper-server --target ${{ matrix.target }}
+      - name: Pack it
+        run: |
+          mkdir screen-mapper
+          cp LICENSE target/${{ matrix.target }}/release/screen-mapper* screen-mapper/
+          rm -f screen-mapper/*.d screen-mapper/*.pdb
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z a Screen-Mapper-${{ matrix.name }}.zip screen-mapper
+          else
+            tar -czf Screen-Mapper-${{ matrix.name }}.tar.gz screen-mapper
+          fi
+      - name: It starts, shows its interface and opens the sample app
+        run: |
+          SCREEN_MAPPER_DATA="$RUNNER_TEMP/data" ./screen-mapper/screen-mapper &
+          server=$!
+          trap 'kill $server' EXIT
+          curl -sSf --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1:4747/api/status
+          curl -sSf http://127.0.0.1:4747/ | grep "<title>Screen Mapper"
+          curl -sSf http://127.0.0.1:4747/third-party-licenses.txt | grep "Screen Mapper is built with"
+          curl -sSf -X POST http://127.0.0.1:4747/api/sample | grep trailhead
+      - uses: actions/upload-artifact@v7
+        with:
+          name: program-${{ matrix.name }}
+          path: Screen-Mapper-*

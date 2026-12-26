@@ -3,6 +3,7 @@ name = "screenmapper-server"
 description = "HTTP API, MCP server and web UI host for Screen Mapper."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish = false

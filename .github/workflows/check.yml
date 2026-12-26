@@ -70,6 +70,19 @@ jobs:
       - name: Generated TypeScript types are up to date
         run: git diff --exit-code ui/src/api/generated
 
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: windows-${{ hashFiles('Cargo.lock') }}
+      - run: rustup update stable --no-self-update
+      - run: cargo test -p screenmapper-core -p screenmapper-server
+
   docker:
     runs-on: ubuntu-latest
     steps:
