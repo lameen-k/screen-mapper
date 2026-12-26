@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { timeAgo } from "@/lib/labels";
+import { exportProject } from "@/lib/export-project";
 import { navigate } from "@/lib/router";
 import { workspaceHref } from "@/lib/workspace-url";
 import { shotUrl } from "@/logic/shots";
@@ -64,6 +65,7 @@ export function ProjectCard({ project }: { project: ProjectSummary }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => setDialog("edit")}>Rename</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => exportProject(project.slug)}>Export project</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onSelect={() => setDialog("delete")}>
             Delete project

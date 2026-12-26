@@ -216,6 +216,12 @@ fn check(map: &ProjectMap, input: &SyncInput, deleted: &Deleted) -> Result<()> {
     if problems.is_empty() { Ok(()) } else { invalid(format!("Nothing was saved: {}", problems.join("; "))) }
 }
 
+/// Each state has a proper key of its own.
+pub(crate) fn valid_states(states: &[ScreenState]) -> bool {
+    let mut seen = HashSet::new();
+    states.iter().all(|s| !s.key.is_empty() && slugify(&s.key) == s.key && seen.insert(&s.key))
+}
+
 pub(crate) fn valid_hotspot(h: &Hotspot) -> bool {
     let inside = |start: f64, size: f64| start >= 0.0 && size > 0.0 && start + size <= 1.001;
     inside(h.x, h.w) && inside(h.y, h.h)

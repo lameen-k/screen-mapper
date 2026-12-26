@@ -1,4 +1,4 @@
-import { Braces, FileImage, Globe, Share } from "lucide-react";
+import { Braces, FileArchive, FileImage, Globe, Share } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import {
@@ -8,6 +8,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { exportProject } from "@/lib/export-project";
 import { IconButton } from "../shared/icon-button";
 import { useWorkspace } from "../workspace/workspace-context";
 import { download, makeImage, makePage } from "./make-files";
@@ -48,6 +49,9 @@ export function ShareMenu() {
           }
         >
           Screens and connections, to keep with the code. No images.
+        </Choice>
+        <Choice icon={<FileArchive />} title="Project file" onSelect={() => exportProject(project)}>
+          Everything, with screenshots and notes. For a backup, or to import on another computer.
         </Choice>
       </DropdownMenuContent>
     </DropdownMenu>

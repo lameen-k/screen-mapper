@@ -9,6 +9,7 @@ use serde::Deserialize;
 use crate::error::{Error, Result};
 use crate::images::{self, Prepared};
 use crate::model::*;
+use crate::work;
 
 #[derive(RustEmbed)]
 #[folder = "sample"]
@@ -50,31 +51,12 @@ pub(crate) fn shots(map: &SyncInput) -> Result<Vec<SampleShot>> {
             }
         }
     }
-    // Making the thumbnails is most of the work, so it is shared between a few threads.
-    let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(8));
-    let size = wanted.len().div_ceil(threads).max(1);
-    let mut parts = vec![];
-    while !wanted.is_empty() {
-        parts.push(wanted.split_off(wanted.len().saturating_sub(size)));
-    }
-    std::thread::scope(|scope| {
-        let work: Vec<_> = parts
-            .into_iter()
-            .map(|part| {
-                scope.spawn(move || {
-                    part.into_iter()
-                        .map(|(screen, target, state, bytes)| {
-                            let image = images::prepare(&bytes)?;
-                            Ok(SampleShot { screen, target, state, bytes, image })
-                        })
-                        .collect::<Result<Vec<_>>>()
-                })
+    work::share(wanted, |part| {
+        part.into_iter()
+            .map(|(screen, target, state, bytes)| {
+                let image = images::prepare(&bytes)?;
+                Ok(SampleShot { screen, target, state, bytes, image })
             })
-            .collect();
-        let mut shots = vec![];
-        for thread in work {
-            shots.extend(thread.join().map_err(|_| Error::Io(std::io::Error::other("The sample could not be read")))??);
-        }
-        Ok(shots)
+            .collect()
     })
 }

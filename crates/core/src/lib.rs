@@ -1,5 +1,6 @@
 //! Data model, storage and sync for Screen Mapper.
 
+mod archive;
 mod error;
 mod history;
 mod images;
@@ -9,6 +10,10 @@ mod store;
 mod sync;
 #[cfg(test)]
 mod tests;
+mod work;
+
+/// The largest screenshot, as a file.
+pub const MAX_IMAGE_BYTES: usize = 25 * 1024 * 1024;
 
 pub use error::{Error, Result};
 pub use images::ImageSize;

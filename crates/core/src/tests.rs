@@ -620,3 +620,135 @@ fn the_sample_app_opens_complete() {
     assert!(f.store.changes(&sample.slug).unwrap().is_empty(), "it starts without a history");
     assert_eq!(f.store.create_sample().unwrap().slug, "trailhead-2");
 }
+
+/// A project that uses everything an export has to carry.
+fn rich_project(f: &Fixture) {
+    f.sync(&SyncInput {
+        targets: vec![target("iphone"), target("ipad")],
+        ..full(
+            vec![
+                SyncScreen { group: Some("main".into()), states: Some(vec![state("empty")]), ..screen("home") },
+                SyncScreen { parent: Some("home".into()), hidden_on: Some(vec!["ipad".into()]), ..screen("detail") },
+                screen("gone"),
+            ],
+            vec![
+                SyncConnection {
+                    hotspots: Some([("iphone".to_string(), Hotspot { x: 0.1, y: 0.2, w: 0.3, h: 0.1 })].into()),
+                    only_on: Some(vec!["iphone".into()]),
+                    ..link("home", "detail", "Tap a row")
+                },
+                link("detail", "home", "Swipe"),
+            ],
+        )
+    });
+    let edit = ScreenInput { notes: Some("Ask Ana".into()), ..title("Start") };
+    f.store.update_screen(&f.screen("home").id, &edit).unwrap();
+    let place = ScreenPosition { screen_id: f.screen("home").id, x: Some(5.0), y: Some(6.0), simplified: false };
+    f.store.set_positions(&f.slug, &[place]).unwrap();
+    f.store.delete_screen(&f.screen("gone").id).unwrap();
+    let swipe = f.map().connections.into_iter().find(|c| c.trigger == "Swipe").unwrap();
+    f.store.delete_connection(&swipe.id).unwrap();
+    f.store.put_shot(&f.slug, Actor::User, on("home"), None, &png(30, 60)).unwrap();
+    f.store.put_shot(&f.slug, Actor::User, ShotPlace { state: "empty", ..on("home") }, None, &png(31, 60)).unwrap();
+}
+
+fn export_to(from: &Fixture, to: &Store) -> tempfile::NamedTempFile {
+    let mut incoming = to.incoming_file().unwrap();
+    std::io::copy(&mut from.store.export_file(&from.slug).unwrap().1, &mut incoming).unwrap();
+    incoming
+}
+
+#[test]
+fn a_project_moves_to_another_computer_complete() {
+    let (old, new) = (fixture(), fixture());
+    rich_project(&old);
+    let project = new.store.import_file(&export_to(&old, &new.store)).unwrap();
+    assert_eq!((project.name.as_str(), project.slug.as_str()), ("My App", "my-app-2"), "beside the one that was there");
+    assert_eq!(new.map().screens.len(), 0, "which stays as it was");
+
+    let moved = Fixture { slug: project.slug, ..new };
+    let as_json = |f: &Fixture| serde_json::to_value(f.store.export(&f.slug).unwrap()).unwrap();
+    assert_eq!(as_json(&moved), as_json(&old));
+    let home = moved.screen("home");
+    assert_eq!((home.notes.as_str(), home.x, home.locked_fields), ("Ask Ana", Some(5.0), vec!["title".to_string()]));
+    let shots = moved.map().shots;
+    assert_eq!(shots.len(), 2);
+    for (shot, before) in shots.iter().zip(old.map().shots) {
+        assert_ne!(shot.id, before.id);
+        assert!(moved.store.shot_file(&shot.id, ImageSize::Thumb).is_ok());
+    }
+    let (path, _) = moved.store.shot_file(&shots[0].id, ImageSize::Full).unwrap();
+    assert_eq!(std::fs::read(path).unwrap(), png(30, 60), "the original file, byte for byte");
+
+    // A sync knows every item again, and what a person deleted stays deleted.
+    let again = full(
+        vec![SyncScreen { title: Some("Home".into()), ..screen("home") }, screen("detail"), screen("gone")],
+        vec![link("home", "detail", "Tap a row"), link("detail", "home", "Swipe")],
+    );
+    let report = moved.sync(&again);
+    assert!(report.added.is_empty(), "{:?}", report.added);
+    assert_eq!(report.kept_user_edits.len(), 3, "{:?}", report.kept_user_edits);
+}
+
+#[test]
+fn a_file_can_be_imported_twice() {
+    let f = fixture();
+    rich_project(&f);
+    let file = export_to(&f, &f.store);
+    let slugs = [f.store.import_file(&file).unwrap().slug, f.store.import_file(&file).unwrap().slug];
+    assert_eq!(slugs, ["my-app-2", "my-app-3"]);
+    assert_eq!(f.image_count(), 12, "each has files of its own");
+    f.store.delete_project("my-app-2").unwrap();
+    assert!(f.store.map("my-app-3").unwrap().shots.iter().all(|s| f.store.shot_file(&s.id, ImageSize::Full).is_ok()));
+}
+
+/// Writes a zip with these entries, as someone who wants to cause trouble might.
+fn crafted(f: &Fixture, entries: &[(&str, &[u8])]) -> tempfile::NamedTempFile {
+    use std::io::Write;
+    let incoming = f.store.incoming_file().unwrap();
+    let mut zip = zip::ZipWriter::new(incoming.reopen().unwrap());
+    for (name, bytes) in entries {
+        zip.start_file(*name, zip::write::SimpleFileOptions::default()).unwrap();
+        zip.write_all(bytes).unwrap();
+    }
+    zip.finish().unwrap();
+    incoming
+}
+
+#[test]
+fn bad_files_are_refused_and_leave_nothing_behind() {
+    let f = fixture();
+    rich_project(&f);
+    let images = f.image_count();
+    let good = |change: &dyn Fn(&mut serde_json::Value)| {
+        let mut map = serde_json::to_value(f.map()).unwrap();
+        change(&mut map);
+        serde_json::to_vec(&serde_json::json!({ "format": 1, "map": map, "deleted": [] })).unwrap()
+    };
+    let refused = |entries: &[(&str, &[u8])], reason: &str| {
+        let message = f.store.import_file(&crafted(&f, entries)).unwrap_err().to_string();
+        assert!(message.contains(reason), "{message}");
+    };
+    refused(&[("readme.txt", b"hello")], "not a Screen Mapper project");
+    refused(&[("project.json", br#"{"format": 2, "other": true}"#)], "newer version");
+    refused(&[("project.json", br#"{"format": 1}"#)], "could not be read");
+    refused(&[("project.json", &good(&|_| {}))], "a screenshot is missing");
+    refused(&[("project.json", &good(&|m| m["screens"][0]["groupId"] = "nowhere".into()))], "do not fit together");
+    refused(&[("project.json", &good(&|m| m["targets"][0]["width"] = 0.into()))], "a target is not valid");
+    refused(&[("project.json", &good(&|m| m["shots"][0]["id"] = m["project"]["id"].clone()))], "the same id");
+
+    // The first screenshot is fine and the second is not an image.
+    let ids: Vec<String> = f.map().shots.iter().map(|s| format!("images/{}.png", s.id)).collect();
+    let project = good(&|_| {});
+    refused(&[("project.json", &project), (&ids[0], &png(9, 9)), (&ids[1], b"<svg/>")], "PNG, JPEG or WebP");
+
+    let mut text = f.store.incoming_file().unwrap();
+    std::io::Write::write_all(&mut text, b"not a zip").unwrap();
+    assert!(matches!(f.store.import_file(&text), Err(Error::Invalid(_))));
+    drop(text);
+    assert_eq!((f.store.projects().unwrap().len(), f.image_count()), (1, images));
+    let left = std::fs::read_dir(f.dir.path())
+        .unwrap()
+        .filter(|e| e.as_ref().unwrap().file_name().to_string_lossy().starts_with("incoming-"));
+    assert_eq!(left.count(), 0);
+}
