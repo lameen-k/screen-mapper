@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useCheckForUpdates, useSettings, useStatus, useUpdates } from "@/api/queries";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DownloadProgress } from "../updates/download-progress";
 import { UpdateAction, updateText } from "../updates/update-action";
 
 /** Which version this is, and where to find the project. */
@@ -31,6 +32,13 @@ function Updates() {
   const { data: status } = useUpdates();
   const check = useCheckForUpdates();
   if (!status?.canCheck) return null;
+  if (status.stage === "downloading") {
+    return (
+      <div className="border-t pt-4">
+        <DownloadProgress status={status} />
+      </div>
+    );
+  }
   return (
     <div className="flex items-center justify-between gap-4 border-t pt-4">
       <div>

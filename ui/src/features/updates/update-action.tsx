@@ -58,8 +58,8 @@ function DockerSteps({ image }: { image: string }) {
 }
 
 /** What is going on, in one line. */
-export function updateText({ available, stage, percent, how }: UpdateStatus) {
-  if (stage === "downloading") return `Downloading version ${available}… ${percent}%`;
+export function updateText({ available, stage, how }: UpdateStatus) {
+  if (stage === "downloading") return `Downloading version ${available}`;
   if (stage === "ready") return `Version ${available} is ready`;
   const hint = how === "download" ? ". Download it and replace the one you have" : "";
   return `Version ${available} is available${hint}`;

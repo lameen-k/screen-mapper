@@ -32,7 +32,8 @@ test("the Mac app updates itself from the notice", async ({ app, page }) => {
   const notice = page.getByRole("region", { name: "New version" });
   await expect(notice.getByText("Version 0.2.0 is available")).toBeVisible();
   await notice.getByRole("button", { name: "Update" }).click();
-  await expect(notice.getByText("Downloading version 0.2.0… 45%")).toBeVisible();
+  await expect(notice.getByText("45%")).toBeVisible();
+  await expect(notice.getByRole("progressbar", { name: "Downloading version 0.2.0" })).toHaveAttribute("aria-valuenow", "45");
   await expect(notice.getByRole("button")).toHaveCount(0);
 
   Object.assign(status, { stage: "idle", problem: "The connection was lost" });
