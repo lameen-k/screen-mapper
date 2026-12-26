@@ -2,6 +2,8 @@
 
 mod agents;
 mod archive;
+#[cfg(test)]
+mod compatibility;
 mod error;
 mod history;
 mod images;

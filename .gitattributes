@@ -1,2 +1,4 @@
 # The same line endings everywhere, so that checks give the same answer on Windows.
 * text=auto eol=lf
+# Kept exactly as an earlier version made them.
+compatibility/*/** -text linguist-generated

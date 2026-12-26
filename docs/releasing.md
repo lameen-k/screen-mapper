@@ -1,6 +1,6 @@
 # Releasing
 
-1. Set the new version in `Cargo.toml` under `[workspace.package]`, run `cargo check`, and in `CHANGELOG.md` rename Unreleased to the version and date. Merge that.
+1. Set the new version in `Cargo.toml` under `[workspace.package]`, run `cargo check`, and in `CHANGELOG.md` rename Unreleased to the version and date. Run `pnpm keep-version` and commit the folder it makes in [`compatibility`](../compatibility/README.md), so that later versions are tested with it; `pnpm check` fails without it. Merge that.
 2. Tag it and push the tag: `git tag v0.1.0 && git push origin v0.1.0`. The [release workflow](../.github/workflows/release.yml) builds the Mac app, the programs for Linux and Windows, and the Docker image.
 3. Open the draft release on GitHub. Download the Mac app and try it on a Mac that has not run Screen Mapper before. Then publish.
 4. Update the version and `sha256` of the cask in `lameen-k/homebrew-tap`. The checksum is in `checksums.txt`, attached to the release.

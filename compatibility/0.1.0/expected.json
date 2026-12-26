@@ -1,0 +1,288 @@
+{
+  "project": {
+    "id": "01a2b448-2830-748e-bdde-0cf2dd380c3d",
+    "slug": "little-shop",
+    "name": "Little shop",
+    "description": "Sells little things",
+    "createdAt": "2026-12-26T21:35:57.488Z",
+    "updatedAt": "2026-12-26T21:35:57.514Z"
+  },
+  "targets": [
+    {
+      "id": "01a2b448-2830-748e-bdde-0cf3936edace",
+      "key": "iphone",
+      "name": "iPhone",
+      "platform": "ios",
+      "formFactor": "phone",
+      "width": 393,
+      "height": 852,
+      "position": 0,
+      "lockedFields": []
+    },
+    {
+      "id": "01a2b448-2831-71ab-aa35-4b96c4fea989",
+      "key": "tablet",
+      "name": "Tablet",
+      "platform": "android",
+      "formFactor": "tablet",
+      "width": 800,
+      "height": 1280,
+      "position": 1,
+      "lockedFields": []
+    }
+  ],
+  "groups": [
+    {
+      "id": "01a2b448-2831-71ab-aa35-4b971d2edb25",
+      "key": "shop",
+      "name": "Shop",
+      "color": "blue",
+      "position": 0
+    },
+    {
+      "id": "01a2b448-2831-71ab-aa35-4b9865eed7cc",
+      "key": "account",
+      "name": "Account",
+      "color": "teal",
+      "position": 1
+    }
+  ],
+  "screens": [
+    {
+      "id": "01a2b448-2831-71ab-aa35-4b9944ddb33b",
+      "key": "home",
+      "title": "Start",
+      "description": "Everything on sale",
+      "kind": "screen",
+      "groupId": "01a2b448-2831-71ab-aa35-4b971d2edb25",
+      "parentId": null,
+      "route": "/",
+      "isEntry": true,
+      "sourceFiles": [
+        "src/Home.tsx"
+      ],
+      "sourceHash": "two",
+      "notes": "Ask Sam about the banner – ünïcode",
+      "x": 10,
+      "y": 20,
+      "level": "auto",
+      "simpleX": 5,
+      "simpleY": 6,
+      "states": [
+        {
+          "key": "empty",
+          "title": "Nothing on sale",
+          "trigger": ""
+        }
+      ],
+      "hiddenTargetIds": [],
+      "lockedFields": [
+        "title"
+      ],
+      "lifecycle": "active",
+      "createdBy": "agent",
+      "updatedAt": "2026-12-26T21:35:57.513Z"
+    },
+    {
+      "id": "01a2b448-2831-71ab-aa35-4b9a7526bd04",
+      "key": "item",
+      "title": "Product",
+      "description": "",
+      "kind": "screen",
+      "groupId": "01a2b448-2831-71ab-aa35-4b971d2edb25",
+      "parentId": "01a2b448-2831-71ab-aa35-4b9944ddb33b",
+      "route": "",
+      "isEntry": false,
+      "sourceFiles": [],
+      "sourceHash": null,
+      "notes": "",
+      "x": null,
+      "y": null,
+      "level": "main",
+      "simpleX": null,
+      "simpleY": null,
+      "states": [],
+      "hiddenTargetIds": [
+        "01a2b448-2831-71ab-aa35-4b96c4fea989"
+      ],
+      "lockedFields": [
+        "title"
+      ],
+      "lifecycle": "active",
+      "createdBy": "agent",
+      "updatedAt": "2026-12-26T21:35:57.514Z"
+    },
+    {
+      "id": "01a2b448-2831-71ab-aa35-4b9b3386ae33",
+      "key": "cart",
+      "title": "Cart",
+      "description": "",
+      "kind": "sheet",
+      "groupId": "01a2b448-2831-71ab-aa35-4b971d2edb25",
+      "parentId": null,
+      "route": "",
+      "isEntry": false,
+      "sourceFiles": [],
+      "sourceHash": null,
+      "notes": "",
+      "x": null,
+      "y": null,
+      "level": "auto",
+      "simpleX": null,
+      "simpleY": null,
+      "states": [],
+      "hiddenTargetIds": [],
+      "lockedFields": [],
+      "lifecycle": "active",
+      "createdBy": "agent",
+      "updatedAt": "2026-12-26T21:35:57.489Z"
+    },
+    {
+      "id": "01a2b448-2831-71ab-aa35-4b9c64151118",
+      "key": "sign-in",
+      "title": "Sign in",
+      "description": "",
+      "kind": "modal",
+      "groupId": "01a2b448-2831-71ab-aa35-4b9865eed7cc",
+      "parentId": null,
+      "route": "",
+      "isEntry": false,
+      "sourceFiles": [],
+      "sourceHash": null,
+      "notes": "",
+      "x": null,
+      "y": null,
+      "level": "auto",
+      "simpleX": null,
+      "simpleY": null,
+      "states": [],
+      "hiddenTargetIds": [],
+      "lockedFields": [],
+      "lifecycle": "active",
+      "createdBy": "agent",
+      "updatedAt": "2026-12-26T21:35:57.489Z"
+    },
+    {
+      "id": "01a2b448-2831-71ab-aa35-4b9d6bf190db",
+      "key": "old-offer",
+      "title": "Old offer",
+      "description": "",
+      "kind": "screen",
+      "groupId": null,
+      "parentId": null,
+      "route": "",
+      "isEntry": false,
+      "sourceFiles": [],
+      "sourceHash": null,
+      "notes": "",
+      "x": null,
+      "y": null,
+      "level": "auto",
+      "simpleX": null,
+      "simpleY": null,
+      "states": [],
+      "hiddenTargetIds": [],
+      "lockedFields": [],
+      "lifecycle": "removed",
+      "createdBy": "agent",
+      "updatedAt": "2026-12-26T21:35:57.513Z"
+    }
+  ],
+  "connections": [
+    {
+      "id": "01a2b448-2831-71ab-aa35-4b9f6fe0166b",
+      "fromId": "01a2b448-2831-71ab-aa35-4b9944ddb33b",
+      "toId": "01a2b448-2831-71ab-aa35-4b9a7526bd04",
+      "trigger": "Tap an item",
+      "kind": "push",
+      "hotspots": {
+        "01a2b448-2830-748e-bdde-0cf3936edace": {
+          "x": 0.1,
+          "y": 0.2,
+          "w": 0.8,
+          "h": 0.1
+        }
+      },
+      "targetIds": [],
+      "locked": false,
+      "lifecycle": "active",
+      "syncKey": "01a2b448-2831-71ab-aa35-4b9944ddb33b>01a2b448-2831-71ab-aa35-4b9a7526bd04:tap an item"
+    },
+    {
+      "id": "01a2b448-2831-71ab-aa35-4ba0b63cb382",
+      "fromId": "01a2b448-2831-71ab-aa35-4b9a7526bd04",
+      "toId": "01a2b448-2831-71ab-aa35-4b9b3386ae33",
+      "trigger": "Add to cart",
+      "kind": "modal",
+      "hotspots": {},
+      "targetIds": [
+        "01a2b448-2830-748e-bdde-0cf3936edace"
+      ],
+      "locked": false,
+      "lifecycle": "active",
+      "syncKey": "01a2b448-2831-71ab-aa35-4b9a7526bd04>01a2b448-2831-71ab-aa35-4b9b3386ae33:add to cart"
+    },
+    {
+      "id": "01a2b448-2831-71ab-aa35-4ba1baf29272",
+      "fromId": "01a2b448-2831-71ab-aa35-4b9b3386ae33",
+      "toId": "01a2b448-2831-71ab-aa35-4b9c64151118",
+      "trigger": "Pay now",
+      "kind": "push",
+      "hotspots": {},
+      "targetIds": [],
+      "locked": true,
+      "lifecycle": "active",
+      "syncKey": "01a2b448-2831-71ab-aa35-4b9b3386ae33>01a2b448-2831-71ab-aa35-4b9c64151118:pay"
+    }
+  ],
+  "shots": [
+    {
+      "id": "01a2b448-2832-73c3-998f-97eb5f3f8489",
+      "screenId": "01a2b448-2831-71ab-aa35-4b9944ddb33b",
+      "targetId": "01a2b448-2830-748e-bdde-0cf3936edace",
+      "state": "default",
+      "width": 60,
+      "height": 130,
+      "hash": "ad271ab740bdd135",
+      "sourceHash": "one",
+      "stale": true,
+      "capturedAt": "2026-12-26T21:35:57.490Z"
+    },
+    {
+      "id": "01a2b448-2834-71f8-836f-e796c9135ac8",
+      "screenId": "01a2b448-2831-71ab-aa35-4b9944ddb33b",
+      "targetId": "01a2b448-2830-748e-bdde-0cf3936edace",
+      "state": "empty",
+      "width": 60,
+      "height": 130,
+      "hash": "fa9ed5a77a33a8cf",
+      "sourceHash": "one",
+      "stale": true,
+      "capturedAt": "2026-12-26T21:35:57.492Z"
+    },
+    {
+      "id": "01a2b448-2835-705a-b525-4f47014697c4",
+      "screenId": "01a2b448-2831-71ab-aa35-4b9944ddb33b",
+      "targetId": "01a2b448-2831-71ab-aa35-4b96c4fea989",
+      "state": "default",
+      "width": 80,
+      "height": 128,
+      "hash": "321d927c0fc159f6",
+      "sourceHash": "one",
+      "stale": true,
+      "capturedAt": "2026-12-26T21:35:57.493Z"
+    },
+    {
+      "id": "01a2b448-2843-76cb-8db1-e778f6abfbef",
+      "screenId": "01a2b448-2831-71ab-aa35-4b9b3386ae33",
+      "targetId": "01a2b448-2830-748e-bdde-0cf3936edace",
+      "state": "default",
+      "width": 1148,
+      "height": 1652,
+      "hash": "436fb9027c9593f4",
+      "sourceHash": null,
+      "stale": false,
+      "capturedAt": "2026-12-26T21:35:57.507Z"
+    }
+  ]
+}

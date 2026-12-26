@@ -103,6 +103,11 @@ fn text(value: &impl Serialize) -> ToolResult {
 
 #[tool_router]
 impl Tools {
+    #[cfg(test)]
+    pub fn list() -> Vec<rmcp::model::Tool> {
+        Self::tool_router().list_all()
+    }
+
     fn new(state: AppState) -> Self {
         Self { state, tool_router: Self::tool_router() }
     }

@@ -19,6 +19,7 @@
     "build": "pnpm --filter ui build && cargo build --release -p screenmapper-server",
     "desktop": "pnpm --filter desktop tauri dev --config src-tauri/tauri.dev.conf.json",
     "desktop:build": "pnpm --filter desktop tauri build --bundles app",
+    "keep-version": "cargo build -p screenmapper-server && node scripts/keep-version.mjs",
     "third-party": "node scripts/licenses.mjs"
   },
   "devDependencies": {

@@ -1,0 +1,693 @@
+[
+  {
+    "name": "create_project",
+    "inputSchema": {
+      "$defs": {
+        "FormFactor": {
+          "enum": [
+            "phone",
+            "foldable",
+            "tablet",
+            "desktop",
+            "watch",
+            "other"
+          ],
+          "type": "string"
+        },
+        "Platform": {
+          "enum": [
+            "ios",
+            "android",
+            "web",
+            "other"
+          ],
+          "type": "string"
+        },
+        "SyncTarget": {
+          "additionalProperties": false,
+          "properties": {
+            "formFactor": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/FormFactor"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "height": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "key": {
+              "description": "Stable key, such as `iphone` or `android-tablet`.",
+              "type": "string"
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "platform": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Platform"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "width": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "key"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "description": {
+          "description": "What the app does, in one sentence.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The app's name.",
+          "type": "string"
+        },
+        "targets": {
+          "default": [],
+          "description": "Devices it runs on. Starts with an iPhone if left out.",
+          "items": {
+            "$ref": "#/$defs/SyncTarget"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "get_guide",
+    "inputSchema": {
+      "properties": {},
+      "type": "object"
+    }
+  },
+  {
+    "name": "get_map",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "project": {
+          "description": "Project slug or id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "get_screenshots",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "groups": {
+          "default": [],
+          "description": "Keys or names of groups, for every screen in them.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "project": {
+          "description": "Project slug or id.",
+          "type": "string"
+        },
+        "screens": {
+          "default": [],
+          "description": "Keys of screens. Leave out `screens` and `groups` for the whole app.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "small": {
+          "default": false,
+          "description": "Images at most 480 pixels wide, which are quicker to look through.",
+          "type": "boolean"
+        },
+        "states": {
+          "default": [],
+          "description": "Keys of states. All if left out; `default` alone gives one image per screen and target.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "targets": {
+          "default": [],
+          "description": "Keys of targets, such as `iphone`. All if left out.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "project"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "list_projects",
+    "inputSchema": {
+      "properties": {},
+      "type": "object"
+    }
+  },
+  {
+    "name": "mark_removed",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "project": {
+          "description": "Project slug or id.",
+          "type": "string"
+        },
+        "screens": {
+          "description": "Keys of screens that no longer exist in the app.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "project",
+        "screens"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "screenshot_status",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "project": {
+          "description": "Project slug or id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "sync_map",
+    "inputSchema": {
+      "$defs": {
+        "ConnectionKind": {
+          "oneOf": [
+            {
+              "enum": [
+                "push",
+                "modal",
+                "deep_link",
+                "external"
+              ],
+              "type": "string"
+            },
+            {
+              "const": "tab",
+              "description": "Switching tabs. Shown as a badge, not an arrow, unless the user asks.",
+              "type": "string"
+            },
+            {
+              "const": "replace",
+              "description": "Replaces the current screen, for example after sign in.",
+              "type": "string"
+            },
+            {
+              "const": "back",
+              "description": "Going back or closing. Hidden on the canvas by default.",
+              "type": "string"
+            }
+          ]
+        },
+        "FormFactor": {
+          "enum": [
+            "phone",
+            "foldable",
+            "tablet",
+            "desktop",
+            "watch",
+            "other"
+          ],
+          "type": "string"
+        },
+        "Hotspot": {
+          "description": "Tappable area on a screenshot, in fractions of its size (0 to 1).",
+          "properties": {
+            "h": {
+              "format": "double",
+              "type": "number"
+            },
+            "w": {
+              "format": "double",
+              "type": "number"
+            },
+            "x": {
+              "format": "double",
+              "type": "number"
+            },
+            "y": {
+              "format": "double",
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "w",
+            "h"
+          ],
+          "type": "object"
+        },
+        "Platform": {
+          "enum": [
+            "ios",
+            "android",
+            "web",
+            "other"
+          ],
+          "type": "string"
+        },
+        "ScreenKind": {
+          "oneOf": [
+            {
+              "enum": [
+                "screen",
+                "modal",
+                "sheet"
+              ],
+              "type": "string"
+            },
+            {
+              "const": "tab",
+              "description": "A root reached from the app's tab bar or drawer.",
+              "type": "string"
+            },
+            {
+              "const": "external",
+              "description": "Something outside the app, such as a web page or system settings.",
+              "type": "string"
+            }
+          ]
+        },
+        "ScreenLevel": {
+          "description": "Whether the simplified flow shows a screen.",
+          "oneOf": [
+            {
+              "enum": [
+                "main",
+                "detail"
+              ],
+              "type": "string"
+            },
+            {
+              "const": "auto",
+              "description": "Decided by kind and parent: a sheet or modal inside a screen is a detail,\nunless a main screen lives inside it.",
+              "type": "string"
+            }
+          ]
+        },
+        "ScreenState": {
+          "additionalProperties": false,
+          "description": "Something that happens inside a screen without leaving it: a step of a tour, a tip, a small sheet, an error.",
+          "properties": {
+            "key": {
+              "description": "Lowercase letters, digits and hyphens, such as `loans`. Screenshots are uploaded with it as `state`.\n`default` is how the screen first looks. It always exists; list it only to give it a title.",
+              "type": "string"
+            },
+            "title": {
+              "default": "",
+              "description": "What people read, such as `Loans`. Made from the key if left out.",
+              "type": "string"
+            },
+            "trigger": {
+              "default": "",
+              "description": "What the person does to get there, such as \"Tap Next\".",
+              "type": "string"
+            }
+          },
+          "required": [
+            "key"
+          ],
+          "type": "object"
+        },
+        "SyncConnection": {
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "description": "Key of the screen it starts on.",
+              "type": "string"
+            },
+            "hotspots": {
+              "additionalProperties": {
+                "$ref": "#/$defs/Hotspot"
+              },
+              "description": "Where to tap, by target key. Targets left out stay unchanged.",
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "kind": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ConnectionKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "onlyOn": {
+              "description": "Keys of the targets it applies to. Leave out for all.",
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "to": {
+              "description": "Key of the screen it leads to.",
+              "type": "string"
+            },
+            "trigger": {
+              "description": "What the person does, such as \"Tap Sign in\". Together with from and to, it identifies the connection.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "from",
+            "to"
+          ],
+          "type": "object"
+        },
+        "SyncGroup": {
+          "additionalProperties": false,
+          "properties": {
+            "color": {
+              "description": "One of: slate, blue, violet, pink, red, orange, amber, green, teal, cyan.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "key": {
+              "type": "string"
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "key"
+          ],
+          "type": "object"
+        },
+        "SyncInput": {
+          "additionalProperties": false,
+          "properties": {
+            "connections": {
+              "default": [],
+              "items": {
+                "$ref": "#/$defs/SyncConnection"
+              },
+              "type": "array"
+            },
+            "dryRun": {
+              "default": false,
+              "description": "Report what would change without saving.",
+              "type": "boolean"
+            },
+            "groups": {
+              "default": [],
+              "items": {
+                "$ref": "#/$defs/SyncGroup"
+              },
+              "type": "array"
+            },
+            "mode": {
+              "$ref": "#/$defs/SyncMode",
+              "default": "partial"
+            },
+            "screens": {
+              "default": [],
+              "items": {
+                "$ref": "#/$defs/SyncScreen"
+              },
+              "type": "array"
+            },
+            "targets": {
+              "default": [],
+              "items": {
+                "$ref": "#/$defs/SyncTarget"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "SyncMode": {
+          "description": "`full`: this is the whole app, so anything missing is flagged as removed.\n`partial`: only add and update what is listed.",
+          "enum": [
+            "full",
+            "partial"
+          ],
+          "type": "string"
+        },
+        "SyncScreen": {
+          "additionalProperties": false,
+          "properties": {
+            "description": {
+              "description": "What the screen is for, in one sentence.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "group": {
+              "description": "Key of the feature group. Unknown keys create a group.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "hiddenOn": {
+              "description": "Keys of targets this screen does not exist on.",
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "isEntry": {
+              "description": "True for the first screen people see.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "key": {
+              "description": "Stable key, such as `settings.profile`. Keep it the same across syncs, even if the title changes.",
+              "type": "string"
+            },
+            "kind": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ScreenKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "level": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ScreenLevel"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Whether the simplified flow shows it. Leave out unless the automatic choice is wrong: a sheet or\nmodal with a parent is a detail, and everything else is a main screen."
+            },
+            "parent": {
+              "description": "Key of the parent screen in the site map.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "route": {
+              "description": "Route or view name in the code, such as `/settings/profile` or `ProfileView`.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "sourceFiles": {
+              "description": "Paths relative to the app's repository.",
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "sourceHash": {
+              "description": "Any fingerprint of the source files that changes when they do, such as `git hash-object` output.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "states": {
+              "description": "What happens inside the screen without leaving it, in the order people meet it: steps of a tour, tips,\nsmall sheets, empty and error states. Use this instead of separate screens. Replaces the whole list.",
+              "items": {
+                "$ref": "#/$defs/ScreenState"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "title": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "key"
+          ],
+          "type": "object"
+        },
+        "SyncTarget": {
+          "additionalProperties": false,
+          "properties": {
+            "formFactor": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/FormFactor"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "height": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "key": {
+              "description": "Stable key, such as `iphone` or `android-tablet`.",
+              "type": "string"
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "platform": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Platform"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "width": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "key"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "map": {
+          "$ref": "#/$defs/SyncInput",
+          "description": "What you found in the app."
+        },
+        "project": {
+          "description": "Project slug or id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project",
+        "map"
+      ],
+      "type": "object"
+    }
+  }
+]
