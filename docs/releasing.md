@@ -2,15 +2,8 @@
 
 1. Set the new version in `Cargo.toml` under `[workspace.package]`, run `cargo check`, and in `CHANGELOG.md` rename Unreleased to the version and date. Run `pnpm keep-version` and commit the folder it makes in [`compatibility`](../compatibility/README.md), so that later versions are tested with it; `pnpm check` fails without it. Merge that.
 2. Tag it and push the tag: `git tag v0.1.0 && git push origin v0.1.0`. The [release workflow](../.github/workflows/release.yml) builds the Mac app, the programs for Linux and Windows, and the Docker image.
-3. Open the draft release on GitHub. Download the Mac app and try it on a Mac that has not run Screen Mapper before. Then publish.
-4. Update the version and `sha256` of the cask in `lameen-k/homebrew-tap`. The checksum is in `checksums.txt`, attached to the release.
-
-The first time, also:
-
-- Make the repository public before you publish the release. Nobody else can download from a private one.
-- Make the `screen-mapper` package public in the GitHub package settings.
-- Create the public repository `lameen-k/homebrew-tap` with the cask below.
-- Try every install command in the README, then remove the note above them.
+3. Open the draft release on GitHub. Download the Mac app and try it on a Mac that has not run Screen Mapper before. Write the release notes from the changelog, then publish.
+4. Update the version and `sha256` of the [cask](#the-homebrew-cask). The checksum of `Screen-Mapper.dmg` is in `checksums.txt`, attached to the release.
 
 ## Signing the Mac app
 
@@ -42,23 +35,4 @@ Publishing the release makes `latest.json` public, and from then on every instal
 
 ## The Homebrew cask
 
-`Casks/screen-mapper.rb` in the tap:
-
-```ruby
-cask "screen-mapper" do
-  version "0.1.0"
-  sha256 "from checksums.txt"
-
-  url "https://github.com/lameen-k/screen-mapper/releases/download/v#{version}/Screen-Mapper.dmg"
-  name "Screen Mapper"
-  desc "Map of a mobile app's screens and navigation"
-  homepage "https://github.com/lameen-k/screen-mapper"
-
-  auto_updates true
-
-  app "Screen Mapper.app"
-
-  uninstall quit: "dev.screenmapper.desktop"
-  zap trash: "~/Library/Application Support/screen-mapper"
-end
-```
+It is `Casks/screen-mapper.rb` in [lameen-k/homebrew-tap](https://github.com/lameen-k/homebrew-tap). For a new version, change only `version` and `sha256`. A check there then runs the command from the README on a clean Mac, opens the app and removes it again. Publish the release first, or there is nothing to download.
