@@ -70,6 +70,7 @@ pub fn routes() -> Router<AppState> {
         .route("/login", post(auth::login))
         .route("/settings", get(settings))
         .route("/data-folder/open", post(open_data_folder))
+        .route("/data-folder/change", post(change_data_folder))
         .route("/events", get(events))
         .route("/sample", post(create_sample))
         .route("/import", post(import_project))
@@ -97,20 +98,28 @@ pub fn routes() -> Router<AppState> {
 
 async fn settings(State(state): State<AppState>) -> Json<Value> {
     Json(json!({
-        "dataFolder": state.data_dir.to_string_lossy(),
-        "canOpenDataFolder": state.open_folder.is_some(),
+        "dataFolder": state.data.read().await.folder.to_string_lossy(),
+        "canOpenDataFolder": state.desktop.is_some(),
+        "canChangeDataFolder": state.desktop.as_ref().is_some_and(|d| d.can_change_data_folder()),
     }))
 }
 
 /// Takes no path, so a request can never open anything else.
 async fn open_data_folder(State(state): State<AppState>) -> ApiResult<StatusCode> {
-    let Some(open) = &state.open_folder else {
+    let Some(desktop) = &state.desktop else {
         return Err(ApiError(StatusCode::CONFLICT, "Only the desktop app can open the data folder".into()));
     };
-    open(&state.data_dir).map_err(|e| {
+    let folder = state.data.read().await.folder.clone();
+    desktop.open_folder(&folder).map_err(|e| {
         ApiError(StatusCode::INTERNAL_SERVER_ERROR, format!("The data folder could not be opened: {e}"))
     })?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Takes no path either: the person picks the folder and confirms, in windows of the system.
+async fn change_data_folder(State(state): State<AppState>) -> ApiResult<Json<Value>> {
+    let changed = state.change_data_folder().await?;
+    Ok(Json(json!({ "previous": changed.map(|c| c.previous.to_string_lossy().into_owned()) })))
 }
 
 /// Runs a change to a project, then tells everyone watching.

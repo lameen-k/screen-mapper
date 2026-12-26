@@ -2,36 +2,41 @@
 
 mod api;
 mod auth;
+mod desktop;
 mod mcp;
 #[cfg(test)]
 mod tests;
 mod ui;
 
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::middleware;
 use screenmapper_core::model::{Actor, ChangeEvent};
-use screenmapper_core::{Error, Result, Store};
+use screenmapper_core::{Error, Result};
 use tokio::net::TcpListener;
-use tokio::sync::broadcast;
+use tokio::sync::{RwLock, broadcast};
 
-pub use screenmapper_core::default_data_dir;
+pub use desktop::Desktop;
+pub use screenmapper_core::{Store, default_data_dir};
 
 pub const DEFAULT_PORT: u16 = 4747;
 /// Screenshots and JSON. A project to import may be larger, see `api::import_project`.
 const MAX_UPLOAD_BYTES: usize = screenmapper_core::MAX_IMAGE_BYTES;
 
-/// Shows a folder to the person at this computer.
-type OpenFolder = dyn Fn(&Path) -> std::result::Result<(), String> + Send + Sync;
+struct Data {
+    store: Arc<Store>,
+    folder: PathBuf,
+}
 
 #[derive(Clone)]
 pub struct AppState {
-    store: Arc<Store>,
-    data_dir: Arc<Path>,
-    open_folder: Option<Arc<OpenFolder>>,
+    /// All work holds this for reading. Changing the folder takes it for writing, so nothing is lost in between.
+    data: Arc<RwLock<Data>>,
+    desktop: Option<Arc<dyn Desktop>>,
+    changing_folder: Arc<Mutex<()>>,
     events: broadcast::Sender<ChangeEvent>,
     token: Option<Arc<str>>,
 }
@@ -39,27 +44,21 @@ pub struct AppState {
 impl AppState {
     pub fn new(data_dir: PathBuf, token: Option<String>) -> Result<Self> {
         Ok(Self {
-            store: Arc::new(Store::open(&data_dir)?),
-            data_dir: std::path::absolute(data_dir)?.into(),
-            open_folder: None,
+            data: Arc::new(RwLock::new(Data {
+                store: Arc::new(Store::open(&data_dir)?),
+                folder: std::path::absolute(data_dir)?,
+            })),
+            desktop: None,
+            changing_folder: Arc::default(),
             events: broadcast::channel(256).0,
             token: token.filter(|t| !t.is_empty()).map(Into::into),
         })
     }
 
-    /// For the desktop app. Elsewhere the server may be on another computer than the person.
-    pub fn with_open_folder(
-        mut self,
-        open: impl Fn(&Path) -> std::result::Result<(), String> + Send + Sync + 'static,
-    ) -> Self {
-        self.open_folder = Some(Arc::new(open));
-        self
-    }
-
     /// Runs storage work off the async threads.
     async fn run<T: Send + 'static>(&self, work: impl FnOnce(&Store) -> Result<T> + Send + 'static) -> Result<T> {
-        let store = self.store.clone();
-        match tokio::task::spawn_blocking(move || work(&store)).await {
+        let data = self.data.clone().read_owned().await;
+        match tokio::task::spawn_blocking(move || work(&data.store)).await {
             Ok(result) => result,
             Err(e) => Err(Error::Io(std::io::Error::other(e))),
         }

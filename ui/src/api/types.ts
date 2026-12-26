@@ -38,4 +38,6 @@ export interface ServerSettings {
   dataFolder: string;
   /** Only the desktop app can open it. */
   canOpenDataFolder: boolean;
+  /** Only the desktop app, and not when something else decides the folder. */
+  canChangeDataFolder: boolean;
 }

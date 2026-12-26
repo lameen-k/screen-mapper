@@ -15,4 +15,5 @@ The first version:
 - A sample app to look around in, from the first page
 - Export a project to one file, with its screenshots and notes, and import it on another computer
 - Settings that show where your data is, with a button to open the folder in the Mac app. On a Mac, ⌘, opens them
+- An advanced setting in the Mac app to keep your data in another folder. Everything is copied and checked first
 - A Mac app, one program for Linux and Windows that you use in the browser, and a Docker image for servers

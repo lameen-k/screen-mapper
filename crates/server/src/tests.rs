@@ -1,3 +1,6 @@
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
@@ -5,7 +8,7 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 use tower::ServiceExt;
 
-use crate::{AppState, router};
+use crate::{AppState, Desktop, Store, router};
 
 fn app(token: Option<&str>) -> (Router, TempDir) {
     let dir = tempfile::tempdir().unwrap();
@@ -150,26 +153,112 @@ async fn a_project_can_be_downloaded_and_imported() {
     assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
 }
 
+/// A person who picks a folder and answers the question.
+#[derive(Clone, Default)]
+struct Person {
+    picks: Option<PathBuf>,
+    refuses: bool,
+    cannot_save: bool,
+    seen: Arc<Mutex<Vec<String>>>,
+}
+
+impl Person {
+    fn saw(&self, what: impl Into<String>) {
+        self.seen.lock().unwrap().push(what.into());
+    }
+}
+
+impl Desktop for Person {
+    fn open_folder(&self, folder: &Path) -> Result<(), String> {
+        self.saw(format!("opened {}", folder.display()));
+        Ok(())
+    }
+    fn can_change_data_folder(&self) -> bool {
+        true
+    }
+    fn pick_folder(&self) -> Option<PathBuf> {
+        self.picks.clone()
+    }
+    fn confirm(&self, question: &str, details: &str, _yes: &str) -> bool {
+        self.saw(format!("{question} {details}"));
+        !self.refuses
+    }
+    fn remember_data_folder(&self, folder: &Path) -> Result<(), String> {
+        self.saw(format!("remembered {}", folder.display()));
+        if self.cannot_save { Err("no room".into()) } else { Ok(()) }
+    }
+}
+
+fn desktop(person: &Person) -> (Router, TempDir) {
+    let dir = tempfile::tempdir().unwrap();
+    let state = AppState::new(dir.path().into(), None).unwrap().with_desktop(person.clone());
+    (router(state), dir)
+}
+
 #[tokio::test]
-async fn only_the_desktop_app_opens_the_data_folder() {
+async fn only_the_desktop_app_opens_or_changes_the_data_folder() {
     let (program, dir) = app(None);
     let (_, settings) = send(&program, request("GET", "/api/settings", Value::Null)).await;
-    assert_eq!(settings, json!({ "dataFolder": dir.path().to_string_lossy(), "canOpenDataFolder": false }));
-    let (status, _) = send(&program, request("POST", "/api/data-folder/open", Value::Null)).await;
-    assert_eq!(status, StatusCode::CONFLICT);
+    let folder = dir.path().to_string_lossy();
+    assert_eq!(settings, json!({ "dataFolder": folder, "canOpenDataFolder": false, "canChangeDataFolder": false }));
+    for path in ["/api/data-folder/open", "/api/data-folder/change"] {
+        let (status, _) = send(&program, request("POST", path, Value::Null)).await;
+        assert_eq!(status, StatusCode::CONFLICT);
+    }
 
-    let (sender, opened) = std::sync::mpsc::channel();
-    let state = AppState::new(dir.path().into(), None).unwrap().with_open_folder(move |folder| {
-        sender.send(folder.to_path_buf()).unwrap();
-        Ok(())
-    });
-    let desktop = router(state);
-    let (_, settings) = send(&desktop, request("GET", "/api/settings", Value::Null)).await;
-    assert_eq!(settings["canOpenDataFolder"], true);
-    let (status, _) = send(&desktop, request("POST", "/api/data-folder/open", Value::Null)).await;
-    assert_eq!((status, opened.try_recv().unwrap()), (StatusCode::NO_CONTENT, dir.path().to_path_buf()));
+    let person = Person::default();
+    let (app_window, dir) = desktop(&person);
+    let (status, _) = send(&app_window, request("POST", "/api/data-folder/open", Value::Null)).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(*person.seen.lock().unwrap(), [format!("opened {}", dir.path().display())]);
 
     let (locked, _dir) = app(Some("secret"));
     let (status, _) = send(&locked, request("GET", "/api/settings", Value::Null)).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn changing_the_data_folder_takes_everything_along() {
+    let place = tempfile::tempdir().unwrap();
+    let new = place.path().canonicalize().unwrap();
+    let change = || request("POST", "/api/data-folder/change", Value::Null);
+    let projects = || request("GET", "/api/projects", Value::Null);
+    let data_folder = async |app: &Router| {
+        send(app, request("GET", "/api/settings", Value::Null)).await.1["dataFolder"].as_str().unwrap().to_string()
+    };
+
+    // Cancelled in the first window, then in the second, then the choice cannot be saved.
+    for person in [Person::default(), Person { picks: Some(new.clone()), refuses: true, ..Default::default() }] {
+        let (app, dir) = desktop(&person);
+        assert_eq!(send(&app, change()).await, (StatusCode::OK, json!({ "previous": null })));
+        assert_eq!(data_folder(&app).await, dir.path().to_string_lossy());
+        assert_eq!(std::fs::read_dir(&new).unwrap().count(), 0);
+    }
+    let elsewhere = tempfile::tempdir().unwrap();
+    let person = Person { picks: Some(elsewhere.path().into()), cannot_save: true, ..Default::default() };
+    let (app, dir) = desktop(&person);
+    assert_eq!(send(&app, change()).await.0, StatusCode::CONFLICT);
+    assert_eq!(data_folder(&app).await, dir.path().to_string_lossy());
+
+    let person = Person { picks: Some(new.clone()), ..Default::default() };
+    let (app, dir) = desktop(&person);
+    send(&app, request("POST", "/api/projects", json!({ "name": "Trailhead" }))).await;
+    let (_, before) = send(&app, projects()).await;
+    let old = dir.path().to_string_lossy().into_owned();
+    assert_eq!(send(&app, change()).await, (StatusCode::OK, json!({ "previous": old })));
+    assert_eq!(person.seen.lock().unwrap().last().unwrap(), &format!("remembered {}", new.display()));
+    assert_eq!(data_folder(&app).await, new.to_string_lossy());
+    assert_eq!(send(&app, projects()).await.1, before);
+    // An agent's tools use the new folder too, and the old one is no longer written to.
+    let (failed, _) = tool(&app, "create_project", json!({ "name": "Second" })).await;
+    assert!(!failed);
+    let stored = |folder: &Path| Store::open(folder).unwrap().projects().unwrap().len();
+    assert_eq!((stored(&new), stored(dir.path())), (2, 1));
+
+    // Someone else picks the same folder: they are told what is in it, and use it as it is.
+    let person = Person { picks: Some(new.clone()), ..Default::default() };
+    let (app, _dir) = desktop(&person);
+    assert_eq!(send(&app, change()).await.0, StatusCode::OK);
+    assert!(person.seen.lock().unwrap()[0].contains("Trailhead, last changed 20"));
+    assert_eq!(send(&app, projects()).await.1.as_array().unwrap().len(), 2);
 }

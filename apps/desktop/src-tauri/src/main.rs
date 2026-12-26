@@ -3,20 +3,24 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod data_folder;
+
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use screenmapper_server::{AppState, DEFAULT_PORT, default_data_dir, serve};
+use screenmapper_server::{AppState, DEFAULT_PORT, serve};
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::webview::DownloadEvent;
 use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
-use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 use tauri_plugin_opener::OpenerExt;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
+
+use data_folder::Windows;
 
 const WINDOW: &str = "main";
 /// Opens the Settings page the way the page itself does, so that nothing reloads and going back works.
@@ -26,6 +30,8 @@ if (location.pathname !== "/settings") {
     dispatchEvent(new PopStateEvent("popstate"));
 }
 "#;
+/// Until the server answers there is nothing to show.
+static READY: AtomicBool = AtomicBool::new(false);
 /// `pnpm desktop` has a port, a data folder and a name of its own, so that it never touches the maps
 /// of the installed app. `pnpm dev` uses the same port and folder. The identifier is in `tauri.dev.conf.json`.
 const DEVELOPMENT: bool = cfg!(debug_assertions);
@@ -37,18 +43,11 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
-            if let Err(message) = tauri::async_runtime::block_on(start_server(app.handle())) {
-                app.dialog()
-                    .message(message)
-                    .title("Screen Mapper could not start")
-                    .kind(MessageDialogKind::Error)
-                    .blocking_show();
-                std::process::exit(1);
-            }
             #[cfg(target_os = "macos")]
             add_settings_to_menu(app.handle())?;
-            add_tray(app.handle())?;
-            show_window(app.handle());
+            // Starting may ask the person something, and waiting for an answer here would block the windows.
+            let app = app.handle().clone();
+            std::thread::spawn(move || start(&app));
             Ok(())
         })
         // For the menu at the top of the screen and the one in the menu bar.
@@ -83,37 +82,48 @@ fn main() {
     }
 }
 
+fn start(app: &AppHandle) {
+    match tauri::async_runtime::block_on(start_server(app)) {
+        Ok(true) => {
+            READY.store(true, Ordering::Relaxed);
+            let handle = app.clone();
+            let _ = app.run_on_main_thread(move || {
+                if let Err(error) = add_tray(&handle) {
+                    eprintln!("The menu bar icon could not be added: {error}");
+                }
+                show_window(&handle);
+            });
+        }
+        Ok(false) => app.exit(0),
+        Err(message) => {
+            data_folder::show_problem(app, message);
+            app.exit(1);
+        }
+    }
+}
+
 /// Fixed unless `SCREEN_MAPPER_PORT` says otherwise, so that agents' settings keep working.
 fn port() -> u16 {
     let default = if DEVELOPMENT { 4757 } else { DEFAULT_PORT };
     std::env::var("SCREEN_MAPPER_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(default)
 }
 
-fn data_dir() -> PathBuf {
-    if DEVELOPMENT && std::env::var_os("SCREEN_MAPPER_DATA").is_none() {
-        let repository = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(3);
-        return repository.unwrap_or(Path::new(".")).join("data");
-    }
-    default_data_dir()
-}
-
-async fn start_server(app: &AppHandle) -> Result<(), String> {
+/// No means that the person chose to quit.
+async fn start_server(app: &AppHandle) -> Result<bool, String> {
     let listener = match TcpListener::bind(("127.0.0.1", port())).await {
         Ok(listener) => listener,
         // Someone started `screen-mapper` in a terminal. Show that one.
-        Err(e) if e.kind() == ErrorKind::AddrInUse && is_screen_mapper().await => return Ok(()),
+        Err(e) if e.kind() == ErrorKind::AddrInUse && is_screen_mapper().await => return Ok(true),
         Err(e) => return Err(format!("Port {} is not available: {e}", port())),
     };
-    let app = app.clone();
-    let state = AppState::new(data_dir(), None).map_err(|e| e.to_string())?.with_open_folder(move |folder| {
-        app.opener().open_path(folder.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
-    });
+    let Some(folder) = data_folder::find(app)? else { return Ok(false) };
+    let state = AppState::new(folder, None).map_err(|e| e.to_string())?.with_desktop(Windows(app.clone()));
     tauri::async_runtime::spawn(async move {
         if let Err(e) = serve(listener, state).await {
             eprintln!("The server stopped: {e}");
         }
     });
-    Ok(())
+    Ok(true)
 }
 
 /// Asks whatever is using our port what it is.
@@ -135,6 +145,9 @@ fn address() -> String {
 }
 
 fn show_window(app: &AppHandle) {
+    if !READY.load(Ordering::Relaxed) {
+        return;
+    }
     if let Some(window) = app.get_webview_window(WINDOW) {
         let _ = window.show();
         let _ = window.unminimize();

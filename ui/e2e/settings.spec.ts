@@ -10,6 +10,9 @@ test("the settings show where the data is, and change the theme", async ({ app, 
   // Only the desktop app can open a folder.
   await expect(data.getByRole("button", { name: "Open data folder" })).toHaveCount(0);
 
+  await expect(page.getByRole("button", { name: "Change data folder…" })).toHaveCount(0);
+  await expect(page.getByText("SCREEN_MAPPER_DATA")).toBeVisible();
+
   await page.getByRole("combobox", { name: "Theme" }).click();
   await page.getByRole("option", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
@@ -35,8 +38,31 @@ test("the settings show where the data is, and change the theme", async ({ app, 
   await expect(page).toHaveURL(`${app.url}/`);
 });
 
+test("the desktop app changes the data folder", async ({ app, page }) => {
+  let folder = "/maps";
+  let answer: string | null = null;
+  await page.route("**/api/settings", (route) =>
+    route.fulfill({ json: { dataFolder: folder, canOpenDataFolder: true, canChangeDataFolder: true } }),
+  );
+  await page.route("**/api/data-folder/change", (route) => {
+    if (answer) folder = "/disk/maps";
+    return route.fulfill({ json: { previous: answer } });
+  });
+  await page.goto(`${app.url}/settings`);
+  const change = page.getByRole("button", { name: "Change data folder…" });
+  // Cancelled: nothing to tell.
+  await change.click();
+  await expect(change).toBeEnabled();
+  await expect(app.toast("The data folder was changed")).toHaveCount(0);
+
+  answer = "/maps";
+  await change.click();
+  await expect(app.toast("left as it is: /maps")).toBeVisible();
+  await expect(page.getByText("/disk/maps", { exact: true })).toBeVisible();
+});
+
 test("the desktop app's button opens the data folder", async ({ app, page }) => {
-  await page.route("**/api/settings", (route) => route.fulfill({ json: { dataFolder: "/maps", canOpenDataFolder: true } }));
+  await page.route("**/api/settings", (route) => route.fulfill({ json: { dataFolder: "/maps", canOpenDataFolder: true, canChangeDataFolder: false } }));
   let opened = 0;
   await page.route("**/api/data-folder/open", (route) => {
     opened += 1;

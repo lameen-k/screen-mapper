@@ -16,13 +16,12 @@ Update this file together with the change that alters the status of something.
 - Sharing a map as an image, an offline web page or JSON
 - Interface tests in Chromium and WebKit
 - Exporting a project to one file, and importing it
-- Settings, with where the data is
+- Settings, with where the data is, and another data folder in the desktop app
 - Access token for hosted use
 - A sample app that opens from the first page
 
 ## Next
 
-- Choosing another data folder in the Mac app, as an advanced setting
 - First release, following [releasing.md](releasing.md). The whole workflow has not run yet
 - Homebrew: a cask for the Mac app in `lameen-k/homebrew-tap`, once there is a release to point at
 - Zooming in with 100 screens: a few frames in WebKit still take up to 60 ms

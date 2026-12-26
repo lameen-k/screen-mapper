@@ -43,6 +43,8 @@ export const api = {
 
   settings: () => request<T.ServerSettings>("GET", "/settings"),
   openDataFolder: () => request<void>("POST", "/data-folder/open"),
+  /** Answers when the person is done with the windows of the system. `previous` is null when they cancelled. */
+  changeDataFolder: () => request<{ previous: string | null }>("POST", "/data-folder/change"),
 
   projects: () => request<T.ProjectSummary[]>("GET", "/projects"),
   map: (project: string) => request<T.ProjectMap>("GET", `/projects/${enc(project)}`),

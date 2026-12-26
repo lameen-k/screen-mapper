@@ -3,7 +3,7 @@ use std::io::Cursor;
 use tempfile::TempDir;
 
 use crate::model::*;
-use crate::{Error, ImageSize, ShotPlace, Store};
+use crate::{Destination, Error, ImageSize, ShotPlace, Store};
 
 struct Fixture {
     store: Store,
@@ -751,4 +751,73 @@ fn bad_files_are_refused_and_leave_nothing_behind() {
         .unwrap()
         .filter(|e| e.as_ref().unwrap().file_name().to_string_lossy().starts_with("incoming-"));
     assert_eq!(left.count(), 0);
+}
+
+#[test]
+fn everything_is_copied_to_another_folder() {
+    let app = fixture();
+    app.sync(&full(vec![screen("home"), screen("trail")], vec![link("home", "trail", "Tap")]));
+    let shot = app.store.put_shot(&app.slug, Actor::User, on("home"), None, &png(30, 60)).unwrap();
+    let place = tempfile::tempdir().unwrap();
+    // Finder's own file does not count as something in it.
+    std::fs::write(place.path().join(".DS_Store"), "x").unwrap();
+    let folder = place.path().canonicalize().unwrap();
+    assert_eq!(app.store.destination(place.path()).unwrap(), Destination::New { folder: folder.clone() });
+
+    let copy = app.store.copy_to(&folder).unwrap();
+    assert_eq!(serde_json::to_value(copy.map(&app.slug).unwrap()).unwrap(), serde_json::to_value(app.map()).unwrap());
+    assert_eq!(copy.changes(&app.slug).unwrap().len(), app.store.changes(&app.slug).unwrap().len());
+    let (copied, _) = copy.shot_file(&shot.id, ImageSize::Full).unwrap();
+    assert!(copied.starts_with(&folder));
+    assert_eq!(std::fs::read(copied).unwrap(), png(30, 60));
+    // The two are separate from now on.
+    copy.delete_project(&app.slug).unwrap();
+    assert_eq!(app.map().screens.len(), 2);
+    assert!(app.image_count() > 0);
+}
+
+#[test]
+fn a_picked_folder_is_never_overwritten() {
+    let app = fixture();
+    let place = tempfile::tempdir().unwrap();
+    let root = place.path().canonicalize().unwrap();
+    std::fs::write(root.join("letter.txt"), "mine").unwrap();
+    let own = root.join("Screen Mapper");
+    assert_eq!(app.store.destination(&root).unwrap(), Destination::New { folder: own.clone() });
+    assert!(!own.exists(), "looking must not change anything");
+    assert!(matches!(app.store.copy_to(&root), Err(Error::Invalid(_))));
+    assert_eq!(std::fs::read_dir(&root).unwrap().count(), 1);
+
+    drop(app.store.copy_to(&own).unwrap());
+    // Both the folder itself and the one around it lead to the projects there.
+    for picked in [&root, &own] {
+        let Destination::Existing { folder, projects } = app.store.destination(picked).unwrap() else { panic!() };
+        assert_eq!((folder, projects.len(), projects[0].name.as_str()), (own.clone(), 1, "My App"));
+    }
+
+    // The folder in use, one inside it, and one whose own folder has something else.
+    assert!(app.store.destination(app.dir.path()).is_err());
+    assert!(app.store.destination(&app.dir.path().join("images")).is_err());
+    let other = tempfile::tempdir().unwrap();
+    std::fs::create_dir(other.path().join("Screen Mapper")).unwrap();
+    std::fs::write(other.path().join("Screen Mapper/notes.txt"), "mine").unwrap();
+    assert!(app.store.destination(other.path()).is_err());
+}
+
+#[test]
+fn a_copy_that_fails_leaves_nothing_behind() {
+    let app = fixture();
+    app.sync(&full(vec![screen("home")], vec![]));
+    app.store.put_shot(&app.slug, Actor::User, on("home"), None, &png(30, 60)).unwrap();
+    let images = app.dir.path().join("images");
+    let hidden = app.dir.path().join("hidden");
+    std::fs::rename(&images, &hidden).unwrap();
+    let place = tempfile::tempdir().unwrap();
+    let folder = place.path().join("new");
+    assert!(app.store.copy_to(&folder).is_err());
+    assert!(!folder.exists());
+    assert!(app.store.copy_to(place.path()).is_err());
+    assert_eq!(std::fs::read_dir(place.path()).unwrap().count(), 0);
+    std::fs::rename(&hidden, &images).unwrap();
+    assert_eq!(app.map().shots.len(), 1);
 }

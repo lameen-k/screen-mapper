@@ -17,7 +17,7 @@ use crate::sample;
 use crate::sync::{self, Deleted};
 
 /// Append only. Each entry runs once, in order.
-const MIGRATIONS: &[&str] = &[
+pub(crate) const MIGRATIONS: &[&str] = &[
     "
     CREATE TABLE projects (
         id TEXT PRIMARY KEY, slug TEXT NOT NULL UNIQUE, updated_at TEXT NOT NULL, data TEXT NOT NULL
@@ -55,6 +55,9 @@ const MIGRATIONS: &[&str] = &[
     CREATE INDEX change_items_by_item ON change_items(item_id);
 ",
 ];
+
+pub(crate) const DATABASE: &str = "screen-mapper.db";
+pub(crate) const IMAGES: &str = "images";
 
 pub(crate) const TARGET: &str = "target";
 pub(crate) const GROUP: &str = "group";
@@ -273,9 +276,9 @@ fn known_targets(map: &ProjectMap, ids: &Option<Vec<String>>) -> Result<()> {
 
 impl Store {
     pub fn open(dir: &Path) -> Result<Self> {
-        let images = dir.join("images");
+        let images = dir.join(IMAGES);
         std::fs::create_dir_all(&images)?;
-        let mut db = Db::open(dir.join("screen-mapper.db"))?;
+        let mut db = Db::open(dir.join(DATABASE))?;
         db.busy_timeout(std::time::Duration::from_secs(5))?;
         db.execute_batch("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;")?;
         let done = db.query_row("PRAGMA user_version", [], |r| r.get::<_, u32>(0))? as usize;

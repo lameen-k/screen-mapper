@@ -10,8 +10,9 @@ If the server has a token, send `Authorization: Bearer <token>`. Browsers `POST 
 
 | Method and path | Body | Returns |
 |---|---|---|
-| `GET /api/settings` | | `{"dataFolder", "canOpenDataFolder"}` |
+| `GET /api/settings` | | `{"dataFolder", "canOpenDataFolder", "canChangeDataFolder"}` |
 | `POST /api/data-folder/open` | | 204. Shows the data folder on the computer the desktop app runs on. 409 from any other server |
+| `POST /api/data-folder/change` | | `{"previous"}`: the folder used until now, or null if the person cancelled. Asks the person in windows of the desktop app and answers when they are done. 409 from any other server |
 | `GET /api/projects` | | `ProjectSummary[]`, most recently updated first |
 | `POST /api/projects` | `ProjectInput` (`name` required) | `Project`. Starts with one iPhone target |
 | `POST /api/sample` | | `Project`. Adds the sample app with its screenshots |
@@ -36,7 +37,7 @@ If the server has a token, send `Authorization: Bearer <token>`. Browsers `POST 
 | `POST /api/import` | The bytes of such a file, up to 4 GB | `Project`, always a new one. 400 if the file is damaged or from a newer version |
 | `GET /api/projects/:project/changes` | | `Change[]`, newest first. The last 300 are kept |
 | `POST /api/projects/:project/undo`, `/redo` | `UndoInput` | The `Change`. Without `changeId`, the latest one a person made. 409 when there is nothing to undo, or later changes depend on it |
-| `GET /api/events` | | Server-sent events named `change`, each a `ChangeEvent` |
+| `GET /api/events` | | Server-sent events named `change`, each a `ChangeEvent`. An empty `projectId` means that everything may be different |
 
 Edits made here count as a person's: each field changed on a screen or a target is added to `lockedFields`, and a changed connection becomes `locked`. Edits made over MCP, and `/sync`, count as an agent's.
 

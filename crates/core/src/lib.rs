@@ -5,6 +5,7 @@ mod error;
 mod history;
 mod images;
 pub mod model;
+mod relocate;
 mod sample;
 mod store;
 mod sync;
@@ -17,4 +18,5 @@ pub const MAX_IMAGE_BYTES: usize = 25 * 1024 * 1024;
 
 pub use error::{Error, Result};
 pub use images::ImageSize;
+pub use relocate::{Destination, FoundProject};
 pub use store::{ShotPlace, Store, default_data_dir};

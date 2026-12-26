@@ -12,3 +12,4 @@ One short file per choice that closes off alternatives: what we chose, why, and 
 - [008: What happens inside a screen is a state](008-states-inside-a-screen.md)
 - [009: One program to download for Linux and Windows](009-downloads-for-linux-and-windows.md)
 - [010: A project moves as one file, and an import is always a new project](010-project-files.md)
+- [011: Only a person at the computer can change the data folder](011-changing-the-data-folder.md)

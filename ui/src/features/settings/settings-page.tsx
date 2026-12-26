@@ -1,7 +1,7 @@
-import { ArrowLeft, FolderOpen } from "lucide-react";
+import { ArrowLeft, FolderOpen, FolderSync } from "lucide-react";
 import type { ReactNode } from "react";
 import { api } from "@/api/client";
-import { useChange, useSettings, useStatus } from "@/api/queries";
+import { useChange, useChangeDataFolder, useSettings, useStatus } from "@/api/queries";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { goBack } from "@/lib/router";
@@ -35,6 +35,9 @@ export function SettingsPage() {
           </Section>
           <Section title="Your data">
             <DataFolder />
+          </Section>
+          <Section title="Advanced">
+            <OtherFolder />
           </Section>
           {version && <p className="text-xs text-muted-foreground">Screen Mapper {version}</p>}
         </div>
@@ -78,6 +81,31 @@ function DataFolder() {
           <FolderOpen /> Open data folder
         </Button>
       )}
+    </div>
+  );
+}
+
+function OtherFolder() {
+  const { data: settings } = useSettings();
+  const change = useChangeDataFolder();
+  if (!settings) return <Skeleton className="h-16" />;
+  if (!settings.canChangeDataFolder) {
+    return (
+      <p className="text-muted-foreground">
+        To keep your data in another folder, start Screen Mapper with <code className="font-mono text-xs">SCREEN_MAPPER_DATA</code>{" "}
+        set to it.
+      </p>
+    );
+  }
+  return (
+    <div className="grid gap-4">
+      <p className="text-muted-foreground">
+        You can keep your data in another folder, such as one on another disk. Choose one that is always connected, and
+        not one that is on a network or synced by iCloud or Dropbox.
+      </p>
+      <Button variant="outline" size="sm" className="justify-self-start" disabled={change.isPending} onClick={() => change.mutate()}>
+        <FolderSync /> {change.isPending ? "Changing data folder…" : "Change data folder…"}
+      </Button>
     </div>
   );
 }

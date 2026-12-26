@@ -55,6 +55,22 @@ export function useChange<Input, Result>(change: (input: Input) => Promise<Resul
   return useMutation({ mutationFn: change, onSuccess: () => refresh(client) });
 }
 
+/** Lets the person choose another data folder. Everything on screen may be different after it. */
+export function useChangeDataFolder() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: api.changeDataFolder,
+    onSuccess: async ({ previous }) => {
+      if (previous === null) return;
+      await client.invalidateQueries();
+      toast("The data folder was changed", {
+        description: `The folder used until now was left as it is: ${previous}`,
+        duration: 15_000,
+      });
+    },
+  });
+}
+
 /** Undoes or redoes a change: the one given, or else the person's latest. */
 export function useTravel(project: string) {
   const client = useQueryClient();
@@ -130,6 +146,11 @@ export function useLiveUpdates() {
     const update = () => {
       const changed = new Set(waiting);
       waiting.clear();
+      // No project means all of them: the data folder was changed.
+      if (changed.has("")) {
+        void client.invalidateQueries();
+        return;
+      }
       void client.invalidateQueries({ queryKey: keys.projects });
       void client.invalidateQueries({ queryKey: keys.histories });
       void client.invalidateQueries({
