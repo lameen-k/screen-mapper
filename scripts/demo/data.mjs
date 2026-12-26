@@ -7,7 +7,7 @@ export const targets = [
 ];
 
 export const groups = [
-  { key: "onboarding", name: "Onboarding", color: "violet" },
+  { key: "onboarding", name: "Onboarding", color: "cyan" },
   { key: "explore", name: "Explore", color: "green" },
   { key: "map", name: "Map", color: "blue" },
   { key: "record", name: "Record a hike", color: "red" },

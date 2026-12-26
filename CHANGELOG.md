@@ -16,6 +16,7 @@ The first version:
 - Export a project to one file, with its screenshots and notes, and import it on another computer
 - Settings that show where your data is, with a button to open the folder in the Mac app. On a Mac, ⌘, opens them
 - Links to the project, its releases and a form to report a problem, in the settings and the Help menu of the Mac app
+- A new icon, and blue instead of purple as the accent colour
 - A quiet notice when there is a new version. The Mac app updates itself when you say so; other systems get the download or the command
 - An advanced setting in the Mac app to keep your data in another folder. Everything is copied and checked first
 - A Mac app, one program for Linux and Windows that you use in the browser, and a Docker image for servers
