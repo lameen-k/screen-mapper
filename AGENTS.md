@@ -14,6 +14,7 @@ Read next: [docs/architecture.md](docs/architecture.md), [docs/api.md](docs/api.
 | `crates/server` | HTTP API, MCP server, serves the built UI. Library plus the `screen-mapper` program |
 | `apps/desktop` | Tauri app. A thin shell that runs `crates/server` in-process |
 | `agents` | The steps to connect each coding agent, one file each. See `docs/agents.md` |
+| `compatibility` | What earlier versions made, for tests to open. See its README |
 | `ui` | React and TypeScript interface |
 | `ui/src/api/generated` | TypeScript types generated from `crates/core/src/model.rs`. Never edit by hand |
 
@@ -28,6 +29,7 @@ pnpm demo           # fill the development server with a 48-screen sample app
 pnpm check          # everything CI runs: format, lint, types, tests
 pnpm e2e            # interface tests in Chromium and WebKit
 pnpm types          # regenerate TypeScript types after changing model.rs
+pnpm keep-version   # keep what this version makes, before a release
 pnpm build          # UI, then the single server program in target/release
 pnpm desktop        # run the desktop app as "Screen Mapper Dev"
 pnpm desktop:build  # build Screen Mapper.app into target/release/bundle/macos
@@ -45,12 +47,14 @@ Development keeps its maps in `data/` in this folder and uses its own ports, so 
 6. **Images never travel through MCP messages.** Agents upload files over HTTP.
 7. **Safe by default.** The server binds to 127.0.0.1 and checks the Host and Origin headers. Listening on any other address requires a token.
 8. **Every edit can be undone.** Change items only through `Store::edit`, which records history. Do not delete screenshot files yourself; history does it.
+9. **An update breaks nothing.** Data, exported projects and tool calls of every released version keep working.
 
-Rules 1 to 3 and 8 have tests in `crates/core/src/tests.rs`. If one fails, fix the code, not the test.
+Rules 1 to 3 and 8 have tests in `crates/core/src/tests.rs`. Rule 9 is tested with the files in `compatibility`. If one fails, fix the code, not the test or the files.
 
 ## Changing things
 
 - `model.rs` is the contract. After changing it, run `pnpm types` and commit the result.
+- A new field in `model.rs` needs `#[serde(default)]`, or older data does not open. MCP tools can get new optional arguments, but keep the old ones.
 - Database changes: add a new migration at the end of `MIGRATIONS` in `store.rs`. Never edit an old one.
 - Behaviour changes update the matching doc in the same pull request. A choice that closes off alternatives gets a file in `docs/decisions/`.
 - Changes to MCP tools also update `crates/server/src/guide.md`, which is what agents *using* Screen Mapper read.

@@ -2,7 +2,7 @@
 
 What changed for people who use Screen Mapper. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
+## 0.1.0 (2026-12-27)
 
 The first version:
 
@@ -19,7 +19,6 @@ The first version:
 - Links to the project, its releases and a form to report a problem, in the settings and the Help menu of the Mac app
 - Steps to connect 17 coding agents, from Amp to Zed, and any other one that supports MCP over HTTP, with a prompt that can also keep the map up to date
 - A sign that connecting an agent worked, and a list of your agents with when each was last active
-- A new icon, and blue instead of purple as the accent colour
 - A quiet notice when there is a new version. The Mac app updates itself when you say so; other systems get the download or the command
 - An advanced setting in the Mac app to keep your data in another folder. Everything is copied and checked first
 - A Mac app, one program for Linux and Windows that you use in the browser, and a Docker image for servers

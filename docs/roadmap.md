@@ -24,8 +24,6 @@ Update this file together with the change that alters the status of something.
 
 ## Next
 
-- First release, following [releasing.md](releasing.md). The whole workflow has not run yet
-- Homebrew: a cask for the Mac app in `lameen-k/homebrew-tap`, once there is a release to point at
 - Zooming in with 100 screens: a few frames in WebKit still take up to 60 ms
 
 ## Later

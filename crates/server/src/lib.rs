@@ -2,6 +2,8 @@
 
 mod api;
 mod auth;
+#[cfg(test)]
+mod compatibility;
 mod desktop;
 pub mod links;
 mod mcp;

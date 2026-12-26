@@ -8,4 +8,4 @@ Fixes go into the latest release only.
 
 - It listens only on your own computer (`127.0.0.1`) and refuses requests that come from other websites. Other programs on the same computer can use it without a password.
 - To listen on any other address it needs a token. Everyone with the token can see and change everything. It does not encrypt traffic itself, so put it behind HTTPS.
-- Maps and screenshots stay in its data folder. It sends nothing to anyone.
+- Maps and screenshots stay in its data folder. It never sends them anywhere. The only request it makes by itself asks GitHub, once a day, whether there is a new version.
