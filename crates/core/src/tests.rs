@@ -879,6 +879,8 @@ fn agents_are_remembered_by_name() {
     assert!(later[0].last_seen_at > first[0].last_seen_at);
     assert!(visit(Some("claude-code"), "claude/2", true)[0].connected_at > first[0].connected_at);
 
+    assert_eq!(visit(Some("opencode"), "opencode/2", true)[0].title, "OpenCode");
+
     // Two agents that look the same: nobody is guessed.
     let same = visit(Some("Other Agent"), "node", true);
     assert_eq!(visit(None, "node", false), same);

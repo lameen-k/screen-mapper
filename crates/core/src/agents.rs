@@ -78,6 +78,7 @@ fn readable(name: &str) -> String {
     match name {
         "codex-mcp-client" => return "Codex".into(),
         "cursor-vscode" => return "Cursor".into(),
+        "opencode" => return "OpenCode".into(),
         "gemini-cli-mcp-client" => return "Gemini CLI".into(),
         _ if name.contains(' ') || name.contains(char::is_uppercase) => return name.into(),
         _ => {}

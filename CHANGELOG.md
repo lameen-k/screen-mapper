@@ -16,7 +16,7 @@ The first version:
 - Export a project to one file, with its screenshots and notes, and import it on another computer
 - Settings that show where your data is, with a button to open the folder in the Mac app. On a Mac, ⌘, opens them
 - Links to the project, its releases and a form to report a problem, in the settings and the Help menu of the Mac app
-- Steps to connect Claude Code, Codex, Cursor, VS Code, Gemini CLI and other agents, with a prompt that can also keep the map up to date
+- Steps to connect Claude Code, Codex, Cursor, VS Code, Gemini CLI, OpenCode, Pi and other agents, with a prompt that can also keep the map up to date
 - A sign that connecting an agent worked, and a list of your agents with when each was last active
 - A new icon, and blue instead of purple as the accent colour
 - A quiet notice when there is a new version. The Mac app updates itself when you say so; other systems get the download or the command

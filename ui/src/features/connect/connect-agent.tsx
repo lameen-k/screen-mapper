@@ -22,9 +22,9 @@ export function ConnectInstructions({ another = false }: { another?: boolean }) 
   return (
     <div className="grid min-w-0 gap-4">
       <Tabs value={kind.id} onValueChange={(agent) => choose({ agent })} className="gap-3">
-        <TabsList aria-label="Your agent" className="h-auto! w-full flex-wrap">
+        <TabsList aria-label="Your agent" className="grid h-auto! w-full grid-cols-4 gap-0.5">
           {agentKinds.map(({ id, name }) => (
-            <TabsTrigger key={id} value={id} className="h-7 flex-auto px-1.5">
+            <TabsTrigger key={id} value={id} className="h-7 px-1">
               {name}
             </TabsTrigger>
           ))}
@@ -43,23 +43,22 @@ export function ConnectInstructions({ another = false }: { another?: boolean }) 
         </TabsContent>
       </Tabs>
       <Arrival another={another} />
-      <div className="grid gap-2.5">
-        <CopyField label="Then ask it, in your app's folder" value={prompt(choice.keepCurrent)} />
-        <div className="flex gap-2">
-          <Checkbox
-            id={checkbox}
-            className="mt-0.5"
-            checked={choice.keepCurrent}
-            onCheckedChange={(checked) => choose({ keepCurrent: checked === true })}
-          />
-          <div>
-            <Label htmlFor={checkbox}>Keep the map up to date</Label>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Also asks the agent to add a rule to your project, so that later sessions update the map too.
-            </p>
+      <CopyField
+        label="Then ask it, in your app's folder"
+        value={prompt(choice.keepCurrent)}
+        action={
+          <div className="flex items-center gap-1.5">
+            <Checkbox
+              id={checkbox}
+              checked={choice.keepCurrent}
+              onCheckedChange={(checked) => choose({ keepCurrent: checked === true })}
+            />
+            <Label htmlFor={checkbox} className="text-xs">
+              Keep the map up to date
+            </Label>
           </div>
-        </div>
-      </div>
+        }
+      />
     </div>
   );
 }

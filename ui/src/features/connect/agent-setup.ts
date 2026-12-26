@@ -67,6 +67,22 @@ export const agentKinds: AgentKind[] = [
     }),
   },
   {
+    id: "opencode",
+    name: "OpenCode",
+    setup: (url, secured) => ({
+      label: RUN,
+      value: `opencode mcp add ${NAME} --global --url ${url}${secured ? ` --header "Authorization=${AUTHORIZATION}"` : ""}`,
+    }),
+  },
+  {
+    id: "pi",
+    name: "Pi",
+    setup: (url, secured) => ({
+      label: RUN,
+      value: `pi mcp add ${NAME} --url ${url}${secured ? ` --header "Authorization=${AUTHORIZATION}"` : ""}`,
+    }),
+  },
+  {
     id: "other",
     name: "Other",
     setup: (url) => ({
