@@ -4,7 +4,7 @@ import { api } from "@/api/client";
 import { useChange, useSettings, useStatus } from "@/api/queries";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { navigate } from "@/lib/router";
+import { goBack } from "@/lib/router";
 import { setTheme, type Theme, useTheme } from "@/lib/theme";
 import { CopyField } from "../shared/copy-field";
 import { IconButton } from "../shared/icon-button";
@@ -18,7 +18,7 @@ export function SettingsPage() {
   return (
     <div className="flex h-full flex-col">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
-        <IconButton label="All projects" onClick={() => navigate("/")}>
+        <IconButton label="Back" onClick={goBack}>
           <ArrowLeft />
         </IconButton>
         <h1 className="font-semibold">Settings</h1>

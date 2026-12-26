@@ -19,6 +19,13 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
 const WINDOW: &str = "main";
+/// Opens the Settings page the way the page itself does, so that nothing reloads and going back works.
+const SHOW_SETTINGS: &str = r#"
+if (location.pathname !== "/settings") {
+    history.pushState({ inApp: true }, "", "/settings");
+    dispatchEvent(new PopStateEvent("popstate"));
+}
+"#;
 /// `pnpm desktop` has a port, a data folder and a name of its own, so that it never touches the maps
 /// of the installed app. `pnpm dev` uses the same port and folder. The identifier is in `tauri.dev.conf.json`.
 const DEVELOPMENT: bool = cfg!(debug_assertions);
@@ -38,9 +45,21 @@ fn main() {
                     .blocking_show();
                 std::process::exit(1);
             }
+            #[cfg(target_os = "macos")]
+            add_settings_to_menu(app.handle())?;
             add_tray(app.handle())?;
             show_window(app.handle());
             Ok(())
+        })
+        // For the menu at the top of the screen and the one in the menu bar.
+        .on_menu_event(|app, event| match event.id().as_ref() {
+            "show" => show_window(app),
+            "settings" | "tray-settings" => show_settings(app),
+            "browser" => {
+                let _ = app.opener().open_url(address(), None::<&str>);
+            }
+            "quit" => app.exit(0),
+            _ => {}
         })
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
@@ -151,6 +170,24 @@ fn show_window(app: &AppHandle) {
     }
 }
 
+fn show_settings(app: &AppHandle) {
+    show_window(app);
+    if let Some(window) = app.get_webview_window(WINDOW) {
+        let _ = window.eval(SHOW_SETTINGS);
+    }
+}
+
+/// Where Mac apps have it: in the app's own menu, below About, with ⌘,.
+#[cfg(target_os = "macos")]
+fn add_settings_to_menu(app: &AppHandle) -> tauri::Result<()> {
+    let Some(menu) = app.menu() else { return Ok(()) };
+    if let Some(own) = menu.items()?.first().and_then(|item| item.as_submenu()) {
+        let settings = MenuItem::with_id(app, "settings", "Settings…", true, Some("Cmd+,"))?;
+        own.insert_items(&[&settings, &PredefinedMenuItem::separator(app)?], 2)?;
+    }
+    Ok(())
+}
+
 /// Never overwrites an earlier download.
 fn free_name(folder: &Path, name: &Path) -> PathBuf {
     let stem = name.file_stem().unwrap_or_default().to_string_lossy();
@@ -165,6 +202,7 @@ fn add_tray(app: &AppHandle) -> tauri::Result<()> {
         &[
             &MenuItem::with_id(app, "show", format!("Open {NAME}"), true, None::<&str>)?,
             &MenuItem::with_id(app, "browser", "Open in browser", true, None::<&str>)?,
+            &MenuItem::with_id(app, "tray-settings", "Settings…", true, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
             &MenuItem::with_id(app, "status", format!("Agents connect to {}/mcp", address()), false, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
@@ -175,14 +213,6 @@ fn add_tray(app: &AppHandle) -> tauri::Result<()> {
         .icon_templated(Image::from_bytes(include_bytes!("../icons/tray.png"))?)
         .tooltip(NAME)
         .menu(&menu)
-        .on_menu_event(|app, event| match event.id().as_ref() {
-            "show" => show_window(app),
-            "browser" => {
-                let _ = app.opener().open_url(address(), None::<&str>);
-            }
-            "quit" => app.exit(0),
-            _ => {}
-        })
         .build(app)?;
     Ok(())
 }

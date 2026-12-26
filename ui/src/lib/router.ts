@@ -34,6 +34,14 @@ export function useLocation(): Location {
 
 export function navigate(href: string, { replace = false } = {}) {
   if (href === window.location.pathname + window.location.search) return;
-  window.history[replace ? "replaceState" : "pushState"](null, "", href);
+  if (replace) window.history.replaceState(window.history.state, "", href);
+  else window.history.pushState({ inApp: true }, "", href);
   window.dispatchEvent(new Event(changed));
+}
+
+/** To the page before this one, or to the first page for someone who came straight here. */
+export function goBack() {
+  const state = window.history.state as { inApp?: boolean } | null;
+  if (state?.inApp) window.history.back();
+  else navigate("/");
 }

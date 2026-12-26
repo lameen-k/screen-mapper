@@ -16,8 +16,23 @@ test("the settings show where the data is, and change the theme", async ({ app, 
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/dark/);
 
-  await page.getByRole("button", { name: "All projects" }).click();
+  await page.getByRole("button", { name: "Back" }).click();
   await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+
+  // From inside a project, back returns to it.
+  await app.open({ view: "map" });
+  const project = page.url();
+  await page.getByRole("banner").getByRole("button", { name: (await app.map()).project.name }).click();
+  await page.getByRole("menuitem", { name: "Settings" }).click();
+  await expect(page).toHaveURL(`${app.url}/settings`);
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page).toHaveURL(project);
+
+  // Opened from a link, there is nothing to go back to.
+  await page.goto("about:blank");
+  await page.goto(`${app.url}/settings`);
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page).toHaveURL(`${app.url}/`);
 });
 
 test("the desktop app's button opens the data folder", async ({ app, page }) => {
