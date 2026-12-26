@@ -4,6 +4,8 @@ name: Programs
 
 on:
   workflow_call:
+  # By hand, to try the downloads before a release.
+  workflow_dispatch:
   pull_request:
     paths: [.github/workflows/programs.yml, .github/workflows/release.yml, Cargo.toml, Cargo.lock, "crates/*/Cargo.toml"]
 
