@@ -30,7 +30,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
-            if let Err(message) = tauri::async_runtime::block_on(start_server()) {
+            if let Err(message) = tauri::async_runtime::block_on(start_server(app.handle())) {
                 app.dialog()
                     .message(message)
                     .title("Screen Mapper could not start")
@@ -72,19 +72,23 @@ fn port() -> u16 {
 
 fn data_dir() -> PathBuf {
     if DEVELOPMENT && std::env::var_os("SCREEN_MAPPER_DATA").is_none() {
-        return Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../data");
+        let repository = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(3);
+        return repository.unwrap_or(Path::new(".")).join("data");
     }
     default_data_dir()
 }
 
-async fn start_server() -> Result<(), String> {
+async fn start_server(app: &AppHandle) -> Result<(), String> {
     let listener = match TcpListener::bind(("127.0.0.1", port())).await {
         Ok(listener) => listener,
         // Someone started `screen-mapper` in a terminal. Show that one.
         Err(e) if e.kind() == ErrorKind::AddrInUse && is_screen_mapper().await => return Ok(()),
         Err(e) => return Err(format!("Port {} is not available: {e}", port())),
     };
-    let state = AppState::new(data_dir(), None).map_err(|e| e.to_string())?;
+    let app = app.clone();
+    let state = AppState::new(data_dir(), None).map_err(|e| e.to_string())?.with_open_folder(move |folder| {
+        app.opener().open_path(folder.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
+    });
     tauri::async_runtime::spawn(async move {
         if let Err(e) = serve(listener, state).await {
             eprintln!("The server stopped: {e}");

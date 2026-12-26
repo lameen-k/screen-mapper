@@ -2,6 +2,7 @@ import { useLiveUpdates, useStatus } from "@/api/queries";
 import { Button } from "@/components/ui/button";
 import { HomePage } from "@/features/home/home-page";
 import { LoginPage } from "@/features/home/login-page";
+import { SettingsPage } from "@/features/settings/settings-page";
 import { WorkspacePage } from "@/features/workspace/workspace-page";
 import { useLocation } from "@/lib/router";
 import { parseWorkspaceUrl } from "@/lib/workspace-url";
@@ -27,6 +28,7 @@ export function App() {
 function Pages() {
   useLiveUpdates();
   const { path, params } = useLocation();
+  if (path === "/settings") return <SettingsPage />;
   const url = parseWorkspaceUrl(path, params);
   return url ? <WorkspacePage key={url.project} url={url} /> : <HomePage />;
 }

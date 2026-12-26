@@ -68,6 +68,8 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/status", get(auth::status))
         .route("/login", post(auth::login))
+        .route("/settings", get(settings))
+        .route("/data-folder/open", post(open_data_folder))
         .route("/events", get(events))
         .route("/sample", post(create_sample))
         .route("/import", post(import_project))
@@ -91,6 +93,24 @@ pub fn routes() -> Router<AppState> {
         .route("/connections/{id}", patch(update_connection).delete(delete_connection))
         .route("/shots/{id}", axum::routing::delete(delete_shot))
         .route("/shots/{id}/image", get(shot_image))
+}
+
+async fn settings(State(state): State<AppState>) -> Json<Value> {
+    Json(json!({
+        "dataFolder": state.data_dir.to_string_lossy(),
+        "canOpenDataFolder": state.open_folder.is_some(),
+    }))
+}
+
+/// Takes no path, so a request can never open anything else.
+async fn open_data_folder(State(state): State<AppState>) -> ApiResult<StatusCode> {
+    let Some(open) = &state.open_folder else {
+        return Err(ApiError(StatusCode::CONFLICT, "Only the desktop app can open the data folder".into()));
+    };
+    open(&state.data_dir).map_err(|e| {
+        ApiError(StatusCode::INTERNAL_SERVER_ERROR, format!("The data folder could not be opened: {e}"))
+    })?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// Runs a change to a project, then tells everyone watching.

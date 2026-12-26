@@ -1,0 +1,83 @@
+import { ArrowLeft, FolderOpen } from "lucide-react";
+import type { ReactNode } from "react";
+import { api } from "@/api/client";
+import { useChange, useSettings, useStatus } from "@/api/queries";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { navigate } from "@/lib/router";
+import { setTheme, type Theme, useTheme } from "@/lib/theme";
+import { CopyField } from "../shared/copy-field";
+import { IconButton } from "../shared/icon-button";
+import { OptionSelect } from "../shared/option-select";
+
+const themes: Record<Theme, string> = { light: "Light", dark: "Dark", system: "Same as the system" };
+
+export function SettingsPage() {
+  const theme = useTheme();
+  const version = useStatus().data?.version;
+  return (
+    <div className="flex h-full flex-col">
+      <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
+        <IconButton label="All projects" onClick={() => navigate("/")}>
+          <ArrowLeft />
+        </IconButton>
+        <h1 className="font-semibold">Settings</h1>
+      </header>
+      <main className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto grid max-w-2xl gap-5 px-6 py-8">
+          <Section title="Appearance">
+            <div className="flex items-center justify-between gap-4">
+              <span>Theme</span>
+              <div className="w-48">
+                <OptionSelect label="Theme" value={theme} options={themes} onChange={setTheme} />
+              </div>
+            </div>
+          </Section>
+          <Section title="Your data">
+            <DataFolder />
+          </Section>
+          {version && <p className="text-xs text-muted-foreground">Screen Mapper {version}</p>}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="rounded-xl border bg-card p-5">
+      <h2 className="mb-4 font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function DataFolder() {
+  const { data: settings, error, refetch } = useSettings();
+  const open = useChange(api.openDataFolder);
+  if (error) {
+    return (
+      <div className="grid justify-items-start gap-3">
+        <p className="text-muted-foreground">{error.message}</p>
+        <Button variant="outline" size="sm" onClick={() => void refetch()}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
+  if (!settings) return <Skeleton className="h-24" />;
+  return (
+    <div className="grid gap-4">
+      <p className="text-muted-foreground">
+        All projects and their screenshots are in one folder. To back up everything, quit Screen Mapper and copy it. Do
+        not change the files inside.
+      </p>
+      <CopyField label="Data folder" value={settings.dataFolder} />
+      {settings.canOpenDataFolder && (
+        <Button variant="outline" size="sm" className="justify-self-start" disabled={open.isPending} onClick={() => open.mutate(undefined)}>
+          <FolderOpen /> Open data folder
+        </Button>
+      )}
+    </div>
+  );
+}

@@ -7,6 +7,7 @@ import type { ChangeEvent, ProjectMap, ScreenPosition } from "./types";
 
 const keys = {
   status: ["status"] as const,
+  settings: ["settings"] as const,
   projects: ["projects"] as const,
   maps: ["map"] as const,
   map: (project: string) => ["map", project] as const,
@@ -36,6 +37,7 @@ export const queryClient: QueryClient = new QueryClient({
 });
 
 export const useStatus = () => useQuery({ queryKey: keys.status, queryFn: api.status });
+export const useSettings = () => useQuery({ queryKey: keys.settings, queryFn: api.settings });
 export const useProjects = () => useQuery({ queryKey: keys.projects, queryFn: api.projects });
 export const useProjectMap = (project: string) =>
   useQuery({ queryKey: keys.map(project), queryFn: () => api.map(project) });

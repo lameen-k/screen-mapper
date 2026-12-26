@@ -149,3 +149,27 @@ async fn a_project_can_be_downloaded_and_imported() {
     let (status, error) = send(&app, import(Body::from(file.slice(..file.len() / 2)))).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
 }
+
+#[tokio::test]
+async fn only_the_desktop_app_opens_the_data_folder() {
+    let (program, dir) = app(None);
+    let (_, settings) = send(&program, request("GET", "/api/settings", Value::Null)).await;
+    assert_eq!(settings, json!({ "dataFolder": dir.path().to_string_lossy(), "canOpenDataFolder": false }));
+    let (status, _) = send(&program, request("POST", "/api/data-folder/open", Value::Null)).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+
+    let (sender, opened) = std::sync::mpsc::channel();
+    let state = AppState::new(dir.path().into(), None).unwrap().with_open_folder(move |folder| {
+        sender.send(folder.to_path_buf()).unwrap();
+        Ok(())
+    });
+    let desktop = router(state);
+    let (_, settings) = send(&desktop, request("GET", "/api/settings", Value::Null)).await;
+    assert_eq!(settings["canOpenDataFolder"], true);
+    let (status, _) = send(&desktop, request("POST", "/api/data-folder/open", Value::Null)).await;
+    assert_eq!((status, opened.try_recv().unwrap()), (StatusCode::NO_CONTENT, dir.path().to_path_buf()));
+
+    let (locked, _dir) = app(Some("secret"));
+    let (status, _) = send(&locked, request("GET", "/api/settings", Value::Null)).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+}

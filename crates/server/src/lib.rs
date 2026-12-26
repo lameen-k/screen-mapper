@@ -7,7 +7,7 @@ mod mcp;
 mod tests;
 mod ui;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use axum::Router;
@@ -24,9 +24,14 @@ pub const DEFAULT_PORT: u16 = 4747;
 /// Screenshots and JSON. A project to import may be larger, see `api::import_project`.
 const MAX_UPLOAD_BYTES: usize = screenmapper_core::MAX_IMAGE_BYTES;
 
+/// Shows a folder to the person at this computer.
+type OpenFolder = dyn Fn(&Path) -> std::result::Result<(), String> + Send + Sync;
+
 #[derive(Clone)]
 pub struct AppState {
     store: Arc<Store>,
+    data_dir: Arc<Path>,
+    open_folder: Option<Arc<OpenFolder>>,
     events: broadcast::Sender<ChangeEvent>,
     token: Option<Arc<str>>,
 }
@@ -35,9 +40,20 @@ impl AppState {
     pub fn new(data_dir: PathBuf, token: Option<String>) -> Result<Self> {
         Ok(Self {
             store: Arc::new(Store::open(&data_dir)?),
+            data_dir: std::path::absolute(data_dir)?.into(),
+            open_folder: None,
             events: broadcast::channel(256).0,
             token: token.filter(|t| !t.is_empty()).map(Into::into),
         })
+    }
+
+    /// For the desktop app. Elsewhere the server may be on another computer than the person.
+    pub fn with_open_folder(
+        mut self,
+        open: impl Fn(&Path) -> std::result::Result<(), String> + Send + Sync + 'static,
+    ) -> Self {
+        self.open_folder = Some(Arc::new(open));
+        self
     }
 
     /// Runs storage work off the async threads.

@@ -107,6 +107,7 @@ function ProjectSwitcher() {
         ))}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => navigate("/")}>All projects</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => navigate("/settings")}>Settings</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

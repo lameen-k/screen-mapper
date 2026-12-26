@@ -41,6 +41,9 @@ export const api = {
   status: () => request<T.ServerStatus>("GET", "/status"),
   login: (token: string) => request<void>("POST", "/login", { token }),
 
+  settings: () => request<T.ServerSettings>("GET", "/settings"),
+  openDataFolder: () => request<void>("POST", "/data-folder/open"),
+
   projects: () => request<T.ProjectSummary[]>("GET", "/projects"),
   map: (project: string) => request<T.ProjectMap>("GET", `/projects/${enc(project)}`),
   createProject: (input: T.ProjectInput) => request<T.Project>("POST", "/projects", input),

@@ -10,6 +10,8 @@ If the server has a token, send `Authorization: Bearer <token>`. Browsers `POST 
 
 | Method and path | Body | Returns |
 |---|---|---|
+| `GET /api/settings` | | `{"dataFolder", "canOpenDataFolder"}` |
+| `POST /api/data-folder/open` | | 204. Shows the data folder on the computer the desktop app runs on. 409 from any other server |
 | `GET /api/projects` | | `ProjectSummary[]`, most recently updated first |
 | `POST /api/projects` | `ProjectInput` (`name` required) | `Project`. Starts with one iPhone target |
 | `POST /api/sample` | | `Project`. Adds the sample app with its screenshots |

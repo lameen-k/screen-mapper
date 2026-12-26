@@ -14,4 +14,5 @@ The first version:
 - Sharing as an image, an offline web page or JSON
 - A sample app to look around in, from the first page
 - Export a project to one file, with its screenshots and notes, and import it on another computer
+- Settings that show where your data is, with a button to open the folder in the Mac app
 - A Mac app, one program for Linux and Windows that you use in the browser, and a Docker image for servers

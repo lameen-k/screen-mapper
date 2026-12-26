@@ -32,3 +32,10 @@ export interface ServerStatus {
   authRequired: boolean;
   authenticated: boolean;
 }
+
+/** Reply of `GET /api/settings`. */
+export interface ServerSettings {
+  dataFolder: string;
+  /** Only the desktop app can open it. */
+  canOpenDataFolder: boolean;
+}

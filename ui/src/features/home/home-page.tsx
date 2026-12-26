@@ -1,4 +1,4 @@
-import { Map, Plug, Plus } from "lucide-react";
+import { Map, Plug, Plus, Settings } from "lucide-react";
 import { useState } from "react";
 import { api } from "@/api/client";
 import { useChange, useProjects } from "@/api/queries";
@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { navigate } from "@/lib/router";
 import { workspaceHref } from "@/lib/workspace-url";
 import { ConnectAgentDialog, ConnectInstructions } from "../connect/connect-agent";
+import { IconButton } from "../shared/icon-button";
 import { Logo } from "../shared/logo";
 import { ThemeMenu } from "../shared/theme-menu";
 import { ImportProjectButton } from "./import-project";
@@ -27,6 +28,9 @@ export function HomePage() {
             <Plug /> Connect an agent
           </Button>
           <ThemeMenu />
+          <IconButton label="Settings" onClick={() => navigate("/settings")}>
+            <Settings />
+          </IconButton>
         </div>
       </header>
       <main className="min-h-0 flex-1 overflow-y-auto">
