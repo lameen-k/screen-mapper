@@ -30,9 +30,6 @@ Your coding agent builds the map from your code and keeps it current. You look a
 
 ## Install
 
-> [!NOTE]
-> The first release is on its way, so the downloads below do not work yet. Until then, [build it from source](CONTRIBUTING.md#build-it-yourself).
-
 **Mac**, with [Homebrew](https://brew.sh):
 
 ```sh
