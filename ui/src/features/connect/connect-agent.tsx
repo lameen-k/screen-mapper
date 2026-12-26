@@ -1,24 +1,65 @@
 import { Check, LoaderCircle, Plus } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useStatus } from "@/api/queries";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { timeAgo } from "@/lib/labels";
+import { useStoredState } from "@/lib/use-stored-state";
 import { CopyField } from "../shared/copy-field";
+import { agentKinds, prompt } from "./agent-setup";
 import { useAgentList, useArrival } from "./use-agents";
 
-/** How to point a coding agent at this server, and whether it worked. */
+/** How to point a coding agent at this server, whether it worked, and what to ask it. */
 export function ConnectInstructions({ another = false }: { another?: boolean }) {
-  const url = `${window.location.origin}/mcp`;
-  const secured = useStatus().data?.authRequired;
-  const header = secured ? ' --header "Authorization: Bearer <token>"' : "";
+  const secured = useStatus().data?.authRequired ?? false;
+  const [choice, choose] = useStoredState("screen-mapper:connect", { agent: "claude-code", keepCurrent: false });
+  const kind = agentKinds.find(({ id }) => id === choice.agent) ?? agentKinds[0]!;
+  const { label, value, hint } = kind.setup(`${window.location.origin}/mcp`, secured);
+  const checkbox = useId();
   return (
-    <div className="grid gap-4">
-      <CopyField label="Claude Code" value={`claude mcp add --transport http --scope user screen-mapper ${url}${header}`} />
-      <CopyField label="Any other agent, as an HTTP MCP server" value={url} />
-      {secured && <p className="text-xs text-muted-foreground">Replace &lt;token&gt; with the access token of this server.</p>}
+    <div className="grid min-w-0 gap-4">
+      <Tabs value={kind.id} onValueChange={(agent) => choose({ agent })} className="gap-3">
+        <TabsList aria-label="Your agent" className="h-auto! w-full flex-wrap">
+          {agentKinds.map(({ id, name }) => (
+            <TabsTrigger key={id} value={id} className="h-7 flex-auto px-1.5">
+              {name}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <TabsContent value={kind.id} className="grid gap-2">
+          <CopyField label={label} value={value} />
+          {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+          {secured && value.includes("<token>") && (
+            <p className="text-xs text-muted-foreground">Replace &lt;token&gt; with the access token of this server.</p>
+          )}
+          {secured && kind.id === "other" && (
+            <p className="text-xs text-muted-foreground">
+              This server needs its access token, in the header <code>Authorization: Bearer &lt;token&gt;</code>.
+            </p>
+          )}
+        </TabsContent>
+      </Tabs>
       <Arrival another={another} />
-      <CopyField label="Then ask it" value="Map every screen of this app in Screen Mapper, with screenshots." />
+      <div className="grid gap-2.5">
+        <CopyField label="Then ask it, in your app's folder" value={prompt(choice.keepCurrent)} />
+        <div className="flex gap-2">
+          <Checkbox
+            id={checkbox}
+            className="mt-0.5"
+            checked={choice.keepCurrent}
+            onCheckedChange={(checked) => choose({ keepCurrent: checked === true })}
+          />
+          <div>
+            <Label htmlFor={checkbox}>Keep the map up to date</Label>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Also asks the agent to add a rule to your project, so that later sessions update the map too.
+            </p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -49,7 +90,7 @@ export function ConnectAgentDialog({ open, onOpenChange }: { open: boolean; onOp
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-h-[90vh] overflow-y-auto sm:max-w-lg"
+        className="max-h-[90vh] overflow-y-auto sm:max-w-xl"
         // Focus the dialog, not the first copy button, whose tooltip would open.
         onOpenAutoFocus={(event) => {
           event.preventDefault();

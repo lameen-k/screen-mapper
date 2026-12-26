@@ -20,7 +20,7 @@ export function CopyField({ label, value }: { label: string; value: string }) {
     <div>
       <p className="mb-1.5 text-xs font-medium text-muted-foreground">{label}</p>
       <div className="flex items-start gap-1 rounded-md border bg-muted/60 py-1 pr-1 pl-3">
-        <code className="min-w-0 flex-1 py-1 font-mono text-xs break-words select-all">{value}</code>
+        <code className="min-w-0 flex-1 py-1 font-mono text-xs break-words whitespace-pre-wrap select-all">{value}</code>
         <IconButton label={copied ? "Copied" : "Copy"} size="icon-xs" onClick={() => void copy()}>
           {copied ? <Check /> : <Copy />}
         </IconButton>

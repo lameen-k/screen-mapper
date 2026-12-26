@@ -56,3 +56,25 @@ test("an agent that really connects is listed", async ({ app, page }) => {
   await page.getByRole("button", { name: "Agents. Active now: Test Agent" }).click();
   await expect(page.getByRole("dialog").getByRole("listitem")).toHaveText(/Test Agent.*Active now/);
 });
+
+test("the steps fit the chosen agent, and the prompt can keep the map up to date", async ({ app, page }) => {
+  await known(page);
+  await page.goto(app.url);
+  await page.getByRole("button", { name: "Connect an agent" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText(/^claude mcp add/)).toBeVisible();
+  await dialog.getByRole("tab", { name: "Codex" }).click();
+  await expect(dialog.getByText(`codex mcp add screen-mapper --url ${app.url}/mcp`)).toBeVisible();
+  await expect(dialog.getByText(/^claude mcp add/)).toHaveCount(0);
+
+  const asked = dialog.getByText(/^Map every screen/);
+  await expect(asked).not.toContainText("AGENTS.md");
+  await dialog.getByRole("checkbox", { name: "Keep the map up to date" }).click();
+  await expect(asked).toContainText("such as AGENTS.md");
+
+  // Both are remembered.
+  await page.reload();
+  await page.getByRole("button", { name: "Connect an agent" }).click();
+  await expect(dialog.getByRole("tab", { name: "Codex" })).toHaveAttribute("aria-selected", "true");
+  await expect(dialog.getByRole("checkbox")).toBeChecked();
+});

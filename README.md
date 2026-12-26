@@ -64,13 +64,9 @@ Put it behind HTTPS before you open it to the internet. Everyone who has the tok
 
 ## Connect your agent
 
-Any coding agent that supports MCP over HTTP can connect to `http://127.0.0.1:4747/mcp` while Screen Mapper is open. For Claude Code:
+Screen Mapper works with any coding agent that supports MCP over HTTP, and with several at once. Choose "Connect an agent" at the top of the app: it has the steps for Claude Code, Codex, Cursor, VS Code, Gemini CLI and others, and says when yours has connected.
 
-```sh
-claude mcp add --transport http --scope user screen-mapper http://127.0.0.1:4747/mcp
-```
-
-For agents that are set up with a JSON file, it usually looks like this:
+For any other agent, add an HTTP MCP server with the address `http://127.0.0.1:4747/mcp`. In a JSON file it usually looks like this:
 
 ```json
 { "mcpServers": { "screen-mapper": { "type": "http", "url": "http://127.0.0.1:4747/mcp" } } }
@@ -80,9 +76,13 @@ If your server has a token, also send the header `Authorization: Bearer <token>`
 
 Then, in your app's folder, ask:
 
-> Map this app in Screen Mapper, with screenshots.
+> Map every screen of this app in Screen Mapper, with screenshots.
 
-The agent gets its instructions from Screen Mapper itself. To keep the map current, add a line to the file your agent reads in that project, such as `AGENTS.md`: "After changing screens or navigation, update the map in Screen Mapper."
+The agent gets its instructions from Screen Mapper itself. **To keep the map up to date,** also ask:
+
+> Add this rule to the instructions file that coding agents read in this project, such as AGENTS.md: at the end of a task that changed screens or navigation, update the map and its screenshots in Screen Mapper.
+
+If you use several agents in one project, keep your rules in `AGENTS.md` and let the files of the others, such as `CLAUDE.md`, only point to it.
 
 ## Good to know
 
