@@ -1,4 +1,4 @@
-import { Check, ChevronsUpDown, Pencil, Play, Plug, Plus, Search, Trash2 } from "lucide-react";
+import { Check, ChevronsUpDown, Pencil, Play, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "@/api/client";
 import { useProjects, useRemove } from "@/api/queries";
@@ -16,7 +16,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { navigate } from "@/lib/router";
 import { shortcut } from "@/lib/shortcut";
 import { type View, workspaceHref } from "@/lib/workspace-url";
-import { ConnectAgentDialog } from "../connect/connect-agent";
+import { AgentsButton } from "../connect/agents-button";
 import { HistoryButtons } from "../history/history-buttons";
 import { ShareMenu } from "../share/share-menu";
 import { ConfirmDialog } from "../shared/confirm-dialog";
@@ -33,7 +33,6 @@ export function TopBar() {
   const { view, setView, play, screens } = useWorkspace();
   const news = useNotice().status !== null;
   const [searching, setSearching] = useState(false);
-  const [connecting, setConnecting] = useState(false);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return;
@@ -78,13 +77,10 @@ export function TopBar() {
           <Play />
         </IconButton>
         <ShareMenu />
-        <IconButton label="Connect an agent" onClick={() => setConnecting(true)}>
-          <Plug />
-        </IconButton>
+        <AgentsButton compact />
         <ThemeMenu />
       </div>
       <SearchDialog open={searching} onOpenChange={setSearching} />
-      <ConnectAgentDialog open={connecting} onOpenChange={setConnecting} />
     </header>
   );
 }

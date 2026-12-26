@@ -9,6 +9,7 @@ const keys = {
   status: ["status"] as const,
   settings: ["settings"] as const,
   updates: ["updates"] as const,
+  agents: ["agents"] as const,
   projects: ["projects"] as const,
   maps: ["map"] as const,
   map: (project: string) => ["map", project] as const,
@@ -55,6 +56,10 @@ export function useChange<Input, Result>(change: (input: Input) => Promise<Resul
   const client = useQueryClient();
   return useMutation({ mutationFn: change, onSuccess: () => refresh(client) });
 }
+
+/** `watch` while someone waits for an agent to connect. */
+export const useAgents = (watch: boolean) =>
+  useQuery({ queryKey: keys.agents, queryFn: api.agents, refetchInterval: watch ? 1500 : 30_000 });
 
 const hour = 60 * 60 * 1000;
 /** The server asks GitHub at most once a day, however often this runs. */
@@ -171,6 +176,7 @@ export function useLiveUpdates() {
       }
       void client.invalidateQueries({ queryKey: keys.projects });
       void client.invalidateQueries({ queryKey: keys.histories });
+      void client.invalidateQueries({ queryKey: keys.agents });
       void client.invalidateQueries({
         queryKey: keys.maps,
         predicate: (query) => changed.has((query.state.data as ProjectMap | undefined)?.project.id ?? ""),

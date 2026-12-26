@@ -46,6 +46,7 @@ export const api = {
   /** Answers when the person is done with the windows of the system. `previous` is null when they cancelled. */
   changeDataFolder: () => request<{ previous: string | null }>("POST", "/data-folder/change"),
 
+  agents: () => request<T.Agent[]>("GET", "/agents"),
   updates: () => request<T.UpdateStatus>("GET", "/updates"),
   checkForUpdates: () => request<T.UpdateStatus>("POST", "/updates/check"),
   installUpdate: () => request<T.UpdateStatus>("POST", "/updates/install"),

@@ -20,6 +20,10 @@ To move one project, **export** it (`crates/core/src/archive.rs`). The file is a
 
 The **sample app** is part of the program: a map and its screenshots in `crates/core/sample`. After changing `scripts/demo`, make them again with `node scripts/demo/render.mjs`.
 
+## Agents
+
+Agents do not stay connected: MCP runs without sessions, so that they survive a restart of the server. `crates/core/src/agents.rs` keeps the name an agent gives when it connects and the time of its last request. Many agents give no name with later requests, so those are matched by their `User-Agent`, and only when one known agent has it. The interface says "Active now" for two minutes after a request.
+
 ## Updates
 
 `crates/server/src/updates.rs` finds out about new versions and keeps track of an update, so the interface and the Mac menu always say the same. The desktop app installs it with Tauri's updater. When a new version changes the format of the database, `Store::open` first keeps a copy in `backups/`.

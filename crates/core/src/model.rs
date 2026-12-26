@@ -105,6 +105,21 @@ pub struct Target {
     pub locked_fields: Vec<String>,
 }
 
+/// A coding agent that has been here.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TS)]
+#[ts(export)]
+#[serde(rename_all = "camelCase")]
+pub struct Agent {
+    /// What it calls itself in the protocol, such as `claude-code`.
+    pub name: String,
+    /// The name for people.
+    pub title: String,
+    pub version: String,
+    pub connected_at: String,
+    /// When it last connected or used a tool.
+    pub last_seen_at: String,
+}
+
 /// A feature area, such as Onboarding or Settings.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, TS)]
 #[ts(export)]

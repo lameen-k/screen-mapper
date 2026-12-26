@@ -17,6 +17,7 @@ Update this file together with the change that alters the status of something.
 - Interface tests in Chromium and WebKit
 - Exporting a project to one file, and importing it
 - Settings, with where the data is, and another data folder in the desktop app
+- A list of the agents that have connected, and a sign that connecting one worked
 - A notice about new versions, and a Mac app that updates itself
 - Access token for hosted use
 - A sample app that opens from the first page

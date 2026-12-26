@@ -375,3 +375,32 @@ async fn the_desktop_app_installs_a_new_version_and_restarts_when_told() {
     // It can be tried again.
     assert_eq!(send(&app, install()).await.0, StatusCode::OK);
 }
+
+#[tokio::test]
+async fn agents_that_connect_are_listed() {
+    let (app, _dir) = app(None);
+    let from = |user_agent: &str, body: Value| {
+        let mut request = request("POST", "/mcp", body);
+        request.headers_mut().insert(header::USER_AGENT, user_agent.parse().unwrap());
+        request
+    };
+    let agents = async || send(&app, request("GET", "/api/agents", Value::Null)).await.1;
+    let call = json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": { "name": "list_projects" } });
+    // The library would fill in its own name.
+    send(&app, from("claude-code/2.1", call.clone())).await;
+    assert_eq!(agents().await, json!([]));
+
+    let hello = json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+        "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": { "name": "claude-code", "version": "2.1" } } });
+    let (status, reply) = send(&app, from("claude-code/2.1", hello)).await;
+    assert_eq!((status, &reply["result"]["serverInfo"]["name"]), (StatusCode::OK, &json!("screen-mapper")), "{reply}");
+    let first = agents().await;
+    assert_eq!((&first[0]["title"], &first[0]["version"]), (&json!("Claude Code"), &json!("2.1")));
+
+    tokio::time::sleep(std::time::Duration::from_millis(3)).await;
+    send(&app, from("claude-code/2.1", call)).await;
+    let later = agents().await;
+    assert_eq!(later.as_array().unwrap().len(), 1);
+    assert_eq!(later[0]["connectedAt"], first[0]["connectedAt"]);
+    assert_ne!(later[0]["lastSeenAt"], first[0]["lastSeenAt"]);
+}

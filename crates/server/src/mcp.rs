@@ -3,14 +3,22 @@
 use std::sync::Arc;
 
 use axum::http::{header, request::Parts};
-use rmcp::handler::server::{router::tool::ToolRouter, tool::Extension, wrapper::Parameters};
-use rmcp::model::{Implementation, ServerCapabilities, ServerConfig};
+use rmcp::handler::server::{
+    router::tool::ToolRouter,
+    tool::{Extension, ToolCallContext},
+    wrapper::Parameters,
+};
+use rmcp::model::{
+    CallToolRequestParams, CallToolResponse, DiscoverResult, Implementation, InitializeRequestParams, InitializeResult,
+    ServerCapabilities, ServerConfig,
+};
+use rmcp::service::RequestContext;
 use rmcp::transport::streamable_http_server::session::local::LocalSessionManager;
 use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService};
-use rmcp::{ServerHandler, tool, tool_handler, tool_router};
+use rmcp::{ErrorData, RoleServer, ServerHandler, tool, tool_handler, tool_router};
 use schemars::JsonSchema;
 use screenmapper_core::model::*;
-use screenmapper_core::{Error, Store};
+use screenmapper_core::{Error, Store, Visitor};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -83,6 +91,21 @@ impl Tools {
         work: impl FnOnce(&Store) -> Result<T, Error> + Send + 'static,
     ) -> Result<T, String> {
         self.state.run(work).await.map_err(|e| e.to_string())
+    }
+
+    /// Keeps who was here, for the list of agents. If that fails, the agent can still work.
+    async fn seen(&self, client: Option<Implementation>, context: &RequestContext<RoleServer>, connected: bool) {
+        let user_agent = context.extensions.get::<Parts>().and_then(|p| p.headers.get(header::USER_AGENT));
+        let mut visitor = Visitor {
+            user_agent: user_agent.and_then(|v| v.to_str().ok()).unwrap_or_default().into(),
+            ..Default::default()
+        };
+        if let Some(client) = client {
+            visitor = Visitor { name: Some(client.name), title: client.title, version: client.version, ..visitor };
+        }
+        if let Err(e) = self.state.run(move |s| s.agent_seen(&visitor, connected)).await {
+            tracing::warn!("Could not remember an agent: {e}");
+        }
     }
 
     #[tool(
@@ -184,6 +207,32 @@ impl Tools {
 
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for Tools {
+    async fn initialize(
+        &self,
+        request: InitializeRequestParams,
+        context: RequestContext<RoleServer>,
+    ) -> Result<InitializeResult, ErrorData> {
+        self.seen(Some(request.client_info.clone()), &context, true).await;
+        context.peer.set_peer_info(request.clone());
+        self.negotiate_initialize(&request)
+    }
+
+    /// How agents connect in newer versions of the protocol, which have no `initialize`.
+    async fn discover(&self, context: RequestContext<RoleServer>) -> Result<DiscoverResult, ErrorData> {
+        self.seen(context.meta.client_info(), &context, true).await;
+        Ok(DiscoverResult::from_server_info(self.supported_protocol_versions().into_owned(), self.get_info()))
+    }
+
+    async fn call_tool(
+        &self,
+        request: CallToolRequestParams,
+        context: RequestContext<RoleServer>,
+    ) -> Result<CallToolResponse, ErrorData> {
+        // Not `context.client_info()`, which makes up a name when the agent gave none.
+        self.seen(context.meta.client_info(), &context, false).await;
+        self.tool_router.call(ToolCallContext::new(self, request, context)).await
+    }
+
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("screen-mapper", env!("CARGO_PKG_VERSION")))

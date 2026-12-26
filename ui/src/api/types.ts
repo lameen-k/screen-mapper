@@ -1,4 +1,5 @@
 export type { Actor } from "./generated/Actor";
+export type { Agent } from "./generated/Agent";
 export type { Change } from "./generated/Change";
 export type { ChangeAction } from "./generated/ChangeAction";
 export type { ChangeEntry } from "./generated/ChangeEntry";

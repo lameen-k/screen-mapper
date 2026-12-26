@@ -2,6 +2,7 @@ use std::io::Cursor;
 
 use tempfile::TempDir;
 
+use crate::Visitor;
 use crate::model::*;
 use crate::{Destination, Error, ImageSize, ShotPlace, Store};
 
@@ -420,8 +421,10 @@ fn data_from_the_first_version_still_opens() {
     let Fixture { store, dir, slug } = f;
     drop(store);
     let db = rusqlite::Connection::open(dir.path().join("screen-mapper.db")).unwrap();
-    db.execute_batch("DROP TABLE settings; DROP TABLE change_items; DROP TABLE changes; PRAGMA user_version = 1;")
-        .unwrap();
+    db.execute_batch(
+        "DROP TABLE agents; DROP TABLE settings; DROP TABLE change_items; DROP TABLE changes; PRAGMA user_version = 1;",
+    )
+    .unwrap();
     drop(db);
 
     let store = Store::open(dir.path()).unwrap();
@@ -836,7 +839,7 @@ fn a_new_format_keeps_a_backup_first() {
     // As the version before this one left it.
     let folder = app.dir.path().to_path_buf();
     let before = app.map();
-    app.store.db().execute_batch("DROP TABLE settings; PRAGMA user_version = 2;").unwrap();
+    app.store.db().execute_batch("DROP TABLE agents; DROP TABLE settings; PRAGMA user_version = 2;").unwrap();
     drop(app.store);
     let store = Store::open(&folder).unwrap();
     assert_eq!(serde_json::to_value(store.map(&app.slug).unwrap()).unwrap(), serde_json::to_value(before).unwrap());
@@ -849,4 +852,38 @@ fn a_new_format_keeps_a_backup_first() {
     drop(store);
     Store::open(&folder).unwrap();
     assert_eq!(std::fs::read_dir(&backups).unwrap().count(), 1);
+}
+
+#[test]
+fn agents_are_remembered_by_name() {
+    let app = fixture();
+    let visit = |name: Option<&str>, user_agent: &str, connected| {
+        let visitor = Visitor { name: name.map(Into::into), user_agent: user_agent.into(), ..Default::default() };
+        app.store.agent_seen(&visitor, connected).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(3));
+        app.store.agents().unwrap()
+    };
+    let titles = |agents: &[Agent]| agents.iter().map(|a| a.title.clone()).collect::<Vec<_>>();
+    // Not known, and no name.
+    assert!(visit(None, "claude/1", false).is_empty());
+    assert!(visit(Some(" \n"), "", true).is_empty());
+
+    let first = visit(Some("claude-code"), "claude/1", true);
+    assert_eq!(titles(&first), ["Claude Code"]);
+    assert_eq!(titles(&visit(Some("codex-mcp-client"), "node", true)), ["Codex", "Claude Code"]);
+
+    // A later request without a name is still from the same agent, which did not connect again.
+    let later = visit(None, "claude/1", false);
+    assert_eq!(titles(&later), ["Claude Code", "Codex"]);
+    assert_eq!(later[0].connected_at, first[0].connected_at);
+    assert!(later[0].last_seen_at > first[0].last_seen_at);
+    assert!(visit(Some("claude-code"), "claude/2", true)[0].connected_at > first[0].connected_at);
+
+    // Two agents that look the same: nobody is guessed.
+    let same = visit(Some("Other Agent"), "node", true);
+    assert_eq!(visit(None, "node", false), same);
+    for n in 0..30 {
+        visit(Some(&format!("agent-{n}")), "", true);
+    }
+    assert_eq!(app.store.agents().unwrap().len(), 20);
 }

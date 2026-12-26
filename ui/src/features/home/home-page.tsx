@@ -1,4 +1,4 @@
-import { Map, Plug, Plus, Settings } from "lucide-react";
+import { Map, Plus, Settings } from "lucide-react";
 import { useState } from "react";
 import { api } from "@/api/client";
 import { useChange, useProjects } from "@/api/queries";
@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { navigate } from "@/lib/router";
 import { workspaceHref } from "@/lib/workspace-url";
-import { ConnectAgentDialog, ConnectInstructions } from "../connect/connect-agent";
+import { AgentsButton } from "../connect/agents-button";
+import { ConnectInstructions } from "../connect/connect-agent";
 import { IconButton } from "../shared/icon-button";
 import { Logo } from "../shared/logo";
 import { ThemeMenu } from "../shared/theme-menu";
@@ -18,16 +19,13 @@ import { ProjectDialog } from "./project-dialog";
 export function HomePage() {
   const { data: projects, error, refetch } = useProjects();
   const [creating, setCreating] = useState(false);
-  const [connecting, setConnecting] = useState(false);
   return (
     <div className="flex h-full flex-col">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
         <Logo className="size-5" />
         <span className="font-semibold">Screen Mapper</span>
         <div className="ml-auto flex items-center gap-1">
-          <Button variant="ghost" size="sm" onClick={() => setConnecting(true)}>
-            <Plug /> Connect an agent
-          </Button>
+          <AgentsButton />
           <ThemeMenu />
           <IconButton label="Settings" onClick={() => navigate("/settings")}>
             <Settings />
@@ -72,7 +70,6 @@ export function HomePage() {
         </div>
       </main>
       {creating && <ProjectDialog project={null} onClose={() => setCreating(false)} />}
-      <ConnectAgentDialog open={connecting} onOpenChange={setConnecting} />
     </div>
   );
 }

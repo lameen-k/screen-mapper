@@ -71,6 +71,7 @@ pub fn routes() -> Router<AppState> {
         .route("/settings", get(settings))
         .route("/data-folder/open", post(open_data_folder))
         .route("/data-folder/change", post(change_data_folder))
+        .route("/agents", get(list_agents))
         .route("/updates", get(updates))
         .route("/updates/check", post(check_for_updates))
         .route("/updates/install", post(install_update))
@@ -130,6 +131,10 @@ async fn open_data_folder(State(state): State<AppState>) -> ApiResult<StatusCode
 async fn change_data_folder(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let changed = state.change_data_folder().await?;
     Ok(Json(json!({ "previous": changed.map(|c| c.previous.to_string_lossy().into_owned()) })))
+}
+
+async fn list_agents(State(state): State<AppState>) -> ApiResult<Json<Vec<Agent>>> {
+    Ok(Json(state.run(Store::agents).await?))
 }
 
 async fn updates(State(state): State<AppState>) -> Json<UpdateStatus> {

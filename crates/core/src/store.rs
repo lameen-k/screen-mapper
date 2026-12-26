@@ -55,6 +55,12 @@ pub(crate) const MIGRATIONS: &[&str] = &[
     CREATE INDEX change_items_by_item ON change_items(item_id);
 ",
     "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);",
+    "
+    CREATE TABLE agents (
+        name TEXT PRIMARY KEY, title TEXT NOT NULL, version TEXT NOT NULL, user_agent TEXT NOT NULL,
+        connected_at TEXT NOT NULL, last_seen_at TEXT NOT NULL
+    );
+",
 ];
 
 pub(crate) const DATABASE: &str = "screen-mapper.db";
