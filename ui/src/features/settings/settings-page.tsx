@@ -1,7 +1,7 @@
 import { ArrowLeft, FolderOpen, FolderSync } from "lucide-react";
 import type { ReactNode } from "react";
 import { api } from "@/api/client";
-import { useChange, useChangeDataFolder, useSettings, useStatus } from "@/api/queries";
+import { useChange, useChangeDataFolder, useSettings } from "@/api/queries";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { goBack } from "@/lib/router";
@@ -9,12 +9,12 @@ import { setTheme, type Theme, useTheme } from "@/lib/theme";
 import { CopyField } from "../shared/copy-field";
 import { IconButton } from "../shared/icon-button";
 import { OptionSelect } from "../shared/option-select";
+import { About } from "./about";
 
 const themes: Record<Theme, string> = { light: "Light", dark: "Dark", system: "Same as the system" };
 
 export function SettingsPage() {
   const theme = useTheme();
-  const version = useStatus().data?.version;
   return (
     <div className="flex h-full flex-col">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
@@ -39,7 +39,9 @@ export function SettingsPage() {
           <Section title="Advanced">
             <OtherFolder />
           </Section>
-          {version && <p className="text-xs text-muted-foreground">Screen Mapper {version}</p>}
+          <Section title="About">
+            <About />
+          </Section>
         </div>
       </main>
     </div>

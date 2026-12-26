@@ -1,5 +1,7 @@
 import { expect, test } from "./fixture";
 
+const links = { project: "https://example.com", releases: "https://example.com/releases", reportProblem: "https://example.com/new", licenses: null };
+
 test("the settings show where the data is, and change the theme", async ({ app, page }) => {
   await page.goto(app.url);
   await page.getByRole("button", { name: "Settings" }).click();
@@ -42,7 +44,7 @@ test("the desktop app changes the data folder", async ({ app, page }) => {
   let folder = "/maps";
   let answer: string | null = null;
   await page.route("**/api/settings", (route) =>
-    route.fulfill({ json: { dataFolder: folder, canOpenDataFolder: true, canChangeDataFolder: true } }),
+    route.fulfill({ json: { dataFolder: folder, canOpenDataFolder: true, canChangeDataFolder: true, links } }),
   );
   await page.route("**/api/data-folder/change", (route) => {
     if (answer) folder = "/disk/maps";
@@ -62,7 +64,7 @@ test("the desktop app changes the data folder", async ({ app, page }) => {
 });
 
 test("the desktop app's button opens the data folder", async ({ app, page }) => {
-  await page.route("**/api/settings", (route) => route.fulfill({ json: { dataFolder: "/maps", canOpenDataFolder: true, canChangeDataFolder: false } }));
+  await page.route("**/api/settings", (route) => route.fulfill({ json: { dataFolder: "/maps", canOpenDataFolder: true, canChangeDataFolder: false, links } }));
   let opened = 0;
   await page.route("**/api/data-folder/open", (route) => {
     opened += 1;
@@ -71,4 +73,20 @@ test("the desktop app's button opens the data folder", async ({ app, page }) => 
   await page.goto(`${app.url}/settings`);
   await page.getByRole("button", { name: "Open data folder" }).click();
   await expect.poll(() => opened).toBe(1);
+});
+
+test("the project can be found from the settings, in a new window", async ({ app, page, context }) => {
+  // Nothing is asked of GitHub while testing.
+  await context.route("https://github.com/**", (route) => route.fulfill({ body: "GitHub" }));
+  await page.goto(`${app.url}/settings`);
+  const about = page.getByRole("region", { name: "About" });
+  await expect(about.getByText(/^Screen Mapper \d+\.\d+\.\d+/)).toBeVisible();
+  await expect(about.getByRole("link", { name: "What's new" })).toHaveAttribute("href", /\/screen-mapper\/releases$/);
+
+  const opened = context.waitForEvent("page");
+  await about.getByRole("link", { name: "Report a problem" }).click();
+  const issue = new URL((await opened).url());
+  expect(issue.pathname).toMatch(/\/issues\/new$/);
+  expect(issue.searchParams.get("where")).toMatch(/^\d+\.\d+\.\d+, program on /);
+  await expect(page).toHaveURL(`${app.url}/settings`);
 });

@@ -10,12 +10,14 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use screenmapper_server::{AppState, DEFAULT_PORT, serve};
+use screenmapper_server::{AppState, DEFAULT_PORT, links, serve};
 use tauri::image::Image;
+#[cfg(target_os = "macos")]
+use tauri::menu::HELP_SUBMENU_ID;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::webview::DownloadEvent;
-use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::webview::{DownloadEvent, NewWindowResponse};
+use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_opener::OpenerExt;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -41,10 +43,11 @@ fn main() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show_window(app)))
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init())
+        // Its own handling of links needs a permission that our page, served over HTTP, does not have.
+        .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
         .setup(|app| {
             #[cfg(target_os = "macos")]
-            add_settings_to_menu(app.handle())?;
+            complete_menu(app.handle())?;
             // Starting may ask the person something, and waiting for an answer here would block the windows.
             let app = app.handle().clone();
             std::thread::spawn(move || start(&app));
@@ -54,9 +57,9 @@ fn main() {
         .on_menu_event(|app, event| match event.id().as_ref() {
             "show" => show_window(app),
             "settings" | "tray-settings" => show_settings(app),
-            "browser" => {
-                let _ = app.opener().open_url(address(), None::<&str>);
-            }
+            "browser" => open_in_browser(app, &address()),
+            "project" => open_in_browser(app, links::PROJECT),
+            "problem" => open_in_browser(app, &links::report_problem(true)),
             "quit" => app.exit(0),
             _ => {}
         })
@@ -155,6 +158,7 @@ fn show_window(app: &AppHandle) {
         return;
     }
     let Ok(url) = address().parse() else { return };
+    let (opener, page_opener) = (app.clone(), app.clone());
     let window = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::External(url))
         .title(NAME)
         .inner_size(1440.0, 900.0)
@@ -162,7 +166,21 @@ fn show_window(app: &AppHandle) {
         // Lets screenshots be dropped onto the page.
         .disable_drag_drop_handler()
         // `blob:` is how the page hands over a file to save.
-        .on_navigation(|url| url.scheme() == "blob" || url.as_str().starts_with(&format!("{}/", address())))
+        .on_navigation(move |url| {
+            let stays = url.scheme() == "blob" || is_ours(url);
+            // Links to elsewhere belong in the person's own browser. WebKit asks here first, also for a new window.
+            if !stays && url.scheme() == "https" {
+                open_in_browser(&opener, url.as_str());
+            }
+            stays
+        })
+        // One of our own pages in a new window, such as the licences.
+        .on_new_window(move |url, _| {
+            if is_ours(&url) {
+                open_in_browser(&page_opener, url.as_str());
+            }
+            NewWindowResponse::Deny
+        })
         .on_download(|webview, event| {
             match event {
                 DownloadEvent::Requested { destination, .. } => {
@@ -190,13 +208,29 @@ fn show_settings(app: &AppHandle) {
     }
 }
 
-/// Where Mac apps have it: in the app's own menu, below About, with ⌘,.
+fn is_ours(url: &Url) -> bool {
+    url.as_str().starts_with(&format!("{}/", address()))
+}
+
+fn open_in_browser(app: &AppHandle, url: &str) {
+    if let Err(error) = app.opener().open_url(url, None::<&str>) {
+        eprintln!("{url} could not be opened: {error}");
+    }
+}
+
+/// Adds Settings where Mac apps have it, in the app's own menu below About, and fills the Help menu.
 #[cfg(target_os = "macos")]
-fn add_settings_to_menu(app: &AppHandle) -> tauri::Result<()> {
+fn complete_menu(app: &AppHandle) -> tauri::Result<()> {
     let Some(menu) = app.menu() else { return Ok(()) };
     if let Some(own) = menu.items()?.first().and_then(|item| item.as_submenu()) {
         let settings = MenuItem::with_id(app, "settings", "Settings…", true, Some("Cmd+,"))?;
         own.insert_items(&[&settings, &PredefinedMenuItem::separator(app)?], 2)?;
+    }
+    if let Some(help) = menu.get(HELP_SUBMENU_ID).as_ref().and_then(|item| item.as_submenu()) {
+        help.append_items(&[
+            &MenuItem::with_id(app, "project", "Screen Mapper on GitHub", true, None::<&str>)?,
+            &MenuItem::with_id(app, "problem", "Report a problem", true, None::<&str>)?,
+        ])?;
     }
     Ok(())
 }

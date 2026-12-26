@@ -11,6 +11,13 @@ use crate::api::error_body;
 #[allow_missing = true]
 struct Assets;
 
+const LICENSES: &str = "third-party-licenses.txt";
+
+/// Only releases have the licences of what they are built with, see `scripts/licenses.mjs`.
+pub fn licenses() -> Option<String> {
+    Assets::get(LICENSES).map(|_| format!("/{LICENSES}"))
+}
+
 pub async fn serve(uri: Uri) -> Response {
     let path = uri.path().trim_start_matches('/');
     if path.starts_with("api/") {

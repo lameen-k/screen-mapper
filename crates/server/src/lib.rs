@@ -3,6 +3,7 @@
 mod api;
 mod auth;
 mod desktop;
+pub mod links;
 mod mcp;
 #[cfg(test)]
 mod tests;

@@ -19,7 +19,7 @@ use tokio_stream::wrappers::BroadcastStream;
 use tokio_stream::{Stream, StreamExt};
 use tokio_util::io::ReaderStream;
 
-use crate::{AppState, auth};
+use crate::{AppState, auth, links, ui};
 
 /// Far more than a project needs, and still an end for something that never stops sending.
 const MAX_PROJECT_BYTES: u64 = 4 * 1024 * 1024 * 1024;
@@ -101,6 +101,12 @@ async fn settings(State(state): State<AppState>) -> Json<Value> {
         "dataFolder": state.data.read().await.folder.to_string_lossy(),
         "canOpenDataFolder": state.desktop.is_some(),
         "canChangeDataFolder": state.desktop.as_ref().is_some_and(|d| d.can_change_data_folder()),
+        "links": {
+            "project": links::PROJECT,
+            "releases": links::releases(),
+            "reportProblem": links::report_problem(state.desktop.is_some()),
+            "licenses": ui::licenses(),
+        },
     }))
 }
 
@@ -329,14 +335,7 @@ async fn export_file(State(state): State<AppState>, Path(project): Path<String>)
     let (project, file) = state.run(move |s| s.export_file(&project)).await?;
     let size = file.metadata().map_err(Error::from)?.len();
     // A slug can have letters of any language, which a header cannot.
-    let name: String = project
-        .slug
-        .bytes()
-        .map(|b| match b {
-            b if b.is_ascii_alphanumeric() || b == b'-' => char::from(b).to_string(),
-            b => format!("%{b:02X}"),
-        })
-        .collect();
+    let name = links::encode(&project.slug);
     let headers = [
         (header::CONTENT_TYPE, "application/octet-stream".to_string()),
         (header::CONTENT_LENGTH, size.to_string()),

@@ -40,4 +40,12 @@ export interface ServerSettings {
   canOpenDataFolder: boolean;
   /** Only the desktop app, and not when something else decides the folder. */
   canChangeDataFolder: boolean;
+  links: {
+    project: string;
+    releases: string;
+    /** A new issue with the version filled in. */
+    reportProblem: string;
+    /** Of the software it is built with. Only releases have it. */
+    licenses: string | null;
+  };
 }

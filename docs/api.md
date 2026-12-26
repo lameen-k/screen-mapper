@@ -10,7 +10,7 @@ If the server has a token, send `Authorization: Bearer <token>`. Browsers `POST 
 
 | Method and path | Body | Returns |
 |---|---|---|
-| `GET /api/settings` | | `{"dataFolder", "canOpenDataFolder", "canChangeDataFolder"}` |
+| `GET /api/settings` | | `{"dataFolder", "canOpenDataFolder", "canChangeDataFolder", "links"}` |
 | `POST /api/data-folder/open` | | 204. Shows the data folder on the computer the desktop app runs on. 409 from any other server |
 | `POST /api/data-folder/change` | | `{"previous"}`: the folder used until now, or null if the person cancelled. Asks the person in windows of the desktop app and answers when they are done. 409 from any other server |
 | `GET /api/projects` | | `ProjectSummary[]`, most recently updated first |

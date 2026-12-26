@@ -199,8 +199,11 @@ fn desktop(person: &Person) -> (Router, TempDir) {
 async fn only_the_desktop_app_opens_or_changes_the_data_folder() {
     let (program, dir) = app(None);
     let (_, settings) = send(&program, request("GET", "/api/settings", Value::Null)).await;
-    let folder = dir.path().to_string_lossy();
-    assert_eq!(settings, json!({ "dataFolder": folder, "canOpenDataFolder": false, "canChangeDataFolder": false }));
+    assert_eq!(settings["dataFolder"], json!(dir.path().to_string_lossy()));
+    assert_eq!((&settings["canOpenDataFolder"], &settings["canChangeDataFolder"]), (&json!(false), &json!(false)));
+    let report = settings["links"]["reportProblem"].as_str().unwrap();
+    let version = env!("CARGO_PKG_VERSION").replace('.', "%2E");
+    assert!(report.contains(&format!("template=bug.yml&where={version}%2C%20program%20on%20")), "{report}");
     for path in ["/api/data-folder/open", "/api/data-folder/change"] {
         let (status, _) = send(&program, request("POST", path, Value::Null)).await;
         assert_eq!(status, StatusCode::CONFLICT);
