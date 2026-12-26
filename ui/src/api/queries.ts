@@ -3,11 +3,12 @@ import { useEffect } from "react";
 import { toast } from "sonner";
 import { describeChange } from "@/logic/history";
 import { ApiError, api } from "./client";
-import type { ChangeEvent, ProjectMap, ScreenPosition } from "./types";
+import type { ChangeEvent, ProjectMap, ScreenPosition, UpdateStatus } from "./types";
 
 const keys = {
   status: ["status"] as const,
   settings: ["settings"] as const,
+  updates: ["updates"] as const,
   projects: ["projects"] as const,
   maps: ["map"] as const,
   map: (project: string) => ["map", project] as const,
@@ -54,6 +55,24 @@ export function useChange<Input, Result>(change: (input: Input) => Promise<Resul
   const client = useQueryClient();
   return useMutation({ mutationFn: change, onSuccess: () => refresh(client) });
 }
+
+const hour = 60 * 60 * 1000;
+/** The server asks GitHub at most once a day, however often this runs. */
+export const useUpdates = () =>
+  useQuery({
+    queryKey: keys.updates,
+    queryFn: api.updates,
+    refetchInterval: ({ state }) => (state.data?.stage === "downloading" ? 400 : hour),
+  });
+
+function useUpdateChange<Input>(change: (input: Input) => Promise<UpdateStatus>) {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: change, onSuccess: (status) => client.setQueryData(keys.updates, status) });
+}
+export const useCheckDaily = () => useUpdateChange(api.checkDaily);
+export const useCheckForUpdates = () => useUpdateChange<void>(api.checkForUpdates);
+export const useInstallUpdate = () => useUpdateChange<void>(api.installUpdate);
+export const useRestartUpdate = () => useMutation({ mutationFn: api.restartUpdate });
 
 /** Lets the person choose another data folder. Everything on screen may be different after it. */
 export function useChangeDataFolder() {

@@ -20,6 +20,11 @@ pub trait Desktop: Send + Sync {
     fn confirm(&self, question: &str, details: &str, yes: &str) -> bool;
     /// Used from the next start on. Kept outside the data folder.
     fn remember_data_folder(&self, folder: &Path) -> Outcome<()>;
+    fn can_install_updates(&self) -> bool;
+    /// Downloads the version in the manifest, checks that it comes from us and puts it in place of this one.
+    /// Tells how much has arrived, in percent.
+    fn install_update(&self, manifest: &str, arrived: &dyn Fn(u8)) -> Outcome<()>;
+    fn restart(&self);
 }
 
 /// The folder used until now, for the person to delete when they want.

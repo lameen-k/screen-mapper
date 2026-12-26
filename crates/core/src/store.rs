@@ -54,6 +54,7 @@ pub(crate) const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX change_items_by_item ON change_items(item_id);
 ",
+    "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);",
 ];
 
 pub(crate) const DATABASE: &str = "screen-mapper.db";
@@ -274,6 +275,24 @@ fn known_targets(map: &ProjectMap, ids: &Option<Vec<String>>) -> Result<()> {
     }
 }
 
+/// A copy of the database as it was before a new version changes its format. Screenshots do not change.
+fn keep_backup(db: &Db, dir: &Path) -> Result<()> {
+    let folder = dir.join("backups");
+    std::fs::create_dir_all(&folder)?;
+    let file = folder.join(format!("before-format-{}.db", MIGRATIONS.len()));
+    if file.exists() {
+        return Ok(());
+    }
+    // Under another name until it is complete.
+    let draft = file.with_extension("new");
+    if draft.exists() {
+        std::fs::remove_file(&draft)?;
+    }
+    let Some(name) = draft.to_str() else { return invalid("The name of the data folder cannot be used") };
+    db.execute("VACUUM INTO ?1", [name])?;
+    Ok(std::fs::rename(&draft, &file)?)
+}
+
 impl Store {
     pub fn open(dir: &Path) -> Result<Self> {
         let images = dir.join(IMAGES);
@@ -284,6 +303,9 @@ impl Store {
         let done = db.query_row("PRAGMA user_version", [], |r| r.get::<_, u32>(0))? as usize;
         if done > MIGRATIONS.len() {
             return invalid("This data folder was made by a newer version of Screen Mapper. Update the app to open it");
+        }
+        if done > 0 && done < MIGRATIONS.len() {
+            keep_backup(&db, dir)?;
         }
         for (index, migration) in MIGRATIONS.iter().enumerate().skip(done) {
             let tx = db.transaction()?;
@@ -324,6 +346,18 @@ impl Store {
         tx.commit()?;
         self.delete_files(unused.iter());
         Ok(result)
+    }
+
+    // ---- Settings of the server, not of a project ----
+
+    pub fn setting(&self, key: &str) -> Result<Option<String>> {
+        let found = self.db().query_row("SELECT value FROM settings WHERE key = ?1", [key], |r| r.get(0)).optional();
+        Ok(found?)
+    }
+
+    pub fn set_setting(&self, key: &str, value: &str) -> Result<()> {
+        self.db().execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)", [key, value])?;
+        Ok(())
     }
 
     /// The project an item belongs to.

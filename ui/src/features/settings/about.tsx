@@ -1,8 +1,11 @@
 import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
-import { useSettings, useStatus } from "@/api/queries";
+import { useCheckDaily, useCheckForUpdates, useSettings, useStatus, useUpdates } from "@/api/queries";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { UpdateAction, updateText } from "../updates/update-action";
 
 /** Which version this is, and where to find the project. */
 export function About() {
@@ -20,6 +23,38 @@ export function About() {
         <OutsideLink href={links.reportProblem}>Report a problem</OutsideLink>
         <OutsideLink href={links.releases}>What's new</OutsideLink>
         {links.licenses && <OutsideLink href={links.licenses}>Licenses</OutsideLink>}
+      </div>
+      <Updates />
+    </div>
+  );
+}
+
+function Updates() {
+  const { data: status } = useUpdates();
+  const check = useCheckForUpdates();
+  const daily = useCheckDaily();
+  if (!status?.canCheck) return null;
+  return (
+    <div className="grid gap-4 border-t pt-4">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p aria-live="polite">{status.available ? updateText(status) : check.isSuccess ? "You are up to date" : "New versions"}</p>
+          {status.problem && <p className="text-muted-foreground">The update did not work: {status.problem}</p>}
+        </div>
+        {status.available ? (
+          <UpdateAction status={status} />
+        ) : (
+          <Button variant="outline" size="sm" disabled={check.isPending} onClick={() => check.mutate()}>
+            {check.isPending ? "Checking…" : "Check now"}
+          </Button>
+        )}
+      </div>
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <Label htmlFor="check-daily">Check once a day</Label>
+          <p className="mt-1 text-xs text-muted-foreground">Asks GitHub for the newest version. Nothing about you or your projects is sent.</p>
+        </div>
+        <Switch id="check-daily" checked={status.daily} disabled={daily.isPending} onCheckedChange={(on) => daily.mutate(on)} />
       </div>
     </div>
   );

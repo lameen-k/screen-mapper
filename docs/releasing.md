@@ -25,6 +25,21 @@ macOS blocks downloaded apps that Apple has not checked. The workflow signs and 
 | `APPLE_PASSWORD` | An app-specific password from account.apple.com, not the account's own |
 | `APPLE_TEAM_ID` | The ten characters in the brackets above |
 
+## The key for updates
+
+The Mac app updates itself only to a file signed with our own key. This is separate from Apple's certificate. Make it once:
+
+```sh
+pnpm --filter desktop tauri signer generate -w ~/screen-mapper-updates.key
+```
+
+- Put the contents of `screen-mapper-updates.key.pub` in `plugins.updater.pubkey` in `apps/desktop/src-tauri/tauri.conf.json`. It is not a secret.
+- Save the private key and its password as the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, and in a password manager. Then delete the file.
+
+Never lose or replace this key: apps that are already installed would refuse every later update. While `pubkey` is empty, the Mac app offers a download instead.
+
+Publishing the release makes `latest.json` public, and from then on every installed Screen Mapper offers the new version.
+
 ## The Homebrew cask
 
 `Casks/screen-mapper.rb` in the tap:
@@ -38,6 +53,8 @@ cask "screen-mapper" do
   name "Screen Mapper"
   desc "Map of a mobile app's screens and navigation"
   homepage "https://github.com/lameen-k/screen-mapper"
+
+  auto_updates true
 
   app "Screen Mapper.app"
 

@@ -8,6 +8,7 @@ mod mcp;
 #[cfg(test)]
 mod tests;
 mod ui;
+mod updates;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -22,6 +23,7 @@ use tokio::sync::{RwLock, broadcast};
 
 pub use desktop::Desktop;
 pub use screenmapper_core::{Store, default_data_dir};
+pub use updates::{How, Stage, UpdateStatus};
 
 pub const DEFAULT_PORT: u16 = 4747;
 /// Screenshots and JSON. A project to import may be larger, see `api::import_project`.
@@ -38,6 +40,7 @@ pub struct AppState {
     data: Arc<RwLock<Data>>,
     desktop: Option<Arc<dyn Desktop>>,
     changing_folder: Arc<Mutex<()>>,
+    updates: Arc<updates::Updates>,
     events: broadcast::Sender<ChangeEvent>,
     token: Option<Arc<str>>,
 }
@@ -51,6 +54,7 @@ impl AppState {
             })),
             desktop: None,
             changing_folder: Arc::default(),
+            updates: Arc::new(updates::Updates::from_environment()),
             events: broadcast::channel(256).0,
             token: token.filter(|t| !t.is_empty()).map(Into::into),
         })

@@ -19,7 +19,7 @@ use tokio_stream::wrappers::BroadcastStream;
 use tokio_stream::{Stream, StreamExt};
 use tokio_util::io::ReaderStream;
 
-use crate::{AppState, auth, links, ui};
+use crate::{AppState, UpdateStatus, auth, links, ui};
 
 /// Far more than a project needs, and still an end for something that never stops sending.
 const MAX_PROJECT_BYTES: u64 = 4 * 1024 * 1024 * 1024;
@@ -71,6 +71,10 @@ pub fn routes() -> Router<AppState> {
         .route("/settings", get(settings))
         .route("/data-folder/open", post(open_data_folder))
         .route("/data-folder/change", post(change_data_folder))
+        .route("/updates", get(updates).patch(check_daily))
+        .route("/updates/check", post(check_for_updates))
+        .route("/updates/install", post(install_update))
+        .route("/updates/restart", post(restart_after_update))
         .route("/events", get(events))
         .route("/sample", post(create_sample))
         .route("/import", post(import_project))
@@ -126,6 +130,34 @@ async fn open_data_folder(State(state): State<AppState>) -> ApiResult<StatusCode
 async fn change_data_folder(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let changed = state.change_data_folder().await?;
     Ok(Json(json!({ "previous": changed.map(|c| c.previous.to_string_lossy().into_owned()) })))
+}
+
+async fn updates(State(state): State<AppState>) -> ApiResult<Json<UpdateStatus>> {
+    Ok(Json(state.updates().await?))
+}
+
+#[derive(Deserialize)]
+struct Daily {
+    daily: bool,
+}
+
+async fn check_daily(State(state): State<AppState>, Body(input): Body<Daily>) -> ApiResult<Json<UpdateStatus>> {
+    Ok(Json(state.check_daily(input.daily).await?))
+}
+
+async fn check_for_updates(State(state): State<AppState>) -> ApiResult<Json<UpdateStatus>> {
+    state.check_for_updates().await.map(Json).map_err(|e| ApiError(StatusCode::BAD_GATEWAY, e))
+}
+
+/// Takes no version or address: only our own signed releases can be installed.
+async fn install_update(State(state): State<AppState>) -> ApiResult<Json<UpdateStatus>> {
+    state.install_update().map_err(|e| ApiError(StatusCode::CONFLICT, e))?;
+    Ok(Json(state.updates().await?))
+}
+
+async fn restart_after_update(State(state): State<AppState>) -> ApiResult<StatusCode> {
+    state.restart_after_update().map_err(|e| ApiError(StatusCode::CONFLICT, e))?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// Runs a change to a project, then tells everyone watching.

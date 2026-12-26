@@ -4,6 +4,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod data_folder;
+mod updates;
 
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -25,13 +26,9 @@ use tokio::net::{TcpListener, TcpStream};
 use data_folder::Windows;
 
 const WINDOW: &str = "main";
-/// Opens the Settings page the way the page itself does, so that nothing reloads and going back works.
-const SHOW_SETTINGS: &str = r#"
-if (location.pathname !== "/settings") {
-    history.pushState({ inApp: true }, "", "/settings");
-    dispatchEvent(new PopStateEvent("popstate"));
-}
-"#;
+/// The running server, to stop it before the next version starts.
+struct Server(tauri::async_runtime::JoinHandle<()>);
+
 /// Until the server answers there is nothing to show.
 static READY: AtomicBool = AtomicBool::new(false);
 /// `pnpm desktop` has a port, a data folder and a name of its own, so that it never touches the maps
@@ -43,6 +40,7 @@ fn main() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show_window(app)))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         // Its own handling of links needs a permission that our page, served over HTTP, does not have.
         .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
         .setup(|app| {
@@ -56,7 +54,12 @@ fn main() {
         // For the menu at the top of the screen and the one in the menu bar.
         .on_menu_event(|app, event| match event.id().as_ref() {
             "show" => show_window(app),
-            "settings" | "tray-settings" => show_settings(app),
+            "settings" | "tray-settings" => show_page(app, "/settings"),
+            "updates" => {
+                // Asks GitHub and then the person, and neither may block the windows.
+                let app = app.clone();
+                std::thread::spawn(move || updates::check(&app));
+            }
             "browser" => open_in_browser(app, &address()),
             "project" => open_in_browser(app, links::PROJECT),
             "problem" => open_in_browser(app, &links::report_problem(true)),
@@ -121,11 +124,13 @@ async fn start_server(app: &AppHandle) -> Result<bool, String> {
     };
     let Some(folder) = data_folder::find(app)? else { return Ok(false) };
     let state = AppState::new(folder, None).map_err(|e| e.to_string())?.with_desktop(Windows(app.clone()));
-    tauri::async_runtime::spawn(async move {
+    app.manage(state.clone());
+    let server = tauri::async_runtime::spawn(async move {
         if let Err(e) = serve(listener, state).await {
             eprintln!("The server stopped: {e}");
         }
     });
+    app.manage(Server(server));
     Ok(true)
 }
 
@@ -201,11 +206,35 @@ fn show_window(app: &AppHandle) {
     }
 }
 
-fn show_settings(app: &AppHandle) {
-    show_window(app);
-    if let Some(window) = app.get_webview_window(WINDOW) {
-        let _ = window.eval(SHOW_SETTINGS);
-    }
+/// Goes to a page the way the interface itself does, so that nothing reloads and going back works.
+fn show_page(app: &AppHandle, path: &'static str) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        show_window(&handle);
+        if let Some(window) = handle.get_webview_window(WINDOW) {
+            let _ = window.eval(format!(
+                r#"if (location.pathname !== "{path}") {{
+                    history.pushState({{ inApp: true }}, "", "{path}");
+                    dispatchEvent(new PopStateEvent("popstate"));
+                }}"#
+            ));
+        }
+    });
+}
+
+/// Starts the version that is installed now. The port has to be free by then, because the new one would
+/// otherwise take this one for a server somebody started in a terminal.
+fn restart(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        // Lets the page that asked get its answer.
+        std::thread::sleep(Duration::from_millis(300));
+        if let Some(server) = app.try_state::<Server>() {
+            server.0.abort();
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        app.request_restart();
+    });
 }
 
 fn is_ours(url: &Url) -> bool {
@@ -218,13 +247,14 @@ fn open_in_browser(app: &AppHandle, url: &str) {
     }
 }
 
-/// Adds Settings where Mac apps have it, in the app's own menu below About, and fills the Help menu.
+/// Adds updates and Settings where Mac apps have them, in the app's own menu below About, and fills the Help menu.
 #[cfg(target_os = "macos")]
 fn complete_menu(app: &AppHandle) -> tauri::Result<()> {
     let Some(menu) = app.menu() else { return Ok(()) };
     if let Some(own) = menu.items()?.first().and_then(|item| item.as_submenu()) {
+        own.insert(&MenuItem::with_id(app, "updates", "Check for updates…", true, None::<&str>)?, 1)?;
         let settings = MenuItem::with_id(app, "settings", "Settings…", true, Some("Cmd+,"))?;
-        own.insert_items(&[&settings, &PredefinedMenuItem::separator(app)?], 2)?;
+        own.insert_items(&[&settings, &PredefinedMenuItem::separator(app)?], 3)?;
     }
     if let Some(help) = menu.get(HELP_SUBMENU_ID).as_ref().and_then(|item| item.as_submenu()) {
         help.append_items(&[

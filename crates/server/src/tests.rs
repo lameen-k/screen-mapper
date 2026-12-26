@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 use tower::ServiceExt;
 
+use crate::updates::Updates;
 use crate::{AppState, Desktop, Store, router};
 
 fn app(token: Option<&str>) -> (Router, TempDir) {
@@ -187,6 +188,17 @@ impl Desktop for Person {
         self.saw(format!("remembered {}", folder.display()));
         if self.cannot_save { Err("no room".into()) } else { Ok(()) }
     }
+    fn can_install_updates(&self) -> bool {
+        true
+    }
+    fn install_update(&self, _manifest: &str, arrived: &dyn Fn(u8)) -> Result<(), String> {
+        arrived(40);
+        self.saw("installed");
+        if self.cannot_save { Err("no room".into()) } else { Ok(()) }
+    }
+    fn restart(&self) {
+        self.saw("restarted");
+    }
 }
 
 fn desktop(person: &Person) -> (Router, TempDir) {
@@ -264,4 +276,106 @@ async fn changing_the_data_folder_takes_everything_along() {
     assert_eq!(send(&app, change()).await.0, StatusCode::OK);
     assert!(person.seen.lock().unwrap()[0].contains("Trailhead, last changed 20"));
     assert_eq!(send(&app, projects()).await.1.as_array().unwrap().len(), 2);
+}
+
+/// Stands in for GitHub. Counts how often it is asked.
+async fn releases(body: &'static str) -> (String, Arc<Mutex<u32>>) {
+    let asked = Arc::new(Mutex::new(0));
+    let count = asked.clone();
+    let page = Router::new().route(
+        "/latest.json",
+        axum::routing::get(move || async move {
+            *count.lock().unwrap() += 1;
+            body
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = format!("http://{}/latest.json", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, page).await.unwrap() });
+    (address, asked)
+}
+
+fn with_updates(manifest: Option<String>, person: Option<&Person>) -> (Router, TempDir) {
+    let dir = tempfile::tempdir().unwrap();
+    let mut state = AppState::new(dir.path().into(), None).unwrap();
+    state.updates = Arc::new(Updates::new(manifest));
+    if let Some(person) = person {
+        state = state.with_desktop(person.clone());
+    }
+    (router(state), dir)
+}
+
+#[tokio::test]
+async fn new_versions_are_noticed_once_a_day() {
+    let status = || request("GET", "/api/updates", Value::Null);
+    let check = || request("POST", "/api/updates/check", Value::Null);
+    let (address, asked) = releases(r#"{ "version": "99.1.0", "platforms": {} }"#).await;
+    let (app, _dir) = with_updates(Some(address), None);
+    let (_, first) = send(&app, status()).await;
+    assert_eq!((&first["available"], &first["how"]), (&json!("99.1.0"), &json!("download")));
+    send(&app, status()).await;
+    assert_eq!(*asked.lock().unwrap(), 1);
+    send(&app, check()).await;
+    assert_eq!(*asked.lock().unwrap(), 2);
+    // Only the desktop app installs.
+    let (code, _) = send(&app, request("POST", "/api/updates/install", Value::Null)).await;
+    assert_eq!(code, StatusCode::CONFLICT);
+
+    // Turned off: only when asked, and it stays off.
+    let (address, asked) = releases(r#"{ "version": "0.0.1" }"#).await;
+    let (app, _dir) = with_updates(Some(address), None);
+    let (_, off) = send(&app, request("PATCH", "/api/updates", json!({ "daily": false }))).await;
+    assert_eq!(off["daily"], false);
+    let (_, quiet) = send(&app, status()).await;
+    assert_eq!((*asked.lock().unwrap(), &quiet["daily"]), (0, &json!(false)));
+    let (_, older) = send(&app, check()).await;
+    assert_eq!((*asked.lock().unwrap(), &older["available"]), (1, &Value::Null));
+
+    // A failure is only told to someone who asked.
+    for body in ["<html>", r#"{ "version": "new" }"#] {
+        let (address, _) = releases(body).await;
+        let (app, _dir) = with_updates(Some(address), None);
+        assert_eq!(send(&app, status()).await.0, StatusCode::OK);
+        assert_eq!(send(&app, check()).await.0, StatusCode::BAD_GATEWAY);
+    }
+    let (app, _dir) = with_updates(None, None);
+    assert_eq!(send(&app, status()).await.1["canCheck"], false);
+    assert_eq!(send(&app, check()).await.0, StatusCode::BAD_GATEWAY);
+}
+
+#[tokio::test]
+async fn the_desktop_app_installs_a_new_version_and_restarts_when_told() {
+    let install = || request("POST", "/api/updates/install", Value::Null);
+    let restart = || request("POST", "/api/updates/restart", Value::Null);
+    let settled = async |app: &Router| {
+        for _ in 0..100 {
+            let (_, status) = send(app, request("GET", "/api/updates", Value::Null)).await;
+            if status["stage"] != "downloading" {
+                return status;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        panic!("it never ended");
+    };
+    let (address, _) = releases(r#"{ "version": "99.1.0" }"#).await;
+    let person = Person::default();
+    let (app, _dir) = with_updates(Some(address.clone()), Some(&person));
+    // Nothing is known yet.
+    assert_eq!(send(&app, install()).await.0, StatusCode::CONFLICT);
+    assert_eq!(settled(&app).await["how"], "install");
+    assert_eq!(send(&app, restart()).await.0, StatusCode::CONFLICT);
+    assert_eq!(send(&app, install()).await.0, StatusCode::OK);
+    assert_eq!(settled(&app).await["stage"], "ready");
+    assert_eq!(*person.seen.lock().unwrap(), ["installed"]);
+    assert_eq!(send(&app, restart()).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(*person.seen.lock().unwrap(), ["installed", "restarted"]);
+
+    let person = Person { cannot_save: true, ..Default::default() };
+    let (app, _dir) = with_updates(Some(address), Some(&person));
+    settled(&app).await;
+    send(&app, install()).await;
+    let failed = settled(&app).await;
+    assert_eq!((&failed["stage"], &failed["problem"]), (&json!("idle"), &json!("no room")));
+    // It can be tried again.
+    assert_eq!(send(&app, install()).await.0, StatusCode::OK);
 }

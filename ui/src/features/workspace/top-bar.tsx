@@ -24,12 +24,14 @@ import { DeviceIcon } from "../shared/device-icon";
 import { IconButton } from "../shared/icon-button";
 import { Logo } from "../shared/logo";
 import { ThemeMenu } from "../shared/theme-menu";
+import { useNotice } from "../updates/use-updates";
 import { SearchDialog } from "./search-dialog";
 import { TargetDialog } from "./target-dialog";
 import { useWorkspace } from "./workspace-context";
 
 export function TopBar() {
   const { view, setView, play, screens } = useWorkspace();
+  const news = useNotice().status !== null;
   const [searching, setSearching] = useState(false);
   const [connecting, setConnecting] = useState(false);
   useEffect(() => {
@@ -45,8 +47,9 @@ export function TopBar() {
   return (
     <header className="grid h-12 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b bg-background px-2.5">
       <div className="flex min-w-0 items-center gap-1">
-        <IconButton label="All projects" onClick={() => navigate("/")}>
+        <IconButton label={news ? "All projects. A new version is available" : "All projects"} className="relative" onClick={() => navigate("/")}>
           <Logo className="size-5" />
+          {news && <span className="absolute top-1 right-1 size-2 rounded-full bg-warning ring-2 ring-background" />}
         </IconButton>
         <ProjectSwitcher />
         <span className="text-border">/</span>

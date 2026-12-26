@@ -21,7 +21,7 @@ Your coding agent builds the map from your code and keeps it current. You look a
 - **Shows what changed.** The history points out on the map what an agent added, changed or removed, and any step can be undone.
 - **Answers questions.** Find the path between two screens, or click through the app like a prototype.
 - **Easy to share.** Save the map as an image, or as one web page that works offline.
-- **Private.** It runs on your computer, keeps everything in one folder and sends nothing anywhere.
+- **Private.** It runs on your computer, keeps everything in one folder and never sends your projects anywhere. Once a day it asks GitHub whether there is a new version, which you can turn off in the settings.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/screen-dark.webp">
@@ -88,7 +88,8 @@ The agent gets its instructions from Screen Mapper itself. To keep the map curre
 
 - **To back up or move a project,** choose "Export project" in its menu on the first page. "Import project" adds the file as a new project, on the same computer or another one.
 - **Your data** is in `~/Library/Application Support/screen-mapper` on a Mac, `~/.local/share/screen-mapper` on Linux and `%APPDATA%\screen-mapper` on Windows. Settings shows the exact folder. To back up everything at once, quit Screen Mapper and copy that folder.
-- **Settings** are environment variables: `SCREEN_MAPPER_DATA` (folder; the Mac app also has a setting for it), `SCREEN_MAPPER_PORT`, `SCREEN_MAPPER_HOST` and `SCREEN_MAPPER_TOKEN`.
+- **Settings** are environment variables: `SCREEN_MAPPER_DATA` (folder; the Mac app also has a setting for it), `SCREEN_MAPPER_PORT`, `SCREEN_MAPPER_HOST`, `SCREEN_MAPPER_TOKEN` and `SCREEN_MAPPER_UPDATES` (`off` never checks for new versions).
+- **New versions** show as a line above your projects. The Mac app updates itself when you say so. On Linux and Windows, download the program again and replace the old one. With Docker, pull the image and start the container again with the same volume. Your data stays, and is backed up first when its format changes.
 - **Other tools** can use the [HTTP API](docs/api.md).
 - **It is young.** Expect rough edges, and please [report them](https://github.com/lameen-k/screen-mapper/issues). See the [roadmap](docs/roadmap.md) for what is next.
 

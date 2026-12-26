@@ -420,7 +420,8 @@ fn data_from_the_first_version_still_opens() {
     let Fixture { store, dir, slug } = f;
     drop(store);
     let db = rusqlite::Connection::open(dir.path().join("screen-mapper.db")).unwrap();
-    db.execute_batch("DROP TABLE change_items; DROP TABLE changes; PRAGMA user_version = 1;").unwrap();
+    db.execute_batch("DROP TABLE settings; DROP TABLE change_items; DROP TABLE changes; PRAGMA user_version = 1;")
+        .unwrap();
     drop(db);
 
     let store = Store::open(dir.path()).unwrap();
@@ -820,4 +821,32 @@ fn a_copy_that_fails_leaves_nothing_behind() {
     assert_eq!(std::fs::read_dir(place.path()).unwrap().count(), 0);
     std::fs::rename(&hidden, &images).unwrap();
     assert_eq!(app.map().shots.len(), 1);
+}
+
+#[test]
+fn a_new_format_keeps_a_backup_first() {
+    let app = fixture();
+    assert_eq!(app.store.setting("a").unwrap(), None);
+    app.store.set_setting("a", "1").unwrap();
+    app.store.set_setting("a", "2").unwrap();
+    assert_eq!(app.store.setting("a").unwrap().as_deref(), Some("2"));
+    let backups = app.dir.path().join("backups");
+    assert!(!backups.exists(), "a new folder has nothing to back up");
+
+    // As the version before this one left it.
+    let folder = app.dir.path().to_path_buf();
+    let before = app.map();
+    app.store.db().execute_batch("DROP TABLE settings; PRAGMA user_version = 2;").unwrap();
+    drop(app.store);
+    let store = Store::open(&folder).unwrap();
+    assert_eq!(serde_json::to_value(store.map(&app.slug).unwrap()).unwrap(), serde_json::to_value(before).unwrap());
+    let files: Vec<_> = std::fs::read_dir(&backups).unwrap().map(|e| e.unwrap().path()).collect();
+    assert_eq!(files.len(), 1);
+    let backup = rusqlite::Connection::open(&files[0]).unwrap();
+    let count = |sql: &str| backup.query_row(sql, [], |r| r.get::<_, u32>(0)).unwrap();
+    assert_eq!((count("PRAGMA user_version"), count("SELECT count(*) FROM projects")), (2, 1));
+
+    drop(store);
+    Store::open(&folder).unwrap();
+    assert_eq!(std::fs::read_dir(&backups).unwrap().count(), 1);
 }

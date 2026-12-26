@@ -49,3 +49,20 @@ export interface ServerSettings {
     licenses: string | null;
   };
 }
+
+/** Reply of `GET /api/updates`. */
+export interface UpdateStatus {
+  current: string;
+  /** Not in builds for development, or when the server is told not to. */
+  canCheck: boolean;
+  daily: boolean;
+  /** The newest version, if it is newer than this one. */
+  available: string | null;
+  how: "install" | "download" | "docker";
+  download: string;
+  /** The Docker image to get, when this runs in Docker. */
+  image: string | null;
+  stage: "idle" | "downloading" | "ready";
+  percent: number;
+  problem: string | null;
+}

@@ -8,7 +8,7 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult};
 use tauri_plugin_opener::OpenerExt;
 
-use crate::{DEVELOPMENT, NAME};
+use crate::{DEVELOPMENT, NAME, updates};
 
 const KEY: &str = "dataFolder";
 const TRY_AGAIN: &str = "Try again";
@@ -120,6 +120,18 @@ impl Desktop for Windows {
 
     fn remember_data_folder(&self, folder: &Path) -> Result<(), String> {
         save(&self.0, Some(folder))
+    }
+
+    fn can_install_updates(&self) -> bool {
+        updates::can_install(&self.0)
+    }
+
+    fn install_update(&self, manifest: &str, arrived: &dyn Fn(u8)) -> Result<(), String> {
+        updates::install(&self.0, manifest, arrived)
+    }
+
+    fn restart(&self) {
+        crate::restart(&self.0);
     }
 }
 

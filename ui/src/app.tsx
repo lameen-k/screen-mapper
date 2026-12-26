@@ -5,6 +5,7 @@ import { LoginPage } from "@/features/home/login-page";
 import { SettingsPage } from "@/features/settings/settings-page";
 import { WorkspacePage } from "@/features/workspace/workspace-page";
 import { useLocation } from "@/lib/router";
+import { useNewVersion } from "@/lib/use-new-version";
 import { parseWorkspaceUrl } from "@/lib/workspace-url";
 
 export function App() {
@@ -22,11 +23,12 @@ export function App() {
   }
   if (!status) return null;
   if (status.authRequired && !status.authenticated) return <LoginPage />;
-  return <Pages />;
+  return <Pages version={status.version} />;
 }
 
-function Pages() {
+function Pages({ version }: { version: string }) {
   useLiveUpdates();
+  useNewVersion(version);
   const { path, params } = useLocation();
   if (path === "/settings") return <SettingsPage />;
   const url = parseWorkspaceUrl(path, params);

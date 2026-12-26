@@ -46,6 +46,12 @@ export const api = {
   /** Answers when the person is done with the windows of the system. `previous` is null when they cancelled. */
   changeDataFolder: () => request<{ previous: string | null }>("POST", "/data-folder/change"),
 
+  updates: () => request<T.UpdateStatus>("GET", "/updates"),
+  checkDaily: (daily: boolean) => request<T.UpdateStatus>("PATCH", "/updates", { daily }),
+  checkForUpdates: () => request<T.UpdateStatus>("POST", "/updates/check"),
+  installUpdate: () => request<T.UpdateStatus>("POST", "/updates/install"),
+  restartUpdate: () => request<void>("POST", "/updates/restart"),
+
   projects: () => request<T.ProjectSummary[]>("GET", "/projects"),
   map: (project: string) => request<T.ProjectMap>("GET", `/projects/${enc(project)}`),
   createProject: (input: T.ProjectInput) => request<T.Project>("POST", "/projects", input),

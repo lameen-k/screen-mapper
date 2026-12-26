@@ -20,7 +20,7 @@ LABEL org.opencontainers.image.source=https://github.com/lameen-k/screen-mapper 
 RUN useradd --uid 10001 --user-group app && mkdir /data && chown app:app /data
 COPY --from=server /app/target/release/screen-mapper /usr/local/bin/screen-mapper
 USER app
-ENV SCREEN_MAPPER_HOST=0.0.0.0 SCREEN_MAPPER_DATA=/data
+ENV SCREEN_MAPPER_HOST=0.0.0.0 SCREEN_MAPPER_DATA=/data SCREEN_MAPPER_IMAGE=ghcr.io/lameen-k/screen-mapper
 VOLUME /data
 EXPOSE 4747
 CMD ["screen-mapper"]

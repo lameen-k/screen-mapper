@@ -10,6 +10,7 @@ import { ConnectAgentDialog, ConnectInstructions } from "../connect/connect-agen
 import { IconButton } from "../shared/icon-button";
 import { Logo } from "../shared/logo";
 import { ThemeMenu } from "../shared/theme-menu";
+import { UpdateBar } from "../updates/update-bar";
 import { ImportProjectButton } from "./import-project";
 import { ProjectCard } from "./project-card";
 import { ProjectDialog } from "./project-dialog";
@@ -35,6 +36,7 @@ export function HomePage() {
       </header>
       <main className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-6xl px-6 py-8">
+          <UpdateBar />
           {error ? (
             <div className="grid justify-items-center gap-3 py-24 text-center">
               <h1 className="text-base font-semibold">Projects could not be loaded</h1>

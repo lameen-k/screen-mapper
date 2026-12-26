@@ -60,18 +60,31 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           # An empty value would make the build try to sign and fail.
           for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
             [ -n "${!name}" ] || unset "$name"
           done
-          pnpm tauri build --target universal-apple-darwin
+          # The app only updates itself to something signed with the key that belongs to its public key.
+          if [ -n "$(node -p 'require("./src-tauri/tauri.conf.json").plugins.updater.pubkey')" ]; then
+            [ -n "$TAURI_SIGNING_PRIVATE_KEY" ] || { echo "TAURI_SIGNING_PRIVATE_KEY is missing, see docs/releasing.md"; exit 1; }
+            pnpm tauri build --target universal-apple-darwin --config '{"bundle":{"createUpdaterArtifacts":true}}'
+          else
+            pnpm tauri build --target universal-apple-darwin
+          fi
       # The same name in every release, so that the Homebrew cask can find it.
-      - run: mv target/universal-apple-darwin/release/bundle/dmg/*.dmg Screen-Mapper.dmg
+      - run: |
+          bundle=target/universal-apple-darwin/release/bundle
+          mv "$bundle"/dmg/*.dmg Screen-Mapper.dmg
+          for end in app.tar.gz app.tar.gz.sig; do
+            [ ! -f "$bundle/macos/Screen Mapper.$end" ] || mv "$bundle/macos/Screen Mapper.$end" "Screen-Mapper-mac.$end"
+          done
       - uses: actions/upload-artifact@v7
         with:
           name: program-mac
-          path: Screen-Mapper.dmg
+          path: Screen-Mapper*
 
   draft:
     needs: [mac, programs]
@@ -79,6 +92,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           pattern: program-*
@@ -88,8 +102,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          # Every installed Screen Mapper reads this to learn about the release, once it is published.
+          node scripts/latest.mjs "${GITHUB_REF_NAME#v}" "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME" Screen-Mapper-mac.app.tar.gz.sig
+          rm -f Screen-Mapper-mac.app.tar.gz.sig
           sha256sum Screen-Mapper* | tee checksums.txt
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes Screen-Mapper* checksums.txt
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes Screen-Mapper* checksums.txt latest.json
 
   # One image per kind of processor, each built on its own kind of machine.
   docker:

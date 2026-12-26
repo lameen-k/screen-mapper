@@ -12,7 +12,7 @@ use crate::work;
 
 /// Made inside a picked folder that already has other things in it.
 const OWN_FOLDER: &str = "Screen Mapper";
-const TABLES: [&str; 5] = ["projects", "items", "deleted_items", "changes", "change_items"];
+const TABLES: [&str; 6] = ["projects", "items", "deleted_items", "changes", "change_items", "settings"];
 
 /// What choosing a folder would do.
 #[derive(Debug, PartialEq)]

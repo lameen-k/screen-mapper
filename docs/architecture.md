@@ -20,6 +20,10 @@ To move one project, **export** it (`crates/core/src/archive.rs`). The file is a
 
 The **sample app** is part of the program: a map and its screenshots in `crates/core/sample`. After changing `scripts/demo`, make them again with `node scripts/demo/render.mjs`.
 
+## Updates
+
+`crates/server/src/updates.rs` finds out about new versions and keeps track of an update, so the interface and the Mac menu always say the same. The desktop app installs it with Tauri's updater. When a new version changes the format of the database, `Store::open` first keeps a copy in `backups/`.
+
 ## Sync
 
 The agent sends the screens and connections it found. The core compares them with what is stored, by key:
