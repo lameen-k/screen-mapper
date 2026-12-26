@@ -1,0 +1,17 @@
+{
+  "name": "Amp",
+  "documentation": "https://ampcode.com/docs/customize/mcp",
+  "checked": "2026-12",
+  "tested": false,
+  "file": "~/.config/amp/settings.json",
+  "content": {
+    "amp.mcpServers": {
+      "screen-mapper": {
+        "url": "{url}",
+        "headers": {
+          "Authorization": "Bearer <token>"
+        }
+      }
+    }
+  }
+}

@@ -1,6 +1,11 @@
 //! Which coding agents have been here. They do not stay connected: they ask something, get an answer and leave.
 
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
 use rusqlite::params;
+use rust_embed::RustEmbed;
+use serde::Deserialize;
 
 use crate::Result;
 use crate::model::Agent;
@@ -73,15 +78,13 @@ fn clean(text: &str) -> String {
     text.trim().chars().filter(|c| !c.is_control()).take(LONGEST).collect()
 }
 
-/// `claude-code` as people write it: Claude Code.
+/// The name in `agents/`, or the one given in the way people write it: `my-agent` is My Agent.
 fn readable(name: &str) -> String {
-    match name {
-        "codex-mcp-client" => return "Codex".into(),
-        "cursor-vscode" => return "Cursor".into(),
-        "opencode" => return "OpenCode".into(),
-        "gemini-cli-mcp-client" => return "Gemini CLI".into(),
-        _ if name.contains(' ') || name.contains(char::is_uppercase) => return name.into(),
-        _ => {}
+    if let Some(known) = KNOWN.get(name) {
+        return known.clone();
+    }
+    if name.contains(' ') || name.contains(char::is_uppercase) {
+        return name.into();
     }
     let words = name.split(['-', '_']).filter(|word| !word.is_empty()).map(|word| {
         let mut letters = word.chars();
@@ -89,3 +92,24 @@ fn readable(name: &str) -> String {
     });
     words.collect::<Vec<_>>().join(" ")
 }
+
+/// One file for each agent people can choose in the interface. See `docs/agents.md`.
+#[derive(RustEmbed)]
+#[folder = "../../agents"]
+struct Files;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Known {
+    name: String,
+    #[serde(default)]
+    reports_as: Vec<String>,
+}
+
+/// What agents call themselves, with the name for people.
+static KNOWN: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
+    let files = Files::iter().filter_map(|path| Files::get(&path));
+    // A test in the interface checks the files.
+    let agents = files.filter_map(|file| serde_json::from_slice::<Known>(&file.data).ok());
+    agents.flat_map(|agent| agent.reports_as.into_iter().map(move |id| (id, agent.name.clone()))).collect()
+});

@@ -1,0 +1,24 @@
+{
+  "name": "VS Code",
+  "documentation": "https://code.visualstudio.com/docs/copilot/reference/mcp-configuration",
+  "checked": "2026-12",
+  "tested": false,
+  "alsoKnownAs": [
+    "GitHub Copilot"
+  ],
+  "file": "~/.copilot/mcp-config.json",
+  "content": {
+    "mcpServers": {
+      "screen-mapper": {
+        "type": "http",
+        "url": "{url}",
+        "headers": {
+          "Authorization": "Bearer <token>"
+        },
+        "tools": [
+          "*"
+        ]
+      }
+    }
+  }
+}

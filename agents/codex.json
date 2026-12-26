@@ -1,0 +1,12 @@
+{
+  "name": "Codex",
+  "documentation": "https://developers.openai.com/codex/mcp",
+  "checked": "2026-12",
+  "tested": false,
+  "reportsAs": [
+    "codex-mcp-client"
+  ],
+  "tokenNote": "Codex reads the access token from the environment variable SCREEN_MAPPER_TOKEN.",
+  "command": "codex mcp add screen-mapper --url {url}",
+  "tokenOption": " --bearer-token-env-var SCREEN_MAPPER_TOKEN"
+}

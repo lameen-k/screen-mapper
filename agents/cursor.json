@@ -1,0 +1,24 @@
+{
+  "name": "Cursor",
+  "documentation": "https://cursor.com/docs/mcp",
+  "checked": "2026-12",
+  "tested": false,
+  "alsoKnownAs": [
+    "Grok Build"
+  ],
+  "reportsAs": [
+    "cursor-vscode"
+  ],
+  "note": "Newer versions of Cursor are called Grok Build.",
+  "file": "~/.cursor/mcp.json",
+  "content": {
+    "mcpServers": {
+      "screen-mapper": {
+        "url": "{url}",
+        "headers": {
+          "Authorization": "Bearer <token>"
+        }
+      }
+    }
+  }
+}

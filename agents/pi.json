@@ -1,0 +1,11 @@
+{
+  "name": "Pi",
+  "documentation": "https://pi.dev/docs/latest/mcp",
+  "checked": "2026-12",
+  "tested": true,
+  "reportsAs": [
+    "pi"
+  ],
+  "command": "pi mcp add screen-mapper --url {url}",
+  "tokenOption": " --header \"Authorization=Bearer <token>\""
+}

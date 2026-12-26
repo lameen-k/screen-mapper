@@ -13,6 +13,7 @@ Read next: [docs/architecture.md](docs/architecture.md), [docs/api.md](docs/api.
 | `crates/core` | Data model, SQLite storage, sync. No HTTP and no UI |
 | `crates/server` | HTTP API, MCP server, serves the built UI. Library plus the `screen-mapper` program |
 | `apps/desktop` | Tauri app. A thin shell that runs `crates/server` in-process |
+| `agents` | The steps to connect each coding agent, one file each. See `docs/agents.md` |
 | `ui` | React and TypeScript interface |
 | `ui/src/api/generated` | TypeScript types generated from `crates/core/src/model.rs`. Never edit by hand |
 

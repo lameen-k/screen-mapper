@@ -1,0 +1,11 @@
+{
+  "name": "OpenCode",
+  "documentation": "https://opencode.ai/docs/mcp-servers/",
+  "checked": "2026-12",
+  "tested": true,
+  "reportsAs": [
+    "opencode"
+  ],
+  "command": "opencode mcp add screen-mapper --global --url {url}",
+  "tokenOption": " --header \"Authorization=Bearer <token>\""
+}

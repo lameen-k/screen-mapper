@@ -64,7 +64,7 @@ Put it behind HTTPS before you open it to the internet. Everyone who has the tok
 
 ## Connect your agent
 
-Screen Mapper works with any coding agent that supports MCP over HTTP, and with several at once. Choose "Connect an agent" at the top of the app: it has the steps for Claude Code, Codex, Cursor, VS Code, Gemini CLI, OpenCode, Pi and others, and says when yours has connected.
+Screen Mapper works with any coding agent that supports MCP over HTTP, and with several at once. Choose "Connect an agent" at the top of the app: it has the steps for Claude Code, Codex, Cursor, VS Code, OpenCode and many others, and says when yours has connected. Is yours missing? [Adding it](docs/agents.md) takes one small file.
 
 For any other agent, add an HTTP MCP server with the address `http://127.0.0.1:4747/mcp`. In a JSON file it usually looks like this:
 

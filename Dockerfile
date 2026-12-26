@@ -6,6 +6,7 @@ COPY ui/package.json ui/
 COPY apps/desktop/package.json apps/desktop/
 RUN pnpm install --frozen-lockfile --filter ui
 COPY ui ui
+COPY agents agents
 RUN pnpm --filter ui build
 
 FROM rust:1-slim AS server

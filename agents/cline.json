@@ -1,0 +1,8 @@
+{
+  "name": "Cline",
+  "documentation": "https://docs.cline.bot/mcp/mcp-overview",
+  "checked": "2026-12",
+  "tested": false,
+  "command": "cline mcp add screen-mapper {url} --transport http --yes",
+  "tokenOption": " --header \"Authorization: Bearer <token>\""
+}

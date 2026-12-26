@@ -1,0 +1,19 @@
+{
+  "name": "Kilo Code",
+  "documentation": "https://kilo.ai/docs/automate/mcp/using-in-kilo-code",
+  "checked": "2026-12",
+  "tested": false,
+  "file": "~/.config/kilo/kilo.jsonc",
+  "content": {
+    "mcp": {
+      "screen-mapper": {
+        "type": "remote",
+        "url": "{url}",
+        "headers": {
+          "Authorization": "Bearer <token>"
+        },
+        "enabled": true
+      }
+    }
+  }
+}

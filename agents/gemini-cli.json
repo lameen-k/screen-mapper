@@ -1,0 +1,11 @@
+{
+  "name": "Gemini CLI",
+  "documentation": "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md",
+  "checked": "2026-12",
+  "tested": false,
+  "reportsAs": [
+    "gemini-cli-mcp-client"
+  ],
+  "command": "gemini mcp add --transport http --scope user screen-mapper {url}",
+  "tokenOption": " --header \"Authorization: Bearer <token>\""
+}

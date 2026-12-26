@@ -1,0 +1,8 @@
+{
+  "name": "Grok Build CLI",
+  "documentation": "https://docs.grok.com/build/features/mcp-servers",
+  "checked": "2026-12",
+  "tested": false,
+  "command": "grok mcp add --transport http screen-mapper {url}",
+  "tokenOption": " --header \"Authorization: Bearer <token>\""
+}

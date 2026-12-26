@@ -35,6 +35,10 @@ pnpm install
 - **Program for any system:** `pnpm build`, then run `target/release/screen-mapper` and open http://127.0.0.1:4747.
 - **Docker image:** `docker build -t screen-mapper .`
 
+## Add a coding agent
+
+A good first change: the steps to connect an agent are one small file in `agents/`. See [docs/agents.md](docs/agents.md).
+
 ## Send a change
 
 1. Read [AGENTS.md](AGENTS.md). It covers the layout, commands and the rules that must hold, for people as well as agents.

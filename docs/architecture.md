@@ -22,7 +22,7 @@ The **sample app** is part of the program: a map and its screenshots in `crates/
 
 ## Agents
 
-Agents do not stay connected: MCP runs without sessions, so that they survive a restart of the server. `crates/core/src/agents.rs` keeps the name an agent gives when it connects and the time of its last request. Many agents give no name with later requests, so those are matched by their `User-Agent`, and only when one known agent has it. The interface says "Active now" for two minutes after a request.
+Agents do not stay connected: MCP runs without sessions, so that they survive a restart of the server. `crates/core/src/agents.rs` keeps the name an agent gives when it connects and the time of its last request. The files in `agents/` give the names for people. Many agents give no name with later requests, so those are matched by their `User-Agent`, and only when one known agent has it. The interface says "Active now" for two minutes after a request.
 
 ## Updates
 

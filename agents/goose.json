@@ -1,0 +1,17 @@
+{
+  "name": "Goose",
+  "documentation": "https://github.com/block/goose/blob/main/documentation/docs/guides/config-files.md",
+  "checked": "2026-12",
+  "tested": false,
+  "file": "~/.config/goose/config.yaml",
+  "content": [
+    "extensions:",
+    "  screen-mapper:",
+    "    type: streamable_http",
+    "    name: screen-mapper",
+    "    enabled: true",
+    "    uri: \"{url}\"",
+    "    headers: { Authorization: \"Bearer <token>\" }",
+    "    timeout: 300"
+  ]
+}

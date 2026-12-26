@@ -1,0 +1,11 @@
+{
+  "name": "Claude Code",
+  "documentation": "https://code.claude.com/docs/en/mcp",
+  "checked": "2026-12",
+  "tested": true,
+  "reportsAs": [
+    "claude-code"
+  ],
+  "command": "claude mcp add --transport http --scope user screen-mapper {url}",
+  "tokenOption": " --header \"Authorization: Bearer <token>\""
+}

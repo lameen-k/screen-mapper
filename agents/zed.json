@@ -1,0 +1,17 @@
+{
+  "name": "Zed",
+  "documentation": "https://zed.dev/docs/ai/mcp",
+  "checked": "2026-12",
+  "tested": false,
+  "file": "~/.config/zed/settings.json",
+  "content": {
+    "context_servers": {
+      "screen-mapper": {
+        "url": "{url}",
+        "headers": {
+          "Authorization": "Bearer <token>"
+        }
+      }
+    }
+  }
+}

@@ -1,51 +1,43 @@
 import { Check, LoaderCircle, Plus } from "lucide-react";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { useStatus } from "@/api/queries";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { timeAgo } from "@/lib/labels";
 import { useStoredState } from "@/lib/use-stored-state";
 import { CopyField } from "../shared/copy-field";
-import { agentKinds, prompt } from "./agent-setup";
+import { AgentPicker, OTHER } from "./agent-picker";
+import { agentKinds, prompt, setup } from "./agent-setup";
 import { useAgentList, useArrival } from "./use-agents";
 
 /** How to point a coding agent at this server, whether it worked, and what to ask it. */
 export function ConnectInstructions({ another = false }: { another?: boolean }) {
   const secured = useStatus().data?.authRequired ?? false;
   const [choice, choose] = useStoredState("screen-mapper:connect", { agent: "claude-code", keepCurrent: false });
-  const kind = agentKinds.find(({ id }) => id === choice.agent) ?? agentKinds[0]!;
-  const { label, value, hint } = kind.setup(`${window.location.origin}/mcp`, secured);
+  const kind = agentKinds.find(({ id }) => id === choice.agent);
+  const { label, value, notes } = setup(kind, `${window.location.origin}/mcp`, secured);
   const checkbox = useId();
   return (
-    <div className="grid min-w-0 gap-4">
-      <Tabs value={kind.id} onValueChange={(agent) => choose({ agent })} className="gap-3">
-        <TabsList aria-label="Your agent" className="grid h-auto! w-full grid-cols-4 gap-0.5">
-          {agentKinds.map(({ id, name }) => (
-            <TabsTrigger key={id} value={id} className="h-7 px-1">
-              {name}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        <TabsContent value={kind.id} className="grid gap-2">
+    <ol className="grid gap-5">
+      <Step number={1} title="Add Screen Mapper to your agent">
+        <div className="grid gap-3">
+          <AgentPicker value={kind?.id ?? OTHER} onChange={(agent) => choose({ agent })} />
           <CopyField label={label} value={value} />
-          {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-          {secured && value.includes("<token>") && (
-            <p className="text-xs text-muted-foreground">Replace &lt;token&gt; with the access token of this server.</p>
-          )}
-          {secured && kind.id === "other" && (
-            <p className="text-xs text-muted-foreground">
-              This server needs its access token, in the header <code>Authorization: Bearer &lt;token&gt;</code>.
+          {notes.map((note) => (
+            <p key={note} className="text-xs text-muted-foreground">
+              {note}
             </p>
-          )}
-        </TabsContent>
-      </Tabs>
-      <Arrival another={another} />
-      <CopyField
-        label="Then ask it, in your app's folder"
-        value={prompt(choice.keepCurrent)}
+          ))}
+        </div>
+      </Step>
+      <Step number={2} title="Start a new session of it">
+        <Arrival another={another} />
+      </Step>
+      <Step
+        number={3}
+        title="Ask it, in your app's folder"
         action={
           <div className="flex items-center gap-1.5">
             <Checkbox
@@ -58,30 +50,47 @@ export function ConnectInstructions({ another = false }: { another?: boolean }) 
             </Label>
           </div>
         }
-      />
-    </div>
+      >
+        <CopyField value={prompt(choice.keepCurrent)} />
+      </Step>
+    </ol>
+  );
+}
+
+interface StepProps {
+  number: number;
+  title: string;
+  /** Next to the title. */
+  action?: ReactNode;
+  children: ReactNode;
+}
+
+function Step({ number, title, action, children }: StepProps) {
+  return (
+    <li className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-3 gap-y-2.5">
+      <span aria-hidden className="grid size-6 place-items-center rounded-full border bg-secondary text-xs font-semibold">
+        {number}
+      </span>
+      <div className="flex min-h-6 flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+        <h3 className="font-medium">{title}</h3>
+        {action}
+      </div>
+      <div className="col-start-2">{children}</div>
+    </li>
   );
 }
 
 function Arrival({ another }: { another: boolean }) {
   const agent = useArrival(another);
   return (
-    <div role="status" className="flex gap-2.5 rounded-md bg-secondary px-3 py-2.5">
+    <p role="status" className={`flex items-center gap-2 ${agent ? "font-medium" : "text-muted-foreground"}`}>
       {agent ? (
-        <>
-          <Check className="mt-0.5 size-4 shrink-0 text-added" />
-          <p className="font-medium">{agent.title} is connected</p>
-        </>
+        <Check className="size-4 text-added" />
       ) : (
-        <>
-          <LoaderCircle className="mt-0.5 size-4 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none" />
-          <div>
-            <p className="font-medium">Waiting for an agent…</p>
-            <p className="text-muted-foreground">Start a new session of your agent. Most only connect when they start.</p>
-          </div>
-        </>
+        <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />
       )}
-    </div>
+      {agent ? `${agent.title} is connected` : "Waiting for your agent to connect…"}
+    </p>
   );
 }
 
@@ -112,7 +121,7 @@ function Agents() {
       <>
         <DialogHeader>
           <DialogTitle>Connect an agent</DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="sr-only">
             A coding agent reads your app's code, adds its screens and connections here, and uploads the screenshots.
           </DialogDescription>
         </DialogHeader>

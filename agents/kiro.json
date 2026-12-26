@@ -1,0 +1,17 @@
+{
+  "name": "Kiro",
+  "documentation": "https://kiro.dev/docs/mcp/configuration/",
+  "checked": "2026-12",
+  "tested": false,
+  "file": "~/.kiro/settings/mcp.json",
+  "content": {
+    "mcpServers": {
+      "screen-mapper": {
+        "url": "{url}",
+        "headers": {
+          "Authorization": "Bearer <token>"
+        }
+      }
+    }
+  }
+}

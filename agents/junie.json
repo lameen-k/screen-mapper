@@ -1,0 +1,20 @@
+{
+  "name": "Junie",
+  "documentation": "https://junie.jetbrains.com/docs/junie-cli-mcp-configuration.html",
+  "checked": "2026-12",
+  "tested": false,
+  "alsoKnownAs": [
+    "JetBrains"
+  ],
+  "file": "~/.junie/mcp/mcp.json",
+  "content": {
+    "mcpServers": {
+      "screen-mapper": {
+        "url": "{url}",
+        "headers": {
+          "Authorization": "Bearer <token>"
+        }
+      }
+    }
+  }
+}

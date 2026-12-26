@@ -1,97 +1,74 @@
-/** How each agent is told about this server. Checked against its documentation; see `docs/agents.md`. */
+/** Steps to connect each agent, from the files in `agents/` at the top of the project. See `docs/agents.md`. */
+export interface AgentFile {
+  name: string;
+  /** Other names to find it by. */
+  alsoKnownAs?: string[];
+  /** What it calls itself when it connects. */
+  reportsAs?: string[];
+  documentation: string;
+  /** The month someone last compared this with the documentation. */
+  checked: string;
+  /** Whether someone really connected it. */
+  tested: boolean;
+  /** Shown below the steps. */
+  note?: string;
+  /** Either a command to run, with what to add to it when the server has a token… */
+  command?: string;
+  tokenOption?: string;
+  tokenNote?: string;
+  /** …or a file, with what goes in it. Lines for anything other than JSON. */
+  file?: string;
+  content?: object | string[];
+}
+
+export interface AgentKind extends AgentFile {
+  id: string;
+}
+
+const files = import.meta.glob<AgentFile>("../../../../agents/*.json", { eager: true, import: "default" });
+
+export const agentKinds: AgentKind[] = Object.entries(files)
+  .map(([path, file]) => ({ ...file, id: path.split("/").at(-1)!.replace(".json", "") }))
+  .sort((a, b) => a.name.localeCompare(b.name));
+
 export interface Setup {
   label: string;
   value: string;
-  /** What to know about it, when the text alone is not enough. */
-  hint?: string;
+  notes: string[];
 }
 
-interface AgentKind {
-  id: string;
-  name: string;
-  setup: (url: string, secured: boolean) => Setup;
+const REPLACE = "Replace <token> with the access token of this server.";
+
+/** What to do for an agent, or for one that is not in the list. `secured` when the server has a token. */
+export function setup(kind: AgentKind | undefined, url: string, secured: boolean): Setup {
+  if (!kind) {
+    const notes = ["Any agent that supports MCP over HTTP can connect. Its documentation says where to add a server."];
+    if (secured) notes.push("Also send the header “Authorization: Bearer <token>”, with the access token of this server.");
+    return { label: "Address of the MCP server", value: url, notes };
+  }
+  const template = kind.command
+    ? kind.command + (secured ? (kind.tokenOption ?? "") : "")
+    : contentOf(kind.content ?? {}, secured);
+  const notes = [
+    kind.file && "If the file exists already, add this to what is in it.",
+    kind.note,
+    secured && kind.tokenNote,
+    template.includes("<token>") && REPLACE,
+  ].filter((note) => typeof note === "string");
+  return {
+    label: kind.file ? `Add this to ${kind.file}` : "Run this in a terminal",
+    value: template.replaceAll("{url}", url),
+    notes,
+  };
 }
 
-const NAME = "screen-mapper";
-const AUTHORIZATION = "Bearer <token>";
-const RUN = "Run this in a terminal";
-
-const servers = (server: object) =>
-  JSON.stringify({ mcpServers: { [NAME]: server } }, null, 2).replace(/\[\s+"\*"\s+\]/, '["*"]');
-const headers = (secured: boolean) => (secured ? { headers: { Authorization: AUTHORIZATION } } : {});
-const flag = (secured: boolean) => (secured ? ` --header "Authorization: ${AUTHORIZATION}"` : "");
-const MERGE = "If the file has servers already, add only the part inside mcpServers.";
-
-export const agentKinds: AgentKind[] = [
-  {
-    id: "claude-code",
-    name: "Claude Code",
-    setup: (url, secured) => ({
-      label: RUN,
-      value: `claude mcp add --transport http --scope user ${NAME} ${url}${flag(secured)}`,
-    }),
-  },
-  {
-    id: "codex",
-    name: "Codex",
-    setup: (url, secured) => ({
-      label: RUN,
-      value: `codex mcp add ${NAME} --url ${url}${secured ? " --bearer-token-env-var SCREEN_MAPPER_TOKEN" : ""}`,
-      hint: secured ? "Codex reads the access token from the environment variable SCREEN_MAPPER_TOKEN." : undefined,
-    }),
-  },
-  {
-    id: "cursor",
-    name: "Cursor",
-    setup: (url, secured) => ({
-      label: "Add this to ~/.cursor/mcp.json",
-      value: servers({ url, ...headers(secured) }),
-      hint: MERGE,
-    }),
-  },
-  {
-    id: "vscode",
-    name: "VS Code",
-    setup: (url, secured) => ({
-      label: "Add this to ~/.copilot/mcp-config.json",
-      value: servers({ type: "http", url, ...headers(secured), tools: ["*"] }),
-      hint: `${MERGE} Copilot CLI uses this file too.`,
-    }),
-  },
-  {
-    id: "gemini",
-    name: "Gemini CLI",
-    setup: (url, secured) => ({
-      label: RUN,
-      value: `gemini mcp add --transport http --scope user${flag(secured)} ${NAME} ${url}`,
-    }),
-  },
-  {
-    id: "opencode",
-    name: "OpenCode",
-    setup: (url, secured) => ({
-      label: RUN,
-      value: `opencode mcp add ${NAME} --global --url ${url}${secured ? ` --header "Authorization=${AUTHORIZATION}"` : ""}`,
-    }),
-  },
-  {
-    id: "pi",
-    name: "Pi",
-    setup: (url, secured) => ({
-      label: RUN,
-      value: `pi mcp add ${NAME} --url ${url}${secured ? ` --header "Authorization=${AUTHORIZATION}"` : ""}`,
-    }),
-  },
-  {
-    id: "other",
-    name: "Other",
-    setup: (url) => ({
-      label: "The address of this MCP server",
-      value: url,
-      hint: "Any agent that supports MCP over HTTP can connect. Its documentation says where to add a server.",
-    }),
-  },
-];
+/** The files show how to send a token. Without one, that part is left out. */
+function contentOf(content: object | string[], secured: boolean) {
+  if (Array.isArray(content)) return content.filter((line) => secured || !line.includes("<token>")).join("\n");
+  const text = JSON.stringify(content, (key, value: unknown) => (key === "headers" && !secured ? undefined : value), 2);
+  // Short lists on one line, as people write them.
+  return text.replace(/\[\s+("[^"]*")\s+\]/g, "[$1]");
+}
 
 const MAP = "Map every screen of this app in Screen Mapper, with screenshots.";
 const RULE =

@@ -1,0 +1,8 @@
+{
+  "name": "Factory Droid",
+  "documentation": "https://docs.factory.com/harness/mcp",
+  "checked": "2026-12",
+  "tested": false,
+  "command": "droid mcp add screen-mapper {url} --type http",
+  "tokenOption": " --header \"Authorization: Bearer <token>\""
+}
