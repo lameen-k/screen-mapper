@@ -1,11 +1,16 @@
 # Releasing
 
 1. Set the new version in `Cargo.toml` under `[workspace.package]`, run `cargo check`, and in `CHANGELOG.md` rename Unreleased to the version and date. Merge that.
-2. Tag it and push the tag: `git tag v0.1.0 && git push origin v0.1.0`. The [release workflow](../.github/workflows/release.yml) builds the Mac app and the Docker image.
+2. Tag it and push the tag: `git tag v0.1.0 && git push origin v0.1.0`. The [release workflow](../.github/workflows/release.yml) builds the Mac app, the programs for Linux and Windows, and the Docker image.
 3. Open the draft release on GitHub. Download the Mac app and try it on a Mac that has not run Screen Mapper before. Then publish.
-4. Update the version and `sha256` of the cask in `lameen-k/homebrew-tap`. The checksum is attached to the release.
+4. Update the version and `sha256` of the cask in `lameen-k/homebrew-tap`. The checksum is in `checksums.txt`, attached to the release.
 
-The first time, also make the `screen-mapper` package public in the GitHub package settings.
+The first time, also:
+
+- Make the repository public before you publish the release. Nobody else can download from a private one.
+- Make the `screen-mapper` package public in the GitHub package settings.
+- Create the public repository `lameen-k/homebrew-tap` with the cask below.
+- Try every install command in the README, then remove the note above them.
 
 ## Signing the Mac app
 
@@ -27,7 +32,7 @@ macOS blocks downloaded apps that Apple has not checked. The workflow signs and 
 ```ruby
 cask "screen-mapper" do
   version "0.1.0"
-  sha256 "from Screen-Mapper.dmg.sha256"
+  sha256 "from checksums.txt"
 
   url "https://github.com/lameen-k/screen-mapper/releases/download/v#{version}/Screen-Mapper.dmg"
   name "Screen Mapper"

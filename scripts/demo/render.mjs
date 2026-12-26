@@ -1,12 +1,13 @@
-// Renders the Trailhead screens to scripts/demo-assets. Only needed after changing the sample app.
+// Renders the Trailhead screens, and writes the map that goes with them, to crates/core/sample. Only needed after changing the sample app.
 // Usage: node scripts/demo/render.mjs   (needs `pnpm exec playwright install chromium` once)
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { missing, screens as list, targets, variants } from "./data.mjs";
+import { sample } from "./map.mjs";
 import { icon, to } from "./parts.mjs";
 import { screens } from "./screens.mjs";
 
-const assets = new URL("../demo-assets/", import.meta.url);
+const assets = new URL("../../crates/core/sample/", import.meta.url);
 const css = await readFile(new URL("./style.css", import.meta.url), "utf8");
 const tabs = [
   ["Explore", "compass", "explore.home"],
@@ -74,5 +75,5 @@ for (const target of targets) {
     }
   }
 }
-await writeFile(new URL("hotspots.json", assets), `${JSON.stringify(hotspots, null, 1)}\n`);
+await writeFile(new URL("sample.json", assets), `${JSON.stringify(sample(hotspots), null, 1)}\n`);
 await browser.close();

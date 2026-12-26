@@ -12,7 +12,7 @@ body:
     id: steps
     attributes:
       label: How can we make it happen?
-      description: If it also happens with the sample app (`pnpm demo`), please say so.
+      description: If it also happens with the sample app, please say so.
     validations: { required: true }
   - type: input
     id: where

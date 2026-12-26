@@ -1,8 +1,11 @@
-import { Plug, Plus } from "lucide-react";
+import { Map, Plug, Plus } from "lucide-react";
 import { useState } from "react";
-import { useProjects } from "@/api/queries";
+import { api } from "@/api/client";
+import { useChange, useProjects } from "@/api/queries";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { navigate } from "@/lib/router";
+import { workspaceHref } from "@/lib/workspace-url";
 import { ConnectAgentDialog, ConnectInstructions } from "../connect/connect-agent";
 import { Logo } from "../shared/logo";
 import { ThemeMenu } from "../shared/theme-menu";
@@ -65,6 +68,9 @@ export function HomePage() {
 }
 
 function FirstProject({ onCreate }: { onCreate: () => void }) {
+  const sample = useChange(api.createSample);
+  const openSample = () =>
+    sample.mutate(undefined, { onSuccess: ({ slug }) => navigate(workspaceHref({ project: slug, view: "flow" })) });
   return (
     <div className="mx-auto max-w-xl py-10">
       <h1 className="text-xl font-semibold tracking-tight">See your whole app on one map</h1>
@@ -76,9 +82,14 @@ function FirstProject({ onCreate }: { onCreate: () => void }) {
         <h2 className="mb-4 font-semibold">Connect an agent</h2>
         <ConnectInstructions />
       </div>
-      <Button variant="outline" size="sm" className="mt-4" onClick={onCreate}>
-        <Plus /> Create an empty project
-      </Button>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" disabled={sample.isPending} onClick={openSample}>
+          <Map /> {sample.isPending ? "Opening the sample app…" : "Open a sample app"}
+        </Button>
+        <Button variant="outline" size="sm" onClick={onCreate}>
+          <Plus /> Create an empty project
+        </Button>
+      </div>
     </div>
   );
 }

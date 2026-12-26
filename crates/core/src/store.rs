@@ -11,8 +11,9 @@ use serde::de::DeserializeOwned;
 
 use crate::error::{Error, Result, invalid};
 use crate::history;
-use crate::images::{self, ImageSize};
+use crate::images::{self, ImageSize, Prepared};
 use crate::model::*;
+use crate::sample;
 use crate::sync::{self, Deleted};
 
 /// Append only. Each entry runs once, in order.
@@ -208,6 +209,35 @@ fn save_map(db: &Db, map: &ProjectMap) -> Result<()> {
     Ok(())
 }
 
+/// Saves a new project that starts with this map.
+fn add_project(db: &Db, name: String, description: String, input: &SyncInput) -> Result<ProjectMap> {
+    let slug = {
+        let mut query = db.prepare("SELECT slug FROM projects")?;
+        let taken: HashSet<String> = query.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+        unique(&slugify(&name), "project", |s| taken.contains(s))
+    };
+    let time = now();
+    let mut map = ProjectMap {
+        project: Project {
+            id: sync::new_id(),
+            slug,
+            name,
+            description,
+            created_at: time.clone(),
+            updated_at: time.clone(),
+        },
+        targets: vec![],
+        groups: vec![],
+        screens: vec![],
+        connections: vec![],
+        shots: vec![],
+    };
+    sync::apply(&mut map, input, &Deleted::default(), &time)?;
+    save_project(db, &map.project)?;
+    save_map(db, &map)?;
+    Ok(map)
+}
+
 fn load_deleted(db: &Db, project_id: &str) -> Result<Deleted> {
     let keys = |kind: &str| -> Result<HashSet<String>> {
         let mut query = db.prepare("SELECT key FROM deleted_items WHERE project_id = ?1 AND kind = ?2")?;
@@ -313,30 +343,6 @@ impl Store {
     /// Without targets, the project starts with an iPhone.
     pub fn create_project(&self, input: &ProjectInput, targets: Vec<SyncTarget>) -> Result<Project> {
         let name = required(&input.name, "A project name")?;
-        let mut db = self.db();
-        let tx = db.transaction()?;
-        let slug = {
-            let mut query = tx.prepare("SELECT slug FROM projects")?;
-            let taken: HashSet<String> = query.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
-            unique(&slugify(&name), "project", |s| taken.contains(s))
-        };
-        let time = now();
-        let project = Project {
-            id: sync::new_id(),
-            slug,
-            name,
-            description: input.description.clone().unwrap_or_default(),
-            created_at: time.clone(),
-            updated_at: time.clone(),
-        };
-        let mut map = ProjectMap {
-            project: project.clone(),
-            targets: vec![],
-            groups: vec![],
-            screens: vec![],
-            connections: vec![],
-            shots: vec![],
-        };
         let targets = if targets.is_empty() {
             vec![SyncTarget {
                 key: "iphone".into(),
@@ -347,11 +353,44 @@ impl Store {
         } else {
             targets
         };
-        sync::apply(&mut map, &SyncInput { targets, ..Default::default() }, &Deleted::default(), &time)?;
-        save_project(&tx, &project)?;
-        save_map(&tx, &map)?;
+        let mut db = self.db();
+        let tx = db.transaction()?;
+        let description = input.description.clone().unwrap_or_default();
+        let map = add_project(&tx, name, description, &SyncInput { targets, ..Default::default() })?;
         tx.commit()?;
-        Ok(project)
+        Ok(map.project)
+    }
+
+    /// Adds the sample app, with its screenshots, as a project like any other.
+    pub fn create_sample(&self) -> Result<Project> {
+        let sample = sample::load()?;
+        // The slow part, done before taking the database lock.
+        let shots = sample::shots(&sample.map)?;
+        let mut db = self.db();
+        let tx = db.transaction()?;
+        let map = add_project(&tx, sample.name, sample.description, &sample.map)?;
+        for item in shots {
+            let screen = map.screens.iter().find(|s| s.key == item.screen);
+            let target = map.targets.iter().find(|t| t.key == item.target);
+            let (Some(screen), Some(target)) = (screen, target) else { continue };
+            let outdated = sample.outdated.contains(&screen.key);
+            let shot = Shot {
+                id: sync::new_id(),
+                screen_id: screen.id.clone(),
+                target_id: target.id.clone(),
+                state: item.state,
+                width: item.image.width,
+                height: item.image.height,
+                hash: item.image.hash.clone(),
+                source_hash: if outdated { Some("older".into()) } else { screen.source_hash.clone() },
+                stale: outdated,
+                captured_at: now(),
+            };
+            self.write_files(&shot, &item.image, &item.bytes)?;
+            save(&tx, &map.project.id, SHOT, &shot.id, &shot)?;
+        }
+        tx.commit()?;
+        Ok(map.project)
     }
 
     pub fn update_project(&self, project: &str, input: &ProjectInput) -> Result<Project> {
@@ -636,11 +675,16 @@ impl Store {
             };
             shot.stale = sync::is_stale(&shot, &screen);
             // Files first: if saving the row fails, the worst case is an unused file.
-            std::fs::write(self.images.join(format!("{}-{}.{}", shot.id, shot.hash, image.extension)), bytes)?;
-            std::fs::write(self.images.join(format!("{}-{}.thumb.jpg", shot.id, shot.hash)), &image.thumb)?;
+            self.write_files(&shot, &image, bytes)?;
             save(db, &map.project.id, SHOT, &shot.id, &shot)?;
             Ok(shot)
         })
+    }
+
+    fn write_files(&self, shot: &Shot, image: &Prepared, bytes: &[u8]) -> Result<()> {
+        std::fs::write(self.images.join(format!("{}-{}.{}", shot.id, shot.hash, image.extension)), bytes)?;
+        std::fs::write(self.images.join(format!("{}-{}.thumb.jpg", shot.id, shot.hash)), &image.thumb)?;
+        Ok(())
     }
 
     /// The file and its content type.

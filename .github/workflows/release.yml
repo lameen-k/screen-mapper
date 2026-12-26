@@ -1,4 +1,5 @@
-# Push a tag such as v0.2.0 to make a draft release with the Mac app, and a Docker image.
+# Push a tag such as v0.2.0 to make a draft release with the Mac app and the programs for Linux and
+# Windows, and a Docker image.
 # See docs/releasing.md for the steps and the Apple secrets.
 name: Release
 
@@ -29,11 +30,13 @@ jobs:
           name: licenses
           path: ui/public/third-party-licenses.txt
 
+  programs:
+    needs: licenses
+    uses: ./.github/workflows/programs.yml
+
   mac:
     needs: licenses
     runs-on: macos-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -63,14 +66,30 @@ jobs:
             [ -n "${!name}" ] || unset "$name"
           done
           pnpm tauri build --target universal-apple-darwin
+      # The same name in every release, so that the Homebrew cask can find it.
+      - run: mv target/universal-apple-darwin/release/bundle/dmg/*.dmg Screen-Mapper.dmg
+      - uses: actions/upload-artifact@v7
+        with:
+          name: program-mac
+          path: Screen-Mapper.dmg
+
+  draft:
+    needs: [mac, programs]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: program-*
+          merge-multiple: true
       - name: Create a draft release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          # The same name in every release, so that the Homebrew cask can find it.
-          mv target/universal-apple-darwin/release/bundle/dmg/*.dmg Screen-Mapper.dmg
-          shasum -a 256 Screen-Mapper.dmg | tee Screen-Mapper.dmg.sha256
-          gh release create "$GITHUB_REF_NAME" --draft --generate-notes Screen-Mapper.dmg Screen-Mapper.dmg.sha256
+          sha256sum Screen-Mapper* | tee checksums.txt
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes Screen-Mapper* checksums.txt
 
   # One image per kind of processor, each built on its own kind of machine.
   docker:

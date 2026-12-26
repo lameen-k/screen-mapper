@@ -31,38 +31,36 @@ Your coding agent builds the map from your code and keeps it current. You look a
 ## Install
 
 > [!NOTE]
-> The first release is on its way, with a Mac app through Homebrew and a Docker image. Until then, build it from source.
+> The first release is on its way, so the downloads below do not work yet. Until then, [build it from source](CONTRIBUTING.md#build-it-yourself).
 
-You need [Rust](https://rustup.rs) and [Node](https://nodejs.org) 22 or newer. The project uses [pnpm](https://pnpm.io). If you only have npm, which comes with Node, install pnpm with it once:
+**Mac**, with [Homebrew](https://brew.sh):
 
 ```sh
-npm install --global pnpm
+brew install --cask lameen-k/tap/screen-mapper
 ```
 
-**Mac app**
+Or download [Screen-Mapper.dmg](https://github.com/lameen-k/screen-mapper/releases/latest/download/Screen-Mapper.dmg). Closing the window leaves the app in the menu bar, so that your agent can still connect; choose Quit there to stop it.
+
+**Linux**: this downloads one program that needs nothing else. On an ARM computer, use `arm64` instead of `x64`.
 
 ```sh
-git clone https://github.com/lameen-k/screen-mapper.git
-cd screen-mapper
-pnpm install
-pnpm desktop:build
-open "target/release/bundle/macos/Screen Mapper.app"
+curl -L https://github.com/lameen-k/screen-mapper/releases/latest/download/Screen-Mapper-linux-x64.tar.gz | tar xz
+./screen-mapper/screen-mapper
 ```
 
-Drag it to Applications to keep it. Closing the window leaves it in the menu bar, so that your agent can still connect; choose Quit there to stop it.
+Then open http://127.0.0.1:4747 in your browser. Press Ctrl+C in the terminal to stop it.
 
-**In the browser**, on a Mac or Linux: run `pnpm build` instead, start `./target/release/screen-mapper` and open http://127.0.0.1:4747.
+**Windows**: download [Screen-Mapper-windows-x64.zip](https://github.com/lameen-k/screen-mapper/releases/latest/download/Screen-Mapper-windows-x64.zip), unpack it, run `screen-mapper.exe` and open http://127.0.0.1:4747 in your browser. Windows may warn that the program is not signed; choose "More info", then "Run anyway".
 
-**On a server, with Docker**
+**On a server**, with Docker:
 
 ```sh
-docker build -t screen-mapper .
-docker run -p 4747:4747 -e SCREEN_MAPPER_TOKEN=choose-a-long-secret -v screen-mapper:/data screen-mapper
+docker run -p 4747:4747 -e SCREEN_MAPPER_TOKEN=choose-a-long-secret -v screen-mapper:/data ghcr.io/lameen-k/screen-mapper
 ```
 
 Put it behind HTTPS before you open it to the internet. Everyone who has the token can see and change everything.
 
-**Just looking?** With Screen Mapper running, `pnpm demo` adds the sample app from the pictures.
+**Just looking?** Choose "Open a sample app" on the first page to get the app from the pictures.
 
 ## Connect your agent
 
@@ -88,7 +86,7 @@ The agent gets its instructions from Screen Mapper itself. To keep the map curre
 
 ## Good to know
 
-- **Your data** is in `~/Library/Application Support/screen-mapper` on a Mac and `~/.local/share/screen-mapper` on Linux. Copy that folder to back it up.
+- **Your data** is in `~/Library/Application Support/screen-mapper` on a Mac, `~/.local/share/screen-mapper` on Linux and `%APPDATA%\screen-mapper` on Windows. Copy that folder to back it up.
 - **Settings** are environment variables: `SCREEN_MAPPER_DATA` (folder), `SCREEN_MAPPER_PORT`, `SCREEN_MAPPER_HOST` and `SCREEN_MAPPER_TOKEN`.
 - **Other tools** can use the [HTTP API](docs/api.md).
 - **It is young.** Expect rough edges, and please [report them](https://github.com/lameen-k/screen-mapper/issues). See the [roadmap](docs/roadmap.md) for what is next.

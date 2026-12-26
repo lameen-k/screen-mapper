@@ -64,6 +64,7 @@ pub fn routes() -> Router<AppState> {
         .route("/status", get(auth::status))
         .route("/login", post(auth::login))
         .route("/events", get(events))
+        .route("/sample", post(create_sample))
         .route("/projects", get(list_projects).post(create_project))
         .route("/projects/{project}", get(get_map).patch(update_project).delete(delete_project))
         .route("/projects/{project}/targets", post(create_target))
@@ -137,6 +138,12 @@ async fn create_project(
     Body(input): Body<ProjectInput>,
 ) -> ApiResult<(StatusCode, Json<Project>)> {
     let project = state.run(move |s| s.create_project(&input, vec![])).await?;
+    state.changed(project.id.clone(), Actor::User);
+    Ok((StatusCode::CREATED, Json(project)))
+}
+
+async fn create_sample(State(state): State<AppState>) -> ApiResult<(StatusCode, Json<Project>)> {
+    let project = state.run(Store::create_sample).await?;
     state.changed(project.id.clone(), Actor::User);
     Ok((StatusCode::CREATED, Json(project)))
 }

@@ -16,10 +16,11 @@ Update this file in the pull request that changes the status of something.
 - Sharing a map as an image, an offline web page or JSON
 - Interface tests in Chromium and WebKit
 - Access token for hosted use
+- A sample app that opens from the first page
 
 ## Next
 
-- First release, following [releasing.md](releasing.md). The workflow has not run yet
+- First release, following [releasing.md](releasing.md). The whole workflow has not run yet
 - Homebrew: a cask for the Mac app in `lameen-k/homebrew-tap`, once there is a release to point at
 - Zooming in with 100 screens: a few frames in WebKit still take up to 60 ms
 

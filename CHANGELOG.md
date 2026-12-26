@@ -12,4 +12,5 @@ The first version:
 - Several devices per app, side by side comparison, a site map, a path finder and a mode to click through the app
 - Editing by hand that a sync never overwrites, with undo and a history of what changed
 - Sharing as an image, an offline web page or JSON
-- A Mac app, and a Docker image for servers
+- A sample app to look around in, from the first page
+- A Mac app, one program for Linux and Windows that you use in the browser, and a Docker image for servers
