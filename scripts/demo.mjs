@@ -1,6 +1,6 @@
-// Adds the sample app "Trailhead" to a running Screen Mapper server, like the button on its first page.
+// Adds the sample app "Trailhead" to a running development server, like the button on its first page.
 // Usage: pnpm demo   (SCREEN_MAPPER_URL and SCREEN_MAPPER_TOKEN are optional)
-const base = process.env.SCREEN_MAPPER_URL ?? "http://127.0.0.1:4747";
+const base = process.env.SCREEN_MAPPER_URL ?? "http://127.0.0.1:4757";
 const token = process.env.SCREEN_MAPPER_TOKEN;
 
 try {

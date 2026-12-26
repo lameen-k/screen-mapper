@@ -22,15 +22,17 @@ Needs Rust (stable) and Node with pnpm. Always use pnpm.
 
 ```sh
 pnpm install
-pnpm dev            # server on :4747 and UI with hot reload on :4748
-pnpm demo           # fill the running server with a 48-screen sample app
+pnpm dev            # server on :4757 and UI with hot reload on :4758
+pnpm demo           # fill the development server with a 48-screen sample app
 pnpm check          # everything CI runs: format, lint, types, tests
 pnpm e2e            # interface tests in Chromium and WebKit
 pnpm types          # regenerate TypeScript types after changing model.rs
 pnpm build          # UI, then the single server program in target/release
-pnpm desktop        # run the desktop app
+pnpm desktop        # run the desktop app as "Screen Mapper Dev"
 pnpm desktop:build  # build Screen Mapper.app into target/release/bundle/macos
 ```
+
+Development keeps its maps in `data/` in this folder and uses its own ports, so it never touches the maps of an installed Screen Mapper. Keep it that way: never start a development build on the real data folder.
 
 ## Rules that must hold
 

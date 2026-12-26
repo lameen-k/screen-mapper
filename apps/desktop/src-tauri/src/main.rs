@@ -19,6 +19,10 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
 const WINDOW: &str = "main";
+/// `pnpm desktop` has a port, a data folder and a name of its own, so that it never touches the maps
+/// of the installed app. `pnpm dev` uses the same port and folder. The identifier is in `tauri.dev.conf.json`.
+const DEVELOPMENT: bool = cfg!(debug_assertions);
+const NAME: &str = if DEVELOPMENT { "Screen Mapper Dev" } else { "Screen Mapper" };
 
 fn main() {
     let app = tauri::Builder::default()
@@ -62,7 +66,15 @@ fn main() {
 
 /// Fixed unless `SCREEN_MAPPER_PORT` says otherwise, so that agents' settings keep working.
 fn port() -> u16 {
-    std::env::var("SCREEN_MAPPER_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(DEFAULT_PORT)
+    let default = if DEVELOPMENT { 4757 } else { DEFAULT_PORT };
+    std::env::var("SCREEN_MAPPER_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(default)
+}
+
+fn data_dir() -> PathBuf {
+    if DEVELOPMENT && std::env::var_os("SCREEN_MAPPER_DATA").is_none() {
+        return Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../data");
+    }
+    default_data_dir()
 }
 
 async fn start_server() -> Result<(), String> {
@@ -72,7 +84,7 @@ async fn start_server() -> Result<(), String> {
         Err(e) if e.kind() == ErrorKind::AddrInUse && is_screen_mapper().await => return Ok(()),
         Err(e) => return Err(format!("Port {} is not available: {e}", port())),
     };
-    let state = AppState::new(default_data_dir(), None).map_err(|e| e.to_string())?;
+    let state = AppState::new(data_dir(), None).map_err(|e| e.to_string())?;
     tauri::async_runtime::spawn(async move {
         if let Err(e) = serve(listener, state).await {
             eprintln!("The server stopped: {e}");
@@ -108,7 +120,7 @@ fn show_window(app: &AppHandle) {
     }
     let Ok(url) = address().parse() else { return };
     let window = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::External(url))
-        .title("Screen Mapper")
+        .title(NAME)
         .inner_size(1440.0, 900.0)
         .min_inner_size(900.0, 600.0)
         // Lets screenshots be dropped onto the page.
@@ -147,17 +159,17 @@ fn add_tray(app: &AppHandle) -> tauri::Result<()> {
     let menu = Menu::with_items(
         app,
         &[
-            &MenuItem::with_id(app, "show", "Open Screen Mapper", true, None::<&str>)?,
+            &MenuItem::with_id(app, "show", format!("Open {NAME}"), true, None::<&str>)?,
             &MenuItem::with_id(app, "browser", "Open in browser", true, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
             &MenuItem::with_id(app, "status", format!("Agents connect to {}/mcp", address()), false, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
-            &MenuItem::with_id(app, "quit", "Quit Screen Mapper", true, None::<&str>)?,
+            &MenuItem::with_id(app, "quit", format!("Quit {NAME}"), true, None::<&str>)?,
         ],
     )?;
     TrayIconBuilder::new()
         .icon_templated(Image::from_bytes(include_bytes!("../icons/tray.png"))?)
-        .tooltip("Screen Mapper")
+        .tooltip(NAME)
         .menu(&menu)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "show" => show_window(app),
