@@ -490,3 +490,120 @@ fn screens_saved_before_states_still_open() {
     saved.as_object_mut().unwrap().remove("states");
     assert!(serde_json::from_value::<Screen>(saved).unwrap().states.is_empty());
 }
+
+fn target(key: &str) -> SyncTarget {
+    SyncTarget { key: key.into(), ..Default::default() }
+}
+
+#[test]
+fn sync_keeps_a_persons_edits_to_targets() {
+    let f = fixture();
+    let sent = SyncTarget { name: Some("iPhone".into()), width: Some(393), height: Some(852), ..target("iphone") };
+    let input = SyncInput { targets: vec![sent], ..Default::default() };
+    f.sync(&input);
+    let edit = TargetInput { name: Some("My phone".into()), width: Some(400), ..Default::default() };
+    f.store.update_target(&f.map().targets[0].id, &edit).unwrap();
+
+    let report = f.sync(&input);
+    assert_eq!(report.kept_user_edits, ["target iphone: name", "target iphone: width"]);
+    let kept = f.map().targets.remove(0);
+    assert_eq!((kept.name.as_str(), kept.width, kept.height), ("My phone", 400, 852));
+
+    let taller = SyncTarget { height: Some(900), ..target("iphone") };
+    f.sync(&SyncInput { targets: vec![taller], ..Default::default() });
+    assert_eq!(f.map().targets[0].height, 900, "fields nobody edited still follow the agent");
+}
+
+#[test]
+fn sync_does_not_bring_back_deleted_targets_and_groups() {
+    let f = fixture();
+    let only_ipad = SyncConnection { only_on: Some(vec!["ipad".into()]), ..link("a", "b", "Drag") };
+    let input = SyncInput {
+        targets: vec![target("iphone"), target("ipad")],
+        groups: vec![SyncGroup { key: "main".into(), name: None, color: None }],
+        ..full(
+            vec![
+                SyncScreen { group: Some("main".into()), ..screen("a") },
+                SyncScreen { group: Some("main".into()), hidden_on: Some(vec!["ipad".into()]), ..screen("b") },
+            ],
+            vec![only_ipad],
+        )
+    };
+    f.sync(&input);
+    let map = f.map();
+    f.store.delete_target(&map.targets.iter().find(|t| t.key == "ipad").unwrap().id).unwrap();
+    f.store.delete_group(&map.groups[0].id).unwrap();
+
+    let report = f.sync(&input);
+    let map = f.map();
+    assert_eq!((map.targets.len(), map.groups.len()), (1, 0));
+    assert!(map.connections.is_empty(), "a connection only the deleted target had must not appear everywhere");
+    for note in ["target ipad: deleted by a person", "group main: deleted by a person"] {
+        assert_eq!(report.kept_user_edits.iter().filter(|k| *k == note).count(), 1, "{note}");
+    }
+
+    let again = TargetInput { name: Some("iPad".into()), key: Some("ipad".into()), ..Default::default() };
+    f.store.create_target(&f.slug, &again).unwrap();
+    f.sync(&input);
+    assert_eq!(f.map().connections.len(), 1, "a person who adds it again wants it back");
+}
+
+#[test]
+fn undoing_a_deleted_group_lets_a_sync_use_it_again() {
+    let f = fixture();
+    let input = full(vec![SyncScreen { group: Some("main".into()), ..screen("a") }], vec![]);
+    f.sync(&input);
+    f.store.delete_group(&f.map().groups[0].id).unwrap();
+    f.sync(&input);
+    f.store.undo(&f.slug, None).unwrap();
+    let report = f.sync(&input);
+    assert!(report.kept_user_edits.is_empty(), "{:?}", report.kept_user_edits);
+    assert_eq!(f.map().groups.len(), 1);
+}
+
+#[test]
+fn undo_never_leaves_two_items_with_one_key() {
+    let f = fixture();
+    let input = GroupInput { name: Some("Main".into()), ..Default::default() };
+    let first = f.store.create_group(&f.slug, &input).unwrap();
+    f.store.delete_group(&first.id).unwrap();
+    let deletion = f.store.changes(&f.slug).unwrap()[0].id.clone();
+    f.store.create_group(&f.slug, &input).unwrap();
+    assert!(matches!(f.store.undo(&f.slug, Some(&deletion)), Err(Error::Conflict(_))));
+
+    let input = TargetInput { name: Some("Fold".into()), ..Default::default() };
+    let first = f.store.create_target(&f.slug, &input).unwrap();
+    f.store.delete_target(&first.id).unwrap();
+    let deletion = f.store.changes(&f.slug).unwrap()[0].id.clone();
+    f.store.create_target(&f.slug, &input).unwrap();
+    assert!(matches!(f.store.undo(&f.slug, Some(&deletion)), Err(Error::Conflict(_))));
+}
+
+#[test]
+fn renaming_a_project_can_be_undone() {
+    let f = fixture();
+    f.store.create_group(&f.slug, &GroupInput { name: Some("Main".into()), ..Default::default() }).unwrap();
+    let edit = ProjectInput { name: Some("Better name".into()), description: Some("What it does".into()) };
+    f.store.update_project(&f.slug, &edit).unwrap();
+
+    let undone = f.store.undo(&f.slug, None).unwrap();
+    assert_eq!((undone.entries[0].item, undone.entries[0].name.as_str()), (ItemKind::Project, "Better name"));
+    let map = f.map();
+    assert_eq!((map.project.name.as_str(), map.project.description.as_str()), ("My App", ""));
+    assert_eq!(map.groups.len(), 1, "the edit before it stays");
+    f.store.redo(&f.slug, None).unwrap();
+    assert_eq!(f.map().project.name, "Better name");
+}
+
+#[test]
+fn an_export_never_refers_to_a_removed_screen() {
+    let f = fixture();
+    let child = SyncScreen { parent: Some("a".into()), ..screen("b") };
+    f.sync(&full(vec![screen("a"), child], vec![]));
+    f.sync(&full(vec![screen("b")], vec![]));
+    let export = f.store.export(&f.slug).unwrap();
+    let copy = ProjectInput { name: Some("Copy".into()), description: None };
+    let copy = f.store.create_project(&copy, vec![]).unwrap();
+    f.store.sync(&copy.slug, &export).unwrap();
+    assert_eq!(f.store.map(&copy.slug).unwrap().screens.len(), 1);
+}

@@ -214,7 +214,7 @@ fn load_deleted(db: &Db, project_id: &str) -> Result<Deleted> {
         let rows = query.query_map([project_id, kind], |r| r.get(0))?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     };
-    Ok(Deleted { screens: keys(SCREEN)?, connections: keys(CONNECTION)? })
+    Ok(Deleted { targets: keys(TARGET)?, groups: keys(GROUP)?, screens: keys(SCREEN)?, connections: keys(CONNECTION)? })
 }
 
 fn remember_deleted(db: &Db, project_id: &str, kind: &str, key: &str) -> Result<()> {
@@ -275,11 +275,11 @@ impl Store {
         let mut map = load_map(&tx, project)?;
         let before = history::snapshot(&tx, &map.project.id)?;
         let result = change(&tx, &mut map)?;
+        map.project.updated_at = now();
+        save_project(&tx, &map.project)?;
         let after = history::snapshot(&tx, &map.project.id)?;
         history::record(&tx, &map.project.id, by, &before, &after)?;
         let unused = history::prune(&tx, &map.project.id)?;
-        map.project.updated_at = now();
-        save_project(&tx, &map.project)?;
         tx.commit()?;
         self.delete_files(unused.iter());
         Ok(result)
@@ -385,8 +385,10 @@ impl Store {
             let wanted = input.key.clone().unwrap_or_else(|| slugify(&name));
             let key = unique(&wanted, "target", |k| map.targets.iter().any(|t| t.key == k));
             let mut target = sync::new_target(map, &key, &name);
+            target.locked_fields.push("name".into());
             apply_target_input(&mut target, input)?;
             save(db, &map.project.id, TARGET, &target.id, &target)?;
+            forget_deleted(db, &map.project.id, TARGET, &key)?;
             Ok(target)
         })
     }
@@ -402,7 +404,10 @@ impl Store {
             }
             let target = find(&mut map.targets, "Target", id, |t| t.id == id)?;
             set(&mut target.key, &input.key);
-            set(&mut target.name, &input.name);
+            if let Some(name) = input.name.as_ref().filter(|n| **n != target.name) {
+                target.name = name.clone();
+                lock(&mut target.locked_fields, "name");
+            }
             apply_target_input(target, input)?;
             save(db, &map.project.id, TARGET, id, target)?;
             Ok(target.clone())
@@ -411,7 +416,7 @@ impl Store {
 
     pub fn delete_target(&self, id: &str) -> Result<()> {
         self.edit(&self.project_of(id)?, PERSON, |db, map| {
-            find(&mut map.targets, "Target", id, |t| t.id == id)?;
+            let key = find(&mut map.targets, "Target", id, |t| t.id == id)?.key.clone();
             if map.targets.len() == 1 {
                 return Err(Error::Conflict("A project needs at least one target".into()));
             }
@@ -430,6 +435,7 @@ impl Store {
                     save(db, &map.project.id, CONNECTION, &connection.id, connection)?;
                 }
             }
+            remember_deleted(db, &map.project.id, TARGET, &key)?;
             remove(db, id)?;
             delete_shots(db, map, |s| s.target_id == id)
         })
@@ -445,6 +451,7 @@ impl Store {
             let mut group = sync::new_group(map, &key, &name);
             apply_group_input(&mut group, input)?;
             save(db, &map.project.id, GROUP, &group.id, &group)?;
+            forget_deleted(db, &map.project.id, GROUP, &key)?;
             Ok(group)
         })
     }
@@ -469,13 +476,13 @@ impl Store {
 
     pub fn delete_group(&self, id: &str) -> Result<()> {
         self.edit(&self.project_of(id)?, PERSON, |db, map| {
-            find(&mut map.groups, "Group", id, |g| g.id == id)?;
+            let key = find(&mut map.groups, "Group", id, |g| g.id == id)?.key.clone();
             for screen in map.screens.iter_mut().filter(|s| s.group_id.as_deref() == Some(id)) {
                 screen.group_id = None;
-                // Locked, so the next sync does not recreate the group.
-                lock(screen, "groupId");
+                lock(&mut screen.locked_fields, "groupId");
                 save(db, &map.project.id, SCREEN, &screen.id, screen)?;
             }
+            remember_deleted(db, &map.project.id, GROUP, &key)?;
             remove(db, id)
         })
     }
@@ -691,8 +698,10 @@ impl Store {
     fn travel(&self, project: &str, change_id: Option<&str>, undo: bool) -> Result<Change> {
         let mut db = self.db();
         let tx = db.transaction()?;
-        let mut project = load_project(&tx, project)?;
-        let change = history::travel(&tx, &project.id, change_id, undo)?;
+        let id = load_project(&tx, project)?.id;
+        let change = history::travel(&tx, &id, change_id, undo)?;
+        // Loaded after, because the change may have been to the project itself.
+        let mut project = load_project(&tx, &id)?;
         history::check_references(&load_map(&tx, &project.id)?, undo)?;
         project.updated_at = now();
         save_project(&tx, &project)?;
@@ -753,9 +762,9 @@ fn set<T: Clone>(field: &mut T, value: &Option<T>) {
     }
 }
 
-fn lock(screen: &mut Screen, field: &str) {
-    if !screen.locked_fields.iter().any(|f| f == field) {
-        screen.locked_fields.push(field.into());
+fn lock(locked_fields: &mut Vec<String>, field: &str) {
+    if !locked_fields.iter().any(|f| f == field) {
+        locked_fields.push(field.into());
     }
 }
 
@@ -791,10 +800,18 @@ fn apply_target_input(target: &mut Target, input: &TargetInput) -> Result<()> {
     if input.width == Some(0) || input.height == Some(0) {
         return invalid("A target's width and height must be more than 0");
     }
-    set(&mut target.platform, &input.platform);
-    set(&mut target.form_factor, &input.form_factor);
-    set(&mut target.width, &input.width);
-    set(&mut target.height, &input.height);
+    macro_rules! field {
+        ($name:literal, $field:ident) => {
+            if let Some(value) = input.$field.filter(|v| *v != target.$field) {
+                target.$field = value;
+                lock(&mut target.locked_fields, $name);
+            }
+        };
+    }
+    field!("platform", platform);
+    field!("formFactor", form_factor);
+    field!("width", width);
+    field!("height", height);
     set(&mut target.position, &input.position);
     Ok(())
 }
@@ -831,7 +848,7 @@ fn apply_screen_input(map: &mut ProjectMap, id: &str, input: &ScreenInput) -> Re
             if let Some(value) = $value {
                 if $field != value {
                     $field = value;
-                    lock(screen, $name);
+                    lock(&mut screen.locked_fields, $name);
                 }
             }
         };

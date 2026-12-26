@@ -17,6 +17,9 @@ const KEEP: u32 = 300;
 const BATCH_MINUTES: i64 = 10;
 /// Kind used for the keys a person deleted, stored in `deleted_items` and not in `items`.
 const TOMBSTONE: &str = "tombstone";
+/// The project's own name and description, which live in `projects` and not in `items`.
+const PROJECT: &str = "project";
+const PROJECT_DATA: &str = "json_object('name', data ->> 'name', 'description', data ->> 'description')";
 /// Changes on its own accord, so it is neither shown nor compared.
 const CLOCK: &str = "updatedAt";
 
@@ -24,11 +27,12 @@ const CLOCK: &str = "updatedAt";
 pub(crate) type Snapshot = BTreeMap<(String, String), String>;
 
 pub(crate) fn snapshot(db: &Db, project_id: &str) -> Result<Snapshot> {
-    let mut query = db.prepare_cached(
+    let mut query = db.prepare_cached(&format!(
         "SELECT kind, id, data FROM items WHERE project_id = ?1
-         UNION ALL SELECT ?2, kind || ':' || key, '{}' FROM deleted_items WHERE project_id = ?1",
-    )?;
-    let rows = query.query_map([project_id, TOMBSTONE], |r| Ok(((r.get(0)?, r.get(1)?), r.get(2)?)))?;
+         UNION ALL SELECT ?2, kind || ':' || key, '{{}}' FROM deleted_items WHERE project_id = ?1
+         UNION ALL SELECT ?3, id, {PROJECT_DATA} FROM projects WHERE id = ?1"
+    ))?;
+    let rows = query.query_map([project_id, TOMBSTONE, PROJECT], |r| Ok(((r.get(0)?, r.get(1)?), r.get(2)?)))?;
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
@@ -169,6 +173,7 @@ impl Names {
         let Some(item) = after.or(before) else { return Ok(None) };
         let screen = |field: &str| self.screens.get(&text(&item, field)).cloned().unwrap_or_default();
         let (item_kind, name, screen_ids) = match kind {
+            PROJECT => (ItemKind::Project, text(&item, "name"), vec![]),
             "target" => (ItemKind::Target, text(&item, "name"), vec![]),
             "group" => (ItemKind::Group, text(&item, "name"), vec![]),
             "screen" => (ItemKind::Screen, text(&item, "title"), vec![id.to_string()]),
@@ -239,8 +244,12 @@ fn put_back(db: &Db, project_id: &str, kind: &str, id: &str, from: Option<String
     }
     let changed_since =
         || Error::Conflict("Something here was changed again later. Undo the later change first".into());
-    let current: Option<String> =
-        db.query_row("SELECT data FROM items WHERE id = ?1", [id], |r| r.get(0)).optional()?;
+    let current = if kind == PROJECT {
+        format!("SELECT {PROJECT_DATA} FROM projects WHERE id = ?1")
+    } else {
+        "SELECT data FROM items WHERE id = ?1".into()
+    };
+    let current: Option<String> = db.query_row(&current, [id], |r| r.get(0)).optional()?;
     let result = match (&from, &to, current) {
         (None, Some(to), None) => Some(to.clone()),
         (Some(from), to, Some(current)) => {
@@ -266,6 +275,9 @@ fn put_back(db: &Db, project_id: &str, kind: &str, id: &str, from: Option<String
         _ => return Err(changed_since()),
     };
     match result {
+        Some(data) if kind == PROJECT => {
+            db.execute("UPDATE projects SET data = json_patch(data, ?2) WHERE id = ?1", params![id, data])?
+        }
         Some(data) => db.execute(
             "INSERT INTO items (id, project_id, kind, data) VALUES (?1, ?2, ?3, ?4)
              ON CONFLICT(id) DO UPDATE SET data = excluded.data",
@@ -282,8 +294,12 @@ pub(crate) fn check_references(map: &ProjectMap, undo: bool) -> Result<()> {
     let targets: HashSet<&String> = map.targets.iter().map(|t| &t.id).collect();
     let groups: HashSet<&String> = map.groups.iter().map(|g| &g.id).collect();
     let keys: HashSet<&String> = map.screens.iter().map(|s| &s.key).collect();
+    let target_keys: HashSet<&String> = map.targets.iter().map(|t| &t.key).collect();
+    let group_keys: HashSet<&String> = map.groups.iter().map(|g| &g.key).collect();
     let sound = !targets.is_empty()
         && keys.len() == map.screens.len()
+        && target_keys.len() == map.targets.len()
+        && group_keys.len() == map.groups.len()
         && map.screens.iter().all(|s| {
             s.group_id.iter().all(|id| groups.contains(id))
                 && s.parent_id.iter().all(|id| screens.contains(id))

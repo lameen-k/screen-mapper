@@ -16,6 +16,8 @@ pub(crate) const GROUP_COLORS: [&str; 10] =
 /// Keys of items a person deleted. A sync must not bring them back.
 #[derive(Debug, Default)]
 pub(crate) struct Deleted {
+    pub targets: HashSet<String>,
+    pub groups: HashSet<String>,
     pub screens: HashSet<String>,
     pub connections: HashSet<String>,
 }
@@ -60,6 +62,7 @@ pub(crate) fn new_target(map: &ProjectMap, key: &str, name: &str) -> Target {
         width,
         height,
         position: map.targets.iter().map(|t| t.position + 1).max().unwrap_or(0),
+        locked_fields: vec![],
     }
 }
 
@@ -130,10 +133,10 @@ pub(crate) fn apply(map: &mut ProjectMap, input: &SyncInput, deleted: &Deleted, 
     let mut report = SyncReport { dry_run: input.dry_run, ..Default::default() };
 
     for target in &input.targets {
-        apply_target(map, target);
+        apply_target(map, target, deleted, &mut report);
     }
     for group in &input.groups {
-        apply_group(map, group);
+        apply_group(map, group, deleted, &mut report);
     }
     apply_screens(map, input, deleted, now, &mut report);
     apply_connections(map, input, deleted, &mut report);
@@ -160,8 +163,9 @@ fn check(map: &ProjectMap, input: &SyncInput, deleted: &Deleted) -> Result<()> {
         seen.extend(stored.into_iter().cloned());
         seen
     };
-    let targets =
+    let mut targets =
         keys("target", input.targets.iter().map(|t| &t.key).collect(), map.targets.iter().map(|t| &t.key).collect());
+    targets.extend(deleted.targets.iter().cloned());
     keys("group", input.groups.iter().map(|g| &g.key).collect(), vec![]);
     let mut screens =
         keys("screen", input.screens.iter().map(|s| &s.key).collect(), map.screens.iter().map(|s| &s.key).collect());
@@ -227,23 +231,49 @@ fn set<T: Clone + PartialEq>(field: &mut T, value: &Option<T>) -> bool {
     }
 }
 
-fn apply_target(map: &mut ProjectMap, input: &SyncTarget) {
-    let index = map.targets.iter().position(|t| t.key == input.key).unwrap_or_else(|| {
-        let target = new_target(map, &input.key, &title_from_key(&input.key));
-        map.targets.push(target);
-        map.targets.len() - 1
-    });
+fn apply_target(map: &mut ProjectMap, input: &SyncTarget, deleted: &Deleted, report: &mut SyncReport) {
+    let index = match map.targets.iter().position(|t| t.key == input.key) {
+        Some(index) => index,
+        None if deleted.targets.contains(&input.key) => {
+            report.kept_user_edits.push(format!("target {}: deleted by a person", input.key));
+            return;
+        }
+        None => {
+            let target = new_target(map, &input.key, &title_from_key(&input.key));
+            map.targets.push(target);
+            map.targets.len() - 1
+        }
+    };
     let target = &mut map.targets[index];
-    set(&mut target.name, &input.name);
-    set(&mut target.platform, &input.platform);
-    set(&mut target.form_factor, &input.form_factor);
-    set(&mut target.width, &input.width.filter(|w| *w > 0));
-    set(&mut target.height, &input.height.filter(|h| *h > 0));
+    let locked = target.locked_fields.clone();
+    macro_rules! field {
+        ($name:literal, $field:expr, $value:expr) => {
+            let value = $value;
+            if !locked.iter().any(|l| l == $name) {
+                set(&mut $field, &value);
+            } else if value.is_some_and(|v| v != $field) {
+                report.kept_user_edits.push(format!("target {}: {}", input.key, $name));
+            }
+        };
+    }
+    field!("name", target.name, input.name.clone());
+    field!("platform", target.platform, input.platform);
+    field!("formFactor", target.form_factor, input.form_factor);
+    field!("width", target.width, input.width.filter(|w| *w > 0));
+    field!("height", target.height, input.height.filter(|h| *h > 0));
 }
 
-fn apply_group(map: &mut ProjectMap, input: &SyncGroup) {
+fn apply_group(map: &mut ProjectMap, input: &SyncGroup, deleted: &Deleted, report: &mut SyncReport) {
     // An existing group keeps its name and color, since a person may have changed them.
     if map.groups.iter().any(|g| g.key == input.key) {
+        return;
+    }
+    if deleted.groups.contains(&input.key) {
+        // Every screen in the group leads here, but it is worth saying only once.
+        let note = format!("group {}: deleted by a person", input.key);
+        if !report.kept_user_edits.contains(&note) {
+            report.kept_user_edits.push(note);
+        }
         return;
     }
     let name = input.name.clone().unwrap_or_else(|| title_from_key(&input.key));
@@ -268,7 +298,7 @@ fn apply_screens(map: &mut ProjectMap, input: &SyncInput, deleted: &Deleted, now
     let mut added = HashSet::new();
     for s in &wanted {
         if let Some(group) = s.group.as_deref().filter(|g| !g.is_empty()) {
-            apply_group(map, &SyncGroup { key: group.into(), name: None, color: None });
+            apply_group(map, &SyncGroup { key: group.into(), name: None, color: None }, deleted, report);
         }
         if !map.screens.iter().any(|e| e.key == s.key) {
             map.screens.push(new_screen(&s.key, &title_from_key(&s.key), Actor::Agent, now));
@@ -376,6 +406,15 @@ fn apply_connections(map: &mut ProjectMap, input: &SyncInput, deleted: &Deleted,
             report.kept_user_edits.push(format!("{} -> {} ({trigger}): deleted by a person", c.from, c.to));
             continue;
         }
+        let only_on: Option<Vec<String>> =
+            c.only_on.as_ref().map(|keys| keys.iter().filter_map(|k| target_ids.get(k).cloned()).collect());
+        if only_on.as_ref().is_some_and(Vec::is_empty) && c.only_on.as_ref().is_some_and(|keys| !keys.is_empty()) {
+            // A person deleted every target it exists on. An empty list would mean "everywhere".
+            report
+                .kept_user_edits
+                .push(format!("{} -> {} ({trigger}): its targets were deleted by a person", c.from, c.to));
+            continue;
+        }
 
         let existing = map.connections.iter().position(|e| e.sync_key == sync_key).or_else(|| {
             // In a full sync, one leftover connection between the same screens is the same one, reworded.
@@ -391,9 +430,6 @@ fn apply_connections(map: &mut ProjectMap, input: &SyncInput, deleted: &Deleted,
                 _ => None,
             }
         });
-        let only_on: Option<Vec<String>> =
-            c.only_on.as_ref().map(|keys| keys.iter().filter_map(|k| target_ids.get(k).cloned()).collect());
-
         let hotspots: BTreeMap<String, Hotspot> =
             c.hotspots.iter().flatten().filter_map(|(key, h)| Some((target_ids.get(key)?.clone(), *h))).collect();
 
@@ -491,7 +527,10 @@ pub(crate) fn fill_screenshot_status(map: &ProjectMap, report: &mut SyncReport) 
 /// The map in the format a sync accepts, sorted so a committed file has small diffs.
 pub(crate) fn export(map: &ProjectMap) -> SyncInput {
     let target_key = |id: &String| map.targets.iter().find(|t| t.id == *id).map(|t| t.key.clone());
-    let screen_key = |id: &String| map.screens.iter().find(|s| s.id == *id).map(|s| s.key.clone());
+    // Removed screens are left out, so nothing may refer to them either.
+    let screen_key = |id: &String| {
+        map.screens.iter().find(|s| s.id == *id && s.lifecycle == Lifecycle::Active).map(|s| s.key.clone())
+    };
     let some = |s: &String| (!s.is_empty()).then(|| s.clone());
     let some_list = |v: Vec<String>| (!v.is_empty()).then_some(v);
 
@@ -517,7 +556,6 @@ pub(crate) fn export(map: &ProjectMap) -> SyncInput {
         .collect();
     screens.sort_by(|a, b| a.key.cmp(&b.key));
 
-    let active: HashSet<&String> = screens.iter().map(|s| &s.key).collect();
     let mut connections: Vec<SyncConnection> = map
         .connections
         .iter()
@@ -536,7 +574,6 @@ pub(crate) fn export(map: &ProjectMap) -> SyncInput {
                 only_on: some_list(c.target_ids.iter().filter_map(target_key).collect()),
             })
         })
-        .filter(|c| active.contains(&c.from) && active.contains(&c.to))
         .collect();
     connections.sort_by(|a, b| (&a.from, &a.to, &a.trigger).cmp(&(&b.from, &b.to, &b.trigger)));
 

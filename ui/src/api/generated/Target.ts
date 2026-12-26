@@ -9,4 +9,8 @@ export type Target = { id: string, key: string, name: string, platform: Platform
 /**
  * Logical size in points. Only its aspect ratio matters, for placeholders.
  */
-width: number, height: number, position: number, };
+width: number, height: number, position: number, 
+/**
+ * Fields a person edited, which a sync leaves alone.
+ */
+lockedFields: Array<string>, };

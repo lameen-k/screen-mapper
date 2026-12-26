@@ -21,6 +21,7 @@ Everything is in one folder: `screen-mapper.db` and `images/`. The default is `~
 The agent sends the screens and connections it found. The core compares them with what is stored, by key:
 
 - New items are added and changed fields are updated, except those a person edited.
+- Screens, connections, groups and targets that a person deleted stay deleted, and the report says so.
 - With `mode: full`, items that were not sent are flagged as removed. With `partial`, nothing is.
 - An item that was flagged and is sent again is restored.
 - The report lists what changed, which screenshots are missing, and which are outdated.
@@ -29,7 +30,7 @@ The agent sends the screens and connections it found. The core compares them wit
 
 ## History
 
-Every edit compares the project before and after and stores the items that differ (`crates/core/src/history.rs`). That one record serves undo, redo and showing what an agent changed. Undo puts back only the fields that edit changed, so a later sync of other fields survives, and it refuses if the result would point at something that is gone.
+Every edit compares the project before and after and stores the items that differ (`crates/core/src/history.rs`). That one record serves undo, redo and showing what an agent changed. It covers the project's own name and description too. Undo puts back only the fields that edit changed, so a later sync of other fields survives, and it refuses if the result would point at something that is gone.
 
 An agent's uploads within ten minutes of each other are one step. Files of replaced and deleted screenshots stay until the last change that needs them is forgotten. Deleting a whole project cannot be undone.
 

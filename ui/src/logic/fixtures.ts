@@ -25,7 +25,7 @@ export function shot(screenId: string, targetId: string, fields: Partial<Shot> =
 }
 
 export function target(id: string, fields: Partial<Target> = {}): Target {
-  return { id, key: id, name: id, platform: "ios", formFactor: "phone", width: 393, height: 852, position: 0, ...fields };
+  return { id, key: id, name: id, platform: "ios", formFactor: "phone", width: 393, height: 852, position: 0, lockedFields: [], ...fields };
 }
 
 export function projectMap(fields: Partial<ProjectMap>): ProjectMap {
