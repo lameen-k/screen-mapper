@@ -78,4 +78,4 @@ To take one: `xcrun simctl io booted screenshot home.png` on an iOS simulator, `
 
 ## People's edits
 
-A sync never overwrites what a person changed and never brings back what a person deleted. The reply lists these in `keptUserEdits`. Do not try to get around it. If the code and an edit disagree, tell the person.
+A sync never overwrites what a person changed and never brings back what a person deleted. That covers screens, connections, groups and targets. The reply lists these in `keptUserEdits`. Do not try to get around it. If the code and an edit disagree, tell the person.

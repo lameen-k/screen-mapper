@@ -18,6 +18,7 @@ describe("describeChange", () => {
     ["Agent synced: 1 screen removed, 2 connections added", change([entry({ action: "removed" }), ...many(2, { item: "connection", action: "added" })], agent)],
     ["Agent synced: nothing visible changed", change([], agent)],
     ["You renamed Home", change([entry({ fields: ["title"] })])],
+    ["You renamed the project Trailhead", change([entry({ item: "project", fields: ["name"], name: "Trailhead", screenIds: [] })])],
     ["You moved Home", change([entry({ fields: ["x", "y"] })])],
     ["You moved 4 screens", change(many(4, { fields: ["x"] }))],
     ["You changed the notes and route of Home", change([entry({ fields: ["notes", "route"] })])],

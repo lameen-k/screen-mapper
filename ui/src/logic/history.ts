@@ -25,6 +25,7 @@ const nouns: Record<ItemKind, [one: string, many: string]> = {
   shot: ["screenshot", "screenshots"],
   group: ["group", "groups"],
   target: ["target", "targets"],
+  project: ["project", "projects"],
 };
 const itemOrder = Object.keys(nouns) as ItemKind[];
 const actionOrder: ChangeAction[] = ["added", "changed", "removed"];
@@ -53,7 +54,7 @@ function countEntries(entries: ChangeEntry[]): string {
 
 function describeEdit(entries: ChangeEntry[]): string {
   // Deleting or adding something also touches what belongs to it. Only the thing itself is worth saying.
-  const order: ItemKind[] = ["target", "group", "screen", "connection", "shot"];
+  const order: ItemKind[] = ["project", "target", "group", "screen", "connection", "shot"];
   for (const action of ["removed", "added"] as const) {
     for (const item of order) {
       const same = entries.filter((entry) => entry.action === action && entry.item === item);

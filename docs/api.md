@@ -33,7 +33,7 @@ If the server has a token, send `Authorization: Bearer <token>`. Browsers `POST 
 | `POST /api/projects/:project/undo`, `/redo` | `UndoInput` | The `Change`. Without `changeId`, the latest one a person made. 409 when there is nothing to undo, or later changes depend on it |
 | `GET /api/events` | | Server-sent events named `change`, each a `ChangeEvent` |
 
-Edits made here count as a person's: each field changed on a screen is added to `lockedFields`, and a changed connection becomes `locked`. Edits made over MCP, and `/sync`, count as an agent's.
+Edits made here count as a person's: each field changed on a screen or a target is added to `lockedFields`, and a changed connection becomes `locked`. Edits made over MCP, and `/sync`, count as an agent's.
 
 A connection's `hotspots` are kept by target id, because the same button sits in another place on a tablet. In a `PATCH`, targets you leave out stay unchanged and `null` clears one.
 

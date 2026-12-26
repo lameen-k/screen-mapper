@@ -100,6 +100,9 @@ pub struct Target {
     pub width: u32,
     pub height: u32,
     pub position: i64,
+    /// Fields a person edited, which a sync leaves alone.
+    #[serde(default)]
+    pub locked_fields: Vec<String>,
 }
 
 /// A feature area, such as Onboarding or Settings.
@@ -464,7 +467,7 @@ string_enum!(ChangeKind {
     /// Screenshots an agent uploaded in one go.
     Screenshots = "screenshots",
 });
-string_enum!(ItemKind { Target = "target", Group = "group", #[default] Screen = "screen", Connection = "connection", Shot = "shot" });
+string_enum!(ItemKind { Project = "project", Target = "target", Group = "group", #[default] Screen = "screen", Connection = "connection", Shot = "shot" });
 string_enum!(ChangeAction { Added = "added", #[default] Changed = "changed", Removed = "removed" });
 
 /// One item that a change touched.
