@@ -12,6 +12,8 @@ See your whole mobile app on one map: every screen as a real screenshot, joined 
 
 Your coding agent builds the map from your code and keeps it current. You look around, tidy up and add notes. It works for any mobile app, whatever it is written in, because the agent does the reading.
 
+You can look around in the [online demo](https://screenmapper.lameen.co) without installing anything.
+
 ## What it does
 
 - **Stays readable with dozens of screens.** The simplified flow shows the main screens and tucks sheets and dialogs into the screen they belong to. Select a screen to see everything that leads to it and away from it.
