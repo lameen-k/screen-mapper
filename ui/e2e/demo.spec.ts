@@ -35,6 +35,8 @@ const test = base.extend<{ demo: string }, { host: Server }>({
 });
 
 const screens = (page: Page) => page.locator(".react-flow__node-screen");
+const about = (page: Page) => page.getByRole("complementary", { name: "About Screen Mapper" });
+const installButton = (page: Page) => page.getByRole("button", { name: "Install", exact: true });
 const row = (page: Page, title: string) =>
   page.getByRole("navigation", { name: "Screens" }).getByRole("button", { name: new RegExp(`^${title}\\b`) });
 
@@ -46,7 +48,6 @@ test("the demo opens the sample app, without a server", async ({ page, demo }) =
   });
   await page.goto(demo);
   await expect(screens(page).first()).toBeVisible();
-  await expect(page.getByRole("complementary", { name: "About this demo" }).getByRole("link", { name: "Get Screen Mapper" })).toBeVisible();
   await expect(page.locator(".react-flow__node-screen img").first()).toHaveJSProperty("complete", true);
 
   await page.getByRole("tab", { name: "Compare" }).click();
@@ -54,6 +55,16 @@ test("the demo opens the sample app, without a server", async ({ page, demo }) =
   await page.getByRole("button", { name: "Play the app" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   expect(outside).toEqual([]);
+});
+
+test("on a laptop the open panel takes the place of the list of screens", async ({ page, demo }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(demo);
+  const list = page.getByRole("navigation", { name: "Screens" });
+  await expect(about(page)).toBeVisible();
+  await expect(list).toBeHidden();
+  await installButton(page).click();
+  await expect(list).toBeVisible();
 });
 
 test("a link to a screen of the demo opens it, and going back works", async ({ page, demo }) => {
@@ -83,7 +94,69 @@ test("on a phone the map has the room", async ({ page, demo }) => {
   await page.goto(demo);
   await expect(page.locator(".react-flow__node-area").first()).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Screens" })).toBeHidden();
-  expect((await page.locator(".flow").boundingBox())!.width).toBe(390);
+  const map = (await page.locator(".flow").boundingBox())!;
+  expect(map.width).toBe(390);
+  expect((await about(page).boundingBox())!.y).toBe(map.y + map.height);
+  await about(page).getByRole("button", { name: "Close" }).click();
+  await expect.poll(async () => (await page.locator(".flow").boundingBox())!.height).toBeGreaterThan(map.height);
+});
+
+test("on a phone either a screen or the panel is open", async ({ page, demo }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${demo}#/p/trailhead/flow?screen=explore.trail`);
+  const details = page.getByRole("complementary", { name: "Details of Trail details" });
+  await expect(details).toBeVisible();
+  await expect(about(page)).toBeHidden();
+  await installButton(page).click();
+  await expect(about(page)).toBeVisible();
+  await expect(details).toBeHidden();
+});
+
+test("the panel about Screen Mapper opens and closes, and stays as it was left", async ({ page, demo }) => {
+  await page.goto(demo);
+  await expect(about(page).getByRole("heading", { name: "Install" })).toBeVisible();
+  await expect(installButton(page)).toHaveAttribute("aria-expanded", "true");
+  await settled(screens(page).first());
+  const place = (await installButton(page).boundingBox())!;
+
+  await about(page).getByRole("button", { name: "Close" }).click();
+  await expect(about(page)).toBeHidden();
+  await expect(installButton(page)).toBeFocused();
+  expect((await installButton(page).boundingBox())!).toEqual(place);
+  await page.reload();
+  await expect(screens(page).first()).toBeVisible();
+  await expect(about(page)).toBeHidden();
+
+  await installButton(page).click();
+  await about(page).getByRole("tab", { name: "Docker" }).click();
+  await expect(about(page).getByText(/^docker run/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(about(page)).toBeHidden();
+  await installButton(page).click();
+  await installButton(page).click();
+  await expect(about(page)).toBeHidden();
+});
+
+test("the whole map stays in view when the panel closes and opens, unless it was moved", async ({ page, demo }) => {
+  await page.goto(demo);
+  const last = page.locator(".react-flow__node-area").last();
+  const viewport = page.locator(".react-flow__viewport");
+  await settled(last);
+  const withPanel = await viewport.getAttribute("style");
+  await installButton(page).click();
+  await settled(last);
+  expect(await viewport.getAttribute("style")).not.toBe(withPanel);
+  await installButton(page).click();
+  await settled(last);
+  expect(await viewport.getAttribute("style")).toBe(withPanel);
+
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await settled(last);
+  const moved = await viewport.getAttribute("style");
+  await installButton(page).click();
+  await expect(about(page)).toBeHidden();
+  await settled(last);
+  expect(await viewport.getAttribute("style")).toBe(moved);
 });
 
 test("the history of the demo shows what an agent changed", async ({ page, demo }) => {

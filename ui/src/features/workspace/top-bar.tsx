@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AboutButton } from "@/demo/about-button";
 import { AppOnly } from "@/demo/app-only";
 import { isDemo } from "@/demo/is-demo";
 import { navigate } from "@/lib/router";
@@ -54,6 +55,7 @@ export function TopBar() {
             {news && <span className="absolute top-1 right-1 size-2 rounded-full bg-warning ring-2 ring-background" />}
           </IconButton>
         </AppOnly>
+        {isDemo && <AboutButton />}
         <ProjectSwitcher />
         <span className="text-border">/</span>
         <TargetSwitcher />
@@ -93,12 +95,7 @@ function ProjectSwitcher() {
   const { map, view } = useWorkspace();
   const { data: projects = [] } = useProjects();
   if (isDemo) {
-    return (
-      <span className="flex min-w-0 items-center gap-2 px-1.5 font-semibold">
-        <Logo className="size-5 shrink-0" />
-        <span className="truncate">{map.project.name}</span>
-      </span>
-    );
+    return <span className="truncate px-1.5 font-medium">{map.project.name}</span>;
   }
   return (
     <DropdownMenu>

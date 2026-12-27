@@ -21,7 +21,7 @@ Update this file together with the change that alters the status of something.
 - A notice about new versions, and a Mac app that updates itself
 - Access token for hosted use
 - A sample app that opens from the first page
-- The interface as an online demo, included in each release
+- The interface as an online demo, which is also the website
 
 ## Next
 

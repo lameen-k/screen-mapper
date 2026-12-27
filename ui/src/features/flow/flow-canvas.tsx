@@ -9,6 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react"
 import { api } from "@/api/client";
 import { useChange, useMoveScreens } from "@/api/queries";
 import type { ScreenPosition } from "@/api/types";
+import { useAbout } from "@/demo/about-store";
 import { isDemo } from "@/demo/is-demo";
 import { frameSize, layoutInput } from "@/logic/layout";
 import { sectionByGroup } from "@/logic/tree";
@@ -152,6 +153,10 @@ function Canvas() {
     refit.current = false;
     if (!selectedId) camera.toAll();
   }, [nodes, selectedId, camera]);
+
+  // The panel beside the demo takes room from the map.
+  const aboutOpen = useAbout((state) => state.open);
+  useEffect(() => camera.keepAll(), [aboutOpen, camera]);
 
   // After opening or closing a screen's details, look at the screen with what is left around it.
   useEffect(() => {
