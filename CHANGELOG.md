@@ -2,6 +2,10 @@
 
 What changed for people who use Screen Mapper. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+- An [online demo](https://screenmapper.lameen.co) with the sample app
+
 ## 0.1.0 (2026-12-27)
 
 The first version:
