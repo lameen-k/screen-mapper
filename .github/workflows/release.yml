@@ -86,8 +86,31 @@ jobs:
           name: program-mac
           path: Screen-Mapper*
 
+  # The website takes this from the newest release. See docs/demo.md.
+  demo:
+    needs: licenses
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: licenses
+          path: ui/public
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm demo:build
+      - run: tar -czf Screen-Mapper-demo.tar.gz -C ui/dist-demo .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: program-demo
+          path: Screen-Mapper-demo.tar.gz
+
   draft:
-    needs: [mac, programs]
+    needs: [mac, programs, demo]
     runs-on: ubuntu-latest
     permissions:
       contents: write

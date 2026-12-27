@@ -34,7 +34,7 @@ export function CanvasToolbar({ onTidy }: { onTidy: (positions: Omit<ScreenPosit
   };
 
   return (
-    <div className="absolute top-3 right-3 z-10 flex flex-col items-end gap-2">
+    <div data-part="canvas-tools" className="absolute top-3 right-3 z-10 flex flex-col items-end gap-2">
       <div className="flex items-center rounded-lg border bg-background p-0.5">
         {canSimplify && (
           <div role="group" aria-label="How much to show" className="mr-1 flex border-r pr-1">

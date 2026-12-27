@@ -13,6 +13,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AppOnly } from "@/demo/app-only";
+import { isDemo } from "@/demo/is-demo";
 import { navigate } from "@/lib/router";
 import { shortcut } from "@/lib/shortcut";
 import { type View, workspaceHref } from "@/lib/workspace-url";
@@ -44,12 +46,14 @@ export function TopBar() {
   }, []);
 
   return (
-    <header className="grid h-12 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b bg-background px-2.5">
+    <header data-part="top-bar" className="grid h-12 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b bg-background px-2.5">
       <div className="flex min-w-0 items-center gap-1">
-        <IconButton label={news ? "All projects. A new version is available" : "All projects"} className="relative" onClick={() => navigate("/")}>
-          <Logo className="size-5" />
-          {news && <span className="absolute top-1 right-1 size-2 rounded-full bg-warning ring-2 ring-background" />}
-        </IconButton>
+        <AppOnly>
+          <IconButton label={news ? "All projects. A new version is available" : "All projects"} className="relative" onClick={() => navigate("/")}>
+            <Logo className="size-5" />
+            {news && <span className="absolute top-1 right-1 size-2 rounded-full bg-warning ring-2 ring-background" />}
+          </IconButton>
+        </AppOnly>
         <ProjectSwitcher />
         <span className="text-border">/</span>
         <TargetSwitcher />
@@ -88,6 +92,14 @@ export function TopBar() {
 function ProjectSwitcher() {
   const { map, view } = useWorkspace();
   const { data: projects = [] } = useProjects();
+  if (isDemo) {
+    return (
+      <span className="flex min-w-0 items-center gap-2 px-1.5 font-semibold">
+        <Logo className="size-5 shrink-0" />
+        <span className="truncate">{map.project.name}</span>
+      </span>
+    );
+  }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -136,16 +148,18 @@ function TargetSwitcher() {
               {item.id === target.id && <Check className="ml-auto" />}
             </DropdownMenuItem>
           ))}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setEditing("new")}>
-            <Plus /> Add a target
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setEditing(target)}>
-            <Pencil /> Edit {target.name}
-          </DropdownMenuItem>
-          <DropdownMenuItem variant="destructive" disabled={map.targets.length === 1} onSelect={() => setDeleting(true)}>
-            <Trash2 /> Delete {target.name}
-          </DropdownMenuItem>
+          <AppOnly>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => setEditing("new")}>
+              <Plus /> Add a target
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setEditing(target)}>
+              <Pencil /> Edit {target.name}
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" disabled={map.targets.length === 1} onSelect={() => setDeleting(true)}>
+              <Trash2 /> Delete {target.name}
+            </DropdownMenuItem>
+          </AppOnly>
         </DropdownMenuContent>
       </DropdownMenu>
       {editing && <TargetDialog target={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}

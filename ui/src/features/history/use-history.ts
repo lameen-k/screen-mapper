@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useMemo } from "react";
 import { useChanges, useTravel } from "@/api/queries";
+import { isDemo } from "@/demo/is-demo";
 import { undoState } from "@/logic/history";
 import { useWorkspace } from "../workspace/workspace-context";
 
@@ -21,6 +22,7 @@ export function useUndoShortcuts() {
     if (event.shiftKey ? canRedo : canUndo) travel({ direction: event.shiftKey ? "redo" : "undo" });
   });
   useEffect(() => {
+    if (isDemo) return;
     const listener = (event: KeyboardEvent) => onKeyDown(event);
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);

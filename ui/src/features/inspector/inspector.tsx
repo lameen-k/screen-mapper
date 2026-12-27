@@ -4,6 +4,8 @@ import { api } from "@/api/client";
 import { useChange, useRemove } from "@/api/queries";
 import type { Screen, ScreenInput } from "@/api/types";
 import { Button } from "@/components/ui/button";
+import { AppOnly, EditableInApp } from "@/demo/app-only";
+import { isDemo } from "@/demo/is-demo";
 import { groupColor } from "@/lib/colors";
 import { ConfirmDialog } from "../shared/confirm-dialog";
 import { DraftInput } from "../shared/draft-field";
@@ -35,6 +37,7 @@ export function Inspector({ screen }: { screen: Screen }) {
           <DraftInput
             aria-label="Title"
             required
+            readOnly={isDemo}
             value={screen.title}
             onSave={(title) => update.mutate({ title })}
             className="-ml-2 h-7 border-transparent bg-transparent px-2 text-sm font-semibold shadow-none hover:border-input md:text-sm dark:bg-transparent"
@@ -58,26 +61,32 @@ export function Inspector({ screen }: { screen: Screen }) {
             <p className="mt-0.5 mb-3 text-xs text-muted-foreground">
               The last sync did not list this screen. Restore it if that was a mistake.
             </p>
-            <div className="flex gap-2">
-              <Button size="xs" variant="outline" onClick={() => update.mutate({ lifecycle: "active" })}>
-                <RotateCcw /> Restore
-              </Button>
-              <Button size="xs" variant="destructive" onClick={() => setDeleting(true)}>
-                <Trash2 /> Delete
-              </Button>
-            </div>
+            <AppOnly>
+              <div className="flex gap-2">
+                <Button size="xs" variant="outline" onClick={() => update.mutate({ lifecycle: "active" })}>
+                  <RotateCcw /> Restore
+                </Button>
+                <Button size="xs" variant="destructive" onClick={() => setDeleting(true)}>
+                  <Trash2 /> Delete
+                </Button>
+              </div>
+            </AppOnly>
           </div>
         )}
         <ShownChangeNote screen={screen} />
         <ScreenshotSection screen={screen} />
         <ConnectionsSection screen={screen} />
-        <DetailsSection screen={screen} onSave={(input) => update.mutate(input)} />
+        <EditableInApp>
+          <DetailsSection screen={screen} onSave={(input) => update.mutate(input)} />
+        </EditableInApp>
         {!removed && (
-          <div className="p-4">
-            <Button size="sm" variant="ghost" className="-ml-2.5 text-destructive hover:text-destructive" onClick={() => setDeleting(true)}>
-              <Trash2 /> Delete screen
-            </Button>
-          </div>
+          <AppOnly>
+            <div className="p-4">
+              <Button size="sm" variant="ghost" className="-ml-2.5 text-destructive hover:text-destructive" onClick={() => setDeleting(true)}>
+                <Trash2 /> Delete screen
+              </Button>
+            </div>
+          </AppOnly>
         )}
       </div>
       <ConfirmDialog

@@ -9,6 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react"
 import { api } from "@/api/client";
 import { useChange, useMoveScreens } from "@/api/queries";
 import type { ScreenPosition } from "@/api/types";
+import { isDemo } from "@/demo/is-demo";
 import { frameSize, layoutInput } from "@/logic/layout";
 import { sectionByGroup } from "@/logic/tree";
 import { isDrawn } from "@/logic/view";
@@ -232,6 +233,7 @@ function Canvas() {
         nodeDragThreshold={4}
         panOnScroll
         elementsSelectable={false}
+        nodesConnectable={!isDemo}
         nodesFocusable={false}
         edgesFocusable={false}
         disableKeyboardA11y

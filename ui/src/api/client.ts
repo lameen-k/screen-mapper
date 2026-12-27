@@ -1,3 +1,5 @@
+import { isDemo } from "@/demo/is-demo";
+import { answer } from "@/demo/server";
 import type * as T from "./types";
 
 /** An error whose message comes from the server and can be shown as it is. */
@@ -11,6 +13,7 @@ export class ApiError extends Error {
 }
 
 async function request<Result>(method: string, path: string, body?: unknown): Promise<Result> {
+  if (isDemo) return (await answer(method, path)) as Result;
   const isFile = body instanceof Blob;
   let response: Response;
   try {

@@ -1,0 +1,26 @@
+/* Nothing to draw in the demo. */
+.demo .connect-source {
+  display: none;
+}
+
+/* The app is for computers, but people also open the demo on a phone. There the map gets the room. */
+@media (max-width: 767px) {
+  .demo [data-part="screens"] {
+    display: none;
+  }
+  .demo [data-part="top-bar"] {
+    display: flex;
+    justify-content: space-between;
+    overflow-x: auto;
+  }
+  .demo [data-part="top-bar"] > * {
+    flex-shrink: 0;
+  }
+  .demo [data-part="canvas-tools"] {
+    left: 12px;
+  }
+  .demo [data-part="canvas-tools"] > :first-child {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}

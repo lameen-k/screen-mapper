@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { AppOnly } from "@/demo/app-only";
 import { groupColor } from "@/lib/colors";
 import { flagLabels, screenKinds } from "@/lib/labels";
 import { cn } from "@/lib/utils";
@@ -63,17 +64,19 @@ export function Sidebar() {
     <nav aria-label="Screens" className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-1 p-2">
         <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Filter screens" aria-label="Filter screens" className="h-7" />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-xs" className="size-7" aria-label="Add">
-              <Plus />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => setDialog({ kind: "screen" })}>Add a screen</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setDialog({ kind: "group", group: null })}>Add a group</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <AppOnly>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon-xs" className="size-7" aria-label="Add">
+                <Plus />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => setDialog({ kind: "screen" })}>Add a screen</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setDialog({ kind: "group", group: null })}>Add a group</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </AppOnly>
       </div>
       <FilterChips counts={counts} active={activeFilter} onChange={setFilter} />
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
@@ -156,26 +159,28 @@ function Section({ section, open, onToggle, onDialog, onDelete, selectedId, onSe
           <span className="text-xs font-normal text-muted-foreground tabular-nums">{screens.length}</span>
         </button>
         {group && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                aria-label={`Options for ${group.name}`}
-                className="opacity-0 group-hover/section:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
-              >
-                <MoreHorizontal />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuItem onSelect={() => onDialog({ kind: "screen", groupId: group.id })}>Add a screen</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => onDialog({ kind: "group", group })}>Edit group</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={() => onDelete(group.id)}>
-                Delete group
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <AppOnly>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={`Options for ${group.name}`}
+                  className="opacity-0 group-hover/section:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
+                >
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                <DropdownMenuItem onSelect={() => onDialog({ kind: "screen", groupId: group.id })}>Add a screen</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => onDialog({ kind: "group", group })}>Edit group</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" onSelect={() => onDelete(group.id)}>
+                  Delete group
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </AppOnly>
         )}
       </div>
       {open && (

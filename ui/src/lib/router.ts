@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { isDemo } from "@/demo/is-demo";
 
 /** Where the person is. Everything needed to share a link or go back is in the URL. */
 export interface Location {
@@ -9,13 +10,20 @@ export interface Location {
 const changed = "screen-mapper:navigate";
 let current: Location & { href: string } = read();
 
+/** The demo is one file on a plain web host, so there the place comes after a `#`. */
+function here(): string {
+  const { pathname, search, hash } = window.location;
+  return isDemo ? hash.slice(1) || "/" : pathname + search;
+}
+
 function read() {
-  const { pathname, search } = window.location;
-  return { path: pathname, params: new URLSearchParams(search), href: pathname + search };
+  const href = here();
+  const [path, search] = href.split("?");
+  return { path, params: new URLSearchParams(search), href };
 }
 
 function snapshot(): Location {
-  if (current.href !== window.location.pathname + window.location.search) current = read();
+  if (current.href !== here()) current = read();
   return current;
 }
 
@@ -33,9 +41,10 @@ export function useLocation(): Location {
 }
 
 export function navigate(href: string, { replace = false } = {}) {
-  if (href === window.location.pathname + window.location.search) return;
-  if (replace) window.history.replaceState(window.history.state, "", href);
-  else window.history.pushState({ inApp: true }, "", href);
+  if (href === here()) return;
+  const url = isDemo ? `#${href}` : href;
+  if (replace) window.history.replaceState(window.history.state, "", url);
+  else window.history.pushState({ inApp: true }, "", url);
   window.dispatchEvent(new Event(changed));
 }
 

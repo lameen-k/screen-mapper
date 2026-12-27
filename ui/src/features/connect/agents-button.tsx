@@ -1,6 +1,8 @@
 import { Plug } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { getTheApp, isDemo } from "@/demo/is-demo";
 import { IconButton } from "../shared/icon-button";
 import { ConnectAgentDialog } from "./connect-agent";
 import { useAgentList } from "./use-agents";
@@ -12,6 +14,14 @@ export function AgentsButton({ compact = false }: { compact?: boolean }) {
   const working = agents.filter((agent) => agent.working).map((agent) => agent.title);
   const name = agents.length === 0 ? "Connect an agent" : "Agents";
   const label = working.length > 0 ? `${name}. Active now: ${working.join(", ")}` : name;
+  const show = () => {
+    if (!isDemo) return setOpen(true);
+    toast("Your coding agent connects to the app and makes the map from your code", {
+      id: "demo-agents",
+      duration: 8000,
+      action: { label: "Get the app", onClick: () => window.open(getTheApp, "_blank", "noopener") },
+    });
+  };
   const icon = (
     <span className="relative">
       <Plug />
@@ -21,11 +31,11 @@ export function AgentsButton({ compact = false }: { compact?: boolean }) {
   return (
     <>
       {compact ? (
-        <IconButton label={label} onClick={() => setOpen(true)}>
+        <IconButton label={label} onClick={show}>
           {icon}
         </IconButton>
       ) : (
-        <Button variant="ghost" size="sm" aria-label={label} onClick={() => setOpen(true)}>
+        <Button variant="ghost" size="sm" aria-label={label} onClick={show}>
           {icon} {name}
         </Button>
       )}
