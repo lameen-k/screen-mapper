@@ -1,6 +1,7 @@
 import { MutationCache, QueryCache, QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { toast } from "sonner";
+import { isDemo } from "@/demo/is-demo";
 import { describeChange } from "@/logic/history";
 import { ApiError, api } from "./client";
 import type { ChangeEvent, ProjectMap, ScreenPosition, UpdateStatus } from "./types";
@@ -163,6 +164,7 @@ export function useMoveScreens(project: string) {
 export function useLiveUpdates() {
   const client = useQueryClient();
   useEffect(() => {
+    if (isDemo) return;
     const source = new EventSource("/api/events");
     let dropped = false;
     const waiting = new Set<string>();

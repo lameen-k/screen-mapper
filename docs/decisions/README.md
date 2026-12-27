@@ -15,3 +15,4 @@ One short file per choice that closes off alternatives: what we chose, why, and 
 - [011: Only a person at the computer can change the data folder](011-changing-the-data-folder.md)
 - [012: A quiet notice about new versions, and only the Mac app updates itself](012-updates.md)
 - [013: Later versions are tested with what earlier ones really made](013-compatibility.md)
+- [014: The online demo is the real interface, with files instead of a server](014-online-demo.md)

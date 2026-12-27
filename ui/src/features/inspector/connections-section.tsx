@@ -4,6 +4,7 @@ import { api } from "@/api/client";
 import { useChange } from "@/api/queries";
 import type { Connection, Screen } from "@/api/types";
 import { Button } from "@/components/ui/button";
+import { AppOnly } from "@/demo/app-only";
 import { connectionKinds } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { IconButton } from "../shared/icon-button";
@@ -23,9 +24,11 @@ export function ConnectionsSection({ screen }: { screen: Screen }) {
     <section aria-label="Connections" className="px-4 py-3">
       <div className="flex items-center justify-between">
         <h3 className="font-semibold">Leads to</h3>
-        <IconButton label="Add a connection" size="icon-xs" aria-pressed={adding} onClick={() => setAdding(!adding)}>
-          <Plus />
-        </IconButton>
+        <AppOnly>
+          <IconButton label="Add a connection" size="icon-xs" aria-pressed={adding} onClick={() => setAdding(!adding)}>
+            <Plus />
+          </IconButton>
+        </AppOnly>
       </div>
       {adding && (
         <ScreenPicker
@@ -106,14 +109,16 @@ function ConnectionRow({ connection, direction }: { connection: Connection; dire
         </span>
       </button>
       {connection.locked && <Lock className="mx-1 size-3 text-muted-foreground" aria-label="Edited by a person" />}
-      <IconButton
-        label="Edit connection"
-        size="icon-xs"
-        className="opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100"
-        onClick={() => setEditing(connection.id)}
-      >
-        <Pencil />
-      </IconButton>
+      <AppOnly>
+        <IconButton
+          label="Edit connection"
+          size="icon-xs"
+          className="opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100"
+          onClick={() => setEditing(connection.id)}
+        >
+          <Pencil />
+        </IconButton>
+      </AppOnly>
     </li>
   );
 }

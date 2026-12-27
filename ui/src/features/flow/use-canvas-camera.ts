@@ -33,6 +33,9 @@ export function useCanvasCamera(container: RefObject<HTMLDivElement | null>, fra
   /** The screen held last, and where that left the canvas. */
   const lastHeld = useRef<{ id: string; viewport: Viewport }>(null);
 
+  /** Where the canvas was when it last showed everything. */
+  const lastAll = useRef<Viewport>(null);
+
   const applyZoom = useCallback(
     ({ zoom }: Viewport) => {
       const element = container.current;
@@ -78,6 +81,11 @@ export function useCanvasCamera(container: RefObject<HTMLDivElement | null>, fra
       const viewport = getViewportForBounds(bounds, clientWidth, clientHeight, MIN_ZOOM, maxZoom, padding);
       if (instant) applyZoom(viewport);
       void setViewport(viewport, { duration: instant ? 0 : flightTime() }).then(() => sharpen(getViewport()));
+      return viewport;
+    };
+    const toAll = (options?: { instant?: boolean }) => {
+      const padding = { top: "60px", bottom: "24px", x: "24px" } as const;
+      lastAll.current = fly(getNodesBounds(getNodes()), { maxZoom: 1, padding, ...options }) ?? null;
     };
     return {
       restore: (viewport: Viewport) => {
@@ -85,7 +93,13 @@ export function useCanvasCamera(container: RefObject<HTMLDivElement | null>, fra
         applyZoom(viewport);
         void setViewport(viewport).then(() => sharpen(viewport));
       },
-      toAll: (options?: { instant?: boolean }) => fly(getNodesBounds(getNodes()), { maxZoom: 1, padding: { top: "60px", bottom: "24px", x: "24px" }, ...options }),
+      toAll,
+      /** After the canvas got more or less room: shows everything again, unless people have looked elsewhere since. */
+      keepAll: () => {
+        const { x, y, zoom } = getViewport();
+        const all = lastAll.current;
+        if (all && Math.abs(all.x - x) < 1 && Math.abs(all.y - y) < 1 && Math.abs(all.zoom - zoom) < 0.001) toAll();
+      },
       toNodes: (ids: string[], options?: Flight) => {
         const nodes = ids.filter((id) => getNode(id));
         if (nodes.length > 0) fly(getNodesBounds(nodes), options);

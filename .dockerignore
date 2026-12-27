@@ -2,6 +2,7 @@ target
 data
 **/node_modules
 **/dist
+**/dist-demo
 .git
 *.md
 !crates/server/src/guide.md

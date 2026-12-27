@@ -1,4 +1,6 @@
 import type { Screen, ScreenState, Shot } from "@/api/types";
+import { isDemo } from "@/demo/is-demo";
+import { demoShotUrl } from "@/demo/server";
 
 export const DEFAULT_STATE = "default";
 
@@ -75,5 +77,6 @@ export function countFlags(screens: Screen[], targetId: string, shots: ShotIndex
 }
 
 export function shotUrl(shot: Pick<Shot, "id" | "hash">, size: "full" | "thumb"): string {
+  if (isDemo) return demoShotUrl(shot.id, size);
   return `/api/shots/${shot.id}/image?size=${size}&v=${shot.hash}`;
 }

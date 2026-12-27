@@ -2,6 +2,8 @@ import { useCallback, useMemo, useState } from "react";
 import { useChanges, useProjectMap } from "@/api/queries";
 import type { Connection, ProjectMap, Target } from "@/api/types";
 import { Button } from "@/components/ui/button";
+import { AboutPanel } from "@/demo/about-panel";
+import { isDemo } from "@/demo/is-demo";
 import { navigate } from "@/lib/router";
 import { useStoredState } from "@/lib/use-stored-state";
 import { type View, type WorkspaceUrl, workspaceHref } from "@/lib/workspace-url";
@@ -127,7 +129,8 @@ function LoadedWorkspace({ map, url }: { map: ProjectMap; url: WorkspaceUrl }) {
     <WorkspaceContext value={workspace}>
       <div className="flex h-full flex-col">
         <TopBar />
-        <div className="flex min-h-0 flex-1">
+        <div data-part="body" className="flex min-h-0 flex-1">
+          {isDemo && <AboutPanel />}
           <LeftColumn minimapRef={setMinimapSlot} />
           <main className="relative min-w-0 flex-1 bg-canvas">
             {map.screens.length === 0 ? (

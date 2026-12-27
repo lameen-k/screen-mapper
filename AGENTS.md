@@ -28,6 +28,7 @@ pnpm dev            # server on :4757 and UI with hot reload on :4758
 pnpm demo           # fill the development server with a 48-screen sample app
 pnpm check          # everything CI runs: format, lint, types, tests
 pnpm e2e            # interface tests in Chromium and WebKit
+pnpm demo:build     # build the online demo into ui/dist-demo, see docs/demo.md
 pnpm types          # regenerate TypeScript types after changing model.rs
 pnpm keep-version   # keep what this version makes, before a release
 pnpm build          # UI, then the single server program in target/release
@@ -65,4 +66,5 @@ Rules 1 to 3 and 8 have tests in `crates/core/src/tests.rs`. Rule 9 is tested wi
 
 - Plain words in the interface: "screen", "group", "target", "connection". Sentence case.
 - Rust: `cargo fmt`, no clippy warnings, no `unwrap` outside tests.
+- UI: a control that changes something goes inside `<AppOnly>`, so that the online demo leaves it out.
 - UI: components in `ui/src/components/ui` come from shadcn; build from them. Colours come from the tokens in `ui/src/tokens.css`.

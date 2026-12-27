@@ -2,6 +2,7 @@ import { Bot, Redo2, Undo2, User, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Change, ChangeEntry } from "@/api/types";
 import { Button } from "@/components/ui/button";
+import { AppOnly } from "@/demo/app-only";
 import { timeAgo } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { describeChange, describeEntry, sortEntries } from "@/logic/history";
@@ -65,9 +66,11 @@ function ChangeRow({ change, shown, onShow, onTravel }: RowProps) {
             </time>
           </span>
         </button>
-        <IconButton label={label} size="icon-xs" className="mt-1.5 text-muted-foreground" onClick={onTravel}>
-          {change.undone ? <Redo2 /> : <Undo2 />}
-        </IconButton>
+        <AppOnly>
+          <IconButton label={label} size="icon-xs" className="mt-1.5 text-muted-foreground" onClick={onTravel}>
+            {change.undone ? <Redo2 /> : <Undo2 />}
+          </IconButton>
+        </AppOnly>
       </div>
       {shown && change.entries.length > 0 && <EntryList entries={sortEntries(change.entries)} />}
     </li>

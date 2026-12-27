@@ -1,5 +1,6 @@
 import { useLiveUpdates, useStatus } from "@/api/queries";
 import { Button } from "@/components/ui/button";
+import { isDemo } from "@/demo/is-demo";
 import { HomePage } from "@/features/home/home-page";
 import { LoginPage } from "@/features/home/login-page";
 import { SettingsPage } from "@/features/settings/settings-page";
@@ -30,6 +31,14 @@ function Pages({ version }: { version: string }) {
   useLiveUpdates();
   useNewVersion(version);
   const { path, params } = useLocation();
+  if (isDemo) {
+    const url = parseWorkspaceUrl(path, params) ?? { project: "trailhead", view: "flow" };
+    return (
+      <div className="demo h-full">
+        <WorkspacePage key={url.project} url={url} />
+      </div>
+    );
+  }
   if (path === "/settings") return <SettingsPage />;
   const url = parseWorkspaceUrl(path, params);
   return url ? <WorkspacePage key={url.project} url={url} /> : <HomePage />;
