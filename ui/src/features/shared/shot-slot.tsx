@@ -2,7 +2,7 @@ import { ImageUp, Loader2 } from "lucide-react";
 import { type CSSProperties, type ReactNode, useRef, useState } from "react";
 import type { Screen, Shot, Target } from "@/api/types";
 import { Button } from "@/components/ui/button";
-import { AppOnly } from "@/demo/app-only";
+import { appOnly } from "@/demo/app-only";
 import { isDemo } from "@/demo/is-demo";
 import { cn } from "@/lib/utils";
 import { shotUrl } from "@/logic/shots";
@@ -57,11 +57,9 @@ export function ShotSlot({ screen, target, state, shot, overlay, className, styl
         <div className="absolute inset-0 grid place-content-center justify-items-center gap-3 p-4 text-center text-muted-foreground">
           <ImageUp className="size-5" strokeWidth={1.5} />
           <p className="text-xs text-balance">{isDemo ? "No screenshot." : "No screenshot. Drop or paste one here."}</p>
-          <AppOnly>
-            <Button variant="outline" size="xs" onClick={() => input.current?.click()}>
-              Choose a file
-            </Button>
-          </AppOnly>
+          <Button variant="outline" size="xs" onClick={() => input.current?.click()} {...appOnly}>
+            Choose a file
+          </Button>
           <input
             ref={input}
             type="file"

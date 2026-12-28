@@ -66,5 +66,5 @@ Rules 1 to 3 and 8 have tests in `crates/core/src/tests.rs`. Rule 9 is tested wi
 
 - Plain words in the interface: "screen", "group", "target", "connection". Sentence case.
 - Rust: `cargo fmt`, no clippy warnings, no `unwrap` outside tests.
-- UI: a control that changes something goes inside `<AppOnly>`, so that the online demo leaves it out.
+- UI: a control that changes something gets `{...appOnly}`, so that the online demo shows it disabled.
 - UI: components in `ui/src/components/ui` come from shadcn; build from them. Colours come from the tokens in `ui/src/tokens.css`.

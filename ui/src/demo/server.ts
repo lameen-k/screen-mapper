@@ -13,3 +13,5 @@ export async function answer(method: string, path: string): Promise<unknown> {
 
 export const demoShotUrl = (id: string, size: "full" | "thumb") =>
   `data/shots/${id}.${size === "full" ? "webp" : "jpg"}`;
+
+export const demoFileUrl = (project: string) => `data/projects/${project}.screenmapper`;

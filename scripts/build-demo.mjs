@@ -1,7 +1,7 @@
 // Builds the online demo into `ui/dist-demo`: the interface, and the sample app as files. Any web host can serve it.
 // Usage: pnpm demo:build   (see docs/demo.md)
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -66,10 +66,22 @@ try {
   const { slug } = await json("POST", "/sample");
   const project = `/projects/${slug}`;
   await addHistory(project);
-  // Not the settings: they say where the data is on this computer.
-  for (const path of ["/status", "/agents", "/updates", "/projects", project, `${project}/changes`, `${project}/export`]) {
+  for (const path of ["/status", "/agents", "/projects", project, `${project}/changes`, `${project}/export`]) {
     save(`${path}.json`, JSON.stringify(await json("GET", path)));
   }
+  // As in the Mac app. The real folder is a temporary one on this computer.
+  const { links, ...settings } = await json("GET", "/settings");
+  const licenses = "third-party-licenses.txt";
+  save("settings.json", JSON.stringify({
+    ...settings,
+    links: { ...links, licenses: existsSync(join(output, licenses)) ? licenses : null },
+    dataFolder: "/Users/you/Library/Application Support/screen-mapper",
+    canOpenDataFolder: true,
+    canChangeDataFolder: true,
+  }));
+  save("updates.json", JSON.stringify({ ...(await json("GET", "/updates")), canCheck: true }));
+  const file = await call("GET", `${project}/file`);
+  save(`${project}.screenmapper`, Buffer.from(await file.arrayBuffer()));
   const { shots } = await json("GET", project);
   for (const { id } of shots) {
     for (const [size, type] of [["full", "webp"], ["thumb", "jpg"]]) {

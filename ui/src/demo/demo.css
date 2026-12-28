@@ -3,9 +3,36 @@
   display: none;
 }
 
+/* They look disabled, but still say why when you point at them. */
+[data-app-only][data-app-only] {
+  pointer-events: auto;
+  cursor: not-allowed;
+}
+[data-app-only].opacity-0 {
+  opacity: 0;
+}
+:hover > [data-app-only].opacity-0 {
+  opacity: 0.5;
+}
+
 /* The panel and the list of screens together would leave too little for the map. */
 @media (max-width: 1399px) {
   .demo [data-part="about"] + [data-part="screens"] {
+    display: none;
+  }
+}
+
+/* The Install button takes room in the header. Rather than cutting off names, it scrolls when it is too long. */
+@media (max-width: 1023px) {
+  .demo [data-part="top-bar"] {
+    display: flex;
+    justify-content: space-between;
+    overflow-x: auto;
+  }
+  .demo [data-part="top-bar"] > * {
+    flex-shrink: 0;
+  }
+  .demo [data-part="top-bar"] kbd {
     display: none;
   }
 }
@@ -26,13 +53,8 @@
     height: 56%;
     border-width: 1px 0 0;
   }
-  .demo [data-part="top-bar"] {
-    display: flex;
-    justify-content: space-between;
-    overflow-x: auto;
-  }
-  .demo [data-part="top-bar"] > * {
-    flex-shrink: 0;
+  .demo [data-part="home-bar"] > span {
+    display: none;
   }
   .demo [data-part="canvas-tools"] {
     left: 12px;

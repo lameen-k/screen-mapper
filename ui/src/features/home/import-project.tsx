@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { api } from "@/api/client";
 import { useChange } from "@/api/queries";
 import { Button } from "@/components/ui/button";
+import { appOnly } from "@/demo/app-only";
 import { navigate } from "@/lib/router";
 import { workspaceHref } from "@/lib/workspace-url";
 
@@ -15,7 +16,7 @@ export function ImportProjectButton() {
   };
   return (
     <>
-      <Button variant="outline" size="sm" disabled={load.isPending} onClick={() => input.current?.click()}>
+      <Button variant="outline" size="sm" disabled={load.isPending} onClick={() => input.current?.click()} {...appOnly}>
         <FolderInput /> {load.isPending ? "Importing…" : "Import project"}
       </Button>
       <input

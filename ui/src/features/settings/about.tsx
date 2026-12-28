@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useCheckForUpdates, useSettings, useStatus, useUpdates } from "@/api/queries";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { appOnly } from "@/demo/app-only";
 import { DownloadProgress } from "../updates/download-progress";
 import { UpdateAction, updateText } from "../updates/update-action";
 
@@ -48,7 +49,7 @@ function Updates() {
       {status.available ? (
         <UpdateAction status={status} />
       ) : (
-        <Button variant="outline" size="sm" disabled={check.isPending} onClick={() => check.mutate()}>
+        <Button variant="outline" size="sm" disabled={check.isPending} onClick={() => check.mutate()} {...appOnly}>
           {check.isPending ? "Checking…" : "Check now"}
         </Button>
       )}
