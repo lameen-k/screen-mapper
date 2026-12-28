@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { isDemo } from "@/demo/is-demo";
 import { timeAgo } from "@/lib/labels";
 import { useStoredState } from "@/lib/use-stored-state";
 import { CopyField } from "../shared/copy-field";
@@ -12,12 +13,15 @@ import { AgentPicker, OTHER } from "./agent-picker";
 import { agentKinds, prompt, setup } from "./agent-setup";
 import { useAgentList, useArrival } from "./use-agents";
 
+/** Where the app is once it is installed. The demo has no server for agents. */
+const installedAt = "http://127.0.0.1:4747";
+
 /** How to point a coding agent at this server, whether it worked, and what to ask it. */
 export function ConnectInstructions({ another = false }: { another?: boolean }) {
   const secured = useStatus().data?.authRequired ?? false;
   const [choice, choose] = useStoredState("screen-mapper:connect", { agent: "claude-code", keepCurrent: false });
   const kind = agentKinds.find(({ id }) => id === choice.agent);
-  const { label, value, notes } = setup(kind, `${window.location.origin}/mcp`, secured);
+  const { label, value, notes } = setup(kind, `${isDemo ? installedAt : window.location.origin}/mcp`, secured);
   const checkbox = useId();
   return (
     <ol className="grid gap-5">
@@ -33,7 +37,11 @@ export function ConnectInstructions({ another = false }: { another?: boolean }) 
         </div>
       </Step>
       <Step number={2} title="Start a new session of it">
-        <Arrival another={another} />
+        {isDemo ? (
+          <p className="text-muted-foreground">Agents connect to the app, not to this demo. Install it first, and you see here when yours is connected.</p>
+        ) : (
+          <Arrival another={another} />
+        )}
       </Step>
       <Step
         number={3}

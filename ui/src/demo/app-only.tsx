@@ -1,10 +1,8 @@
 import type { ReactNode } from "react";
 import { isDemo } from "./is-demo";
 
-/** Controls that change something. The demo leaves them out. */
-export function AppOnly({ children }: { children: ReactNode }) {
-  return isDemo ? null : children;
-}
+/** For controls that change something: `<Button {...appOnly}>`. The demo shows them, but they cannot be used there. */
+export const appOnly = isDemo ? { disabled: true, title: "Only in the app", "data-app-only": "" } : {};
 
 /** Fields that stay readable in the demo, but cannot be changed there. */
 export function EditableInApp({ children }: { children: ReactNode }) {

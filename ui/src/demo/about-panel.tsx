@@ -1,8 +1,8 @@
 import { X } from "lucide-react";
-import { useEffect } from "react";
+import { use, useEffect } from "react";
 import { useStatus } from "@/api/queries";
 import { IconButton } from "@/features/shared/icon-button";
-import { useWorkspace } from "@/features/workspace/workspace-context";
+import { WorkspaceContext } from "@/features/workspace/workspace-context";
 import { aboutButtonId } from "./about-button";
 import { isNarrow, useAbout } from "./about-store";
 import { Install } from "./install";
@@ -20,9 +20,9 @@ const links = [
 /** What Screen Mapper is and how to install it, beside the demo. */
 export function AboutPanel() {
   const { data: status } = useStatus();
-  const { selected, historyOpen } = useWorkspace();
+  const workspace = use(WorkspaceContext);
   const { open, setOpen } = useAbout();
-  const somethingElse = selected !== null || historyOpen;
+  const somethingElse = workspace !== null && (workspace.selected !== null || workspace.historyOpen);
   useEffect(() => {
     if (somethingElse && isNarrow()) useAbout.setState({ open: false });
   }, [somethingElse]);

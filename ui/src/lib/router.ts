@@ -10,10 +10,10 @@ export interface Location {
 const changed = "screen-mapper:navigate";
 let current: Location & { href: string } = read();
 
-/** The demo is one file on a plain web host, so there the place comes after a `#`. */
+/** The demo is one file on a plain web host, so there the place comes after a `#`. It opens with the map. */
 function here(): string {
   const { pathname, search, hash } = window.location;
-  return isDemo ? hash.slice(1) || "/" : pathname + search;
+  return isDemo ? hash.slice(1) || "/p/trailhead/flow" : pathname + search;
 }
 
 function read() {
@@ -40,9 +40,12 @@ export function useLocation(): Location {
   return useSyncExternalStore(subscribe, snapshot);
 }
 
+/** What to put in a link to a place in the app. */
+export const linkTo = (href: string) => (isDemo ? `#${href}` : href);
+
 export function navigate(href: string, { replace = false } = {}) {
   if (href === here()) return;
-  const url = isDemo ? `#${href}` : href;
+  const url = linkTo(href);
   if (replace) window.history.replaceState(window.history.state, "", url);
   else window.history.pushState({ inApp: true }, "", url);
   window.dispatchEvent(new Event(changed));

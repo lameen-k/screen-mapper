@@ -4,6 +4,7 @@ import { api } from "@/api/client";
 import { useChange, useChangeDataFolder, useSettings } from "@/api/queries";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { appOnly } from "@/demo/app-only";
 import { goBack } from "@/lib/router";
 import { setTheme, type Theme, useTheme } from "@/lib/theme";
 import { CopyField } from "../shared/copy-field";
@@ -79,7 +80,7 @@ function DataFolder() {
       </p>
       <CopyField label="Data folder" value={settings.dataFolder} />
       {settings.canOpenDataFolder && (
-        <Button variant="outline" size="sm" className="justify-self-start" disabled={open.isPending} onClick={() => open.mutate(undefined)}>
+        <Button variant="outline" size="sm" className="justify-self-start" disabled={open.isPending} onClick={() => open.mutate(undefined)} {...appOnly}>
           <FolderOpen /> Open data folder
         </Button>
       )}
@@ -105,7 +106,7 @@ function OtherFolder() {
         You can keep your data in another folder, such as one on another disk. Choose one that is always connected, and
         not one that is on a network or synced by iCloud or Dropbox.
       </p>
-      <Button variant="outline" size="sm" className="justify-self-start" disabled={change.isPending} onClick={() => change.mutate()}>
+      <Button variant="outline" size="sm" className="justify-self-start" disabled={change.isPending} onClick={() => change.mutate()} {...appOnly}>
         <FolderSync /> {change.isPending ? "Changing data folder…" : "Change data folder…"}
       </Button>
     </div>

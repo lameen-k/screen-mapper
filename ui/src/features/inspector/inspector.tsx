@@ -4,7 +4,7 @@ import { api } from "@/api/client";
 import { useChange, useRemove } from "@/api/queries";
 import type { Screen, ScreenInput } from "@/api/types";
 import { Button } from "@/components/ui/button";
-import { AppOnly, EditableInApp } from "@/demo/app-only";
+import { appOnly, EditableInApp } from "@/demo/app-only";
 import { isDemo } from "@/demo/is-demo";
 import { groupColor } from "@/lib/colors";
 import { ConfirmDialog } from "../shared/confirm-dialog";
@@ -61,16 +61,14 @@ export function Inspector({ screen }: { screen: Screen }) {
             <p className="mt-0.5 mb-3 text-xs text-muted-foreground">
               The last sync did not list this screen. Restore it if that was a mistake.
             </p>
-            <AppOnly>
-              <div className="flex gap-2">
-                <Button size="xs" variant="outline" onClick={() => update.mutate({ lifecycle: "active" })}>
-                  <RotateCcw /> Restore
-                </Button>
-                <Button size="xs" variant="destructive" onClick={() => setDeleting(true)}>
-                  <Trash2 /> Delete
-                </Button>
-              </div>
-            </AppOnly>
+            <div className="flex gap-2">
+              <Button size="xs" variant="outline" onClick={() => update.mutate({ lifecycle: "active" })} {...appOnly}>
+                <RotateCcw /> Restore
+              </Button>
+              <Button size="xs" variant="destructive" onClick={() => setDeleting(true)} {...appOnly}>
+                <Trash2 /> Delete
+              </Button>
+            </div>
           </div>
         )}
         <ShownChangeNote screen={screen} />
@@ -80,13 +78,11 @@ export function Inspector({ screen }: { screen: Screen }) {
           <DetailsSection screen={screen} onSave={(input) => update.mutate(input)} />
         </EditableInApp>
         {!removed && (
-          <AppOnly>
-            <div className="p-4">
-              <Button size="sm" variant="ghost" className="-ml-2.5 text-destructive hover:text-destructive" onClick={() => setDeleting(true)}>
-                <Trash2 /> Delete screen
-              </Button>
-            </div>
-          </AppOnly>
+          <div className="p-4">
+            <Button size="sm" variant="ghost" className="-ml-2.5 text-destructive hover:text-destructive" onClick={() => setDeleting(true)} {...appOnly}>
+              <Trash2 /> Delete screen
+            </Button>
+          </div>
         )}
       </div>
       <ConfirmDialog

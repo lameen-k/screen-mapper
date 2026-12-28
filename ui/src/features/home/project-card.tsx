@@ -11,9 +11,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { appOnly } from "@/demo/app-only";
 import { timeAgo } from "@/lib/labels";
 import { exportProject } from "@/lib/export-project";
-import { navigate } from "@/lib/router";
+import { linkTo, navigate } from "@/lib/router";
 import { workspaceHref } from "@/lib/workspace-url";
 import { shotUrl } from "@/logic/shots";
 import { ConfirmDialog } from "../shared/confirm-dialog";
@@ -28,7 +29,7 @@ export function ProjectCard({ project }: { project: ProjectSummary }) {
   return (
     <article className="group relative overflow-hidden rounded-xl border bg-card transition-colors focus-within:border-ring hover:border-input">
       <a
-        href={href}
+        href={linkTo(href)}
         className="block outline-none"
         onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey) return;
@@ -64,10 +65,12 @@ export function ProjectCard({ project }: { project: ProjectSummary }) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => setDialog("edit")}>Rename</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setDialog("edit")} {...appOnly}>
+            Rename
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => exportProject(project.slug)}>Export project</DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onSelect={() => setDialog("delete")}>
+          <DropdownMenuItem variant="destructive" onSelect={() => setDialog("delete")} {...appOnly}>
             Delete project
           </DropdownMenuItem>
         </DropdownMenuContent>

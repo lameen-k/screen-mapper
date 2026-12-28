@@ -6,7 +6,7 @@ import type { Hotspot, Screen } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { AppOnly } from "@/demo/app-only";
+import { appOnly } from "@/demo/app-only";
 import { timeAgo } from "@/lib/labels";
 import { DEFAULT_STATE, listStates } from "@/logic/shots";
 import { IconButton } from "../shared/icon-button";
@@ -50,13 +50,11 @@ export function ScreenshotSection({ screen }: { screen: Screen }) {
       <div className="mb-3 flex items-center gap-1">
         <h2 className="text-xs font-medium text-muted-foreground">{states.length > 1 ? `Inside this screen · ${states.length} states` : "Screenshot"}</h2>
         <div className="flex-1">
-          <AppOnly>
-            <AddState onAdd={setState} />
-          </AppOnly>
+          <AddState onAdd={setState} />
         </div>
         {shot && (
-          <AppOnly>
-            <IconButton label="Replace screenshot" size="icon-xs" onClick={() => input.current?.click()}>
+          <>
+            <IconButton label="Replace screenshot" size="icon-xs" onClick={() => input.current?.click()} {...appOnly}>
               <Upload />
             </IconButton>
             <IconButton
@@ -66,10 +64,11 @@ export function ScreenshotSection({ screen }: { screen: Screen }) {
                 setState(DEFAULT_STATE);
                 removeShot.mutate(shot.id);
               }}
+              {...appOnly}
             >
               <Trash2 />
             </IconButton>
-          </AppOnly>
+          </>
         )}
         <input
           ref={input}
@@ -142,7 +141,7 @@ function AddState({ onAdd }: { onAdd: (state: string) => void }) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon-xs" aria-label="Add a state">
+        <Button variant="ghost" size="icon-xs" aria-label="Add a state" {...appOnly}>
           <Plus />
         </Button>
       </PopoverTrigger>

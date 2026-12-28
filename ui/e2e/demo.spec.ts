@@ -83,10 +83,69 @@ test("the demo shows the details of a screen but does not let you change them", 
   await expect(details.getByLabel("Notes")).toHaveValue(/parking spot/);
   await expect(details.getByLabel("Notes")).toBeDisabled();
   await expect(details.getByLabel("Title")).not.toBeEditable();
-  for (const name of ["Delete screen", "Edit connection", "Add a connection", "Replace screenshot", "Add a state"]) {
-    await expect(page.getByRole("button", { name })).toHaveCount(0);
+  for (const name of ["Delete screen", "Add a connection", "Replace screenshot", "Delete screenshot", "Add a state", "Undo", "Redo"]) {
+    await expect(page.getByRole("button", { name, exact: true })).toBeDisabled();
   }
-  await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
+  await expect(details.getByRole("button", { name: "Edit connection" }).first()).toBeDisabled();
+  await page.getByRole("button", { name: "iPhone" }).click();
+  for (const name of ["Add a target", "Edit iPhone", "Delete iPhone"]) {
+    await expect(page.getByRole("menuitem", { name })).toBeDisabled();
+  }
+});
+
+test("the demo has the projects and the settings, with changes disabled", async ({ page, demo }) => {
+  await page.goto(demo);
+  await page.getByRole("button", { name: "All projects" }).click();
+  await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+  await expect(about(page)).toBeVisible();
+  await expect(page.getByRole("button", { name: "New project" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Import project" })).toBeDisabled();
+  await page.getByRole("button", { name: "Options for Trailhead" }).click();
+  await expect(page.getByRole("menuitem", { name: "Rename" })).toBeDisabled();
+  await expect(page.getByRole("menuitem", { name: "Delete project" })).toBeDisabled();
+  const file = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Export project" }).click();
+  expect((await file).suggestedFilename()).toBe("trailhead.screenmapper");
+  expect(await (await file).failure()).toBeNull();
+
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page.getByText("/Users/you/Library")).toBeVisible();
+  for (const name of ["Open data folder", "Change data folder…", "Check now"]) {
+    await expect(page.getByRole("button", { name })).toBeDisabled();
+  }
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("link", { name: /Trailhead/ }).click();
+  await expect(screens(page).first()).toBeVisible();
+});
+
+test("the demo says why a control is disabled", async ({ page, demo }) => {
+  await page.goto(`${demo}#/`);
+  await expect(page.getByRole("button", { name: "New project" })).toHaveAttribute("title", "Only in the app");
+  await expect(page.getByRole("button", { name: "New project" })).toHaveCSS("cursor", "not-allowed");
+  await page.goto(`${demo}#/p/trailhead/flow`);
+  await page.getByRole("button", { name: "Undo", exact: true }).hover();
+  await expect(page.getByRole("tooltip")).toContainText("Only in the app");
+});
+
+test("the demo shows how to connect an agent to the app", async ({ page, demo }) => {
+  await page.goto(demo);
+  await page.getByRole("button", { name: "Connect an agent" }).click();
+  const dialog = page.getByRole("dialog", { name: "Connect an agent" });
+  await expect(dialog.getByText(/127\.0\.0\.1:4747\/mcp/)).toBeVisible();
+  await expect(dialog.getByText(/not to this demo/)).toBeVisible();
+  await dialog.getByRole("combobox", { name: "Your agent" }).click();
+  await page.getByRole("option", { name: "Cursor" }).click();
+  await expect(dialog.getByRole("combobox", { name: "Your agent" })).toHaveText("Cursor");
+});
+
+test("on a tablet the names in the header are not cut off", async ({ page, demo }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto(demo);
+  for (const name of ["Trailhead", "iPhone"]) {
+    const text = page.getByRole("banner").getByRole("button", { name }).locator("span");
+    await expect(text).toBeVisible();
+    expect(await text.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  }
 });
 
 test("on a phone the map has the room", async ({ page, demo }) => {

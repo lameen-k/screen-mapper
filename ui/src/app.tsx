@@ -31,15 +31,7 @@ function Pages({ version }: { version: string }) {
   useLiveUpdates();
   useNewVersion(version);
   const { path, params } = useLocation();
-  if (isDemo) {
-    const url = parseWorkspaceUrl(path, params) ?? { project: "trailhead", view: "flow" };
-    return (
-      <div className="demo h-full">
-        <WorkspacePage key={url.project} url={url} />
-      </div>
-    );
-  }
-  if (path === "/settings") return <SettingsPage />;
   const url = parseWorkspaceUrl(path, params);
-  return url ? <WorkspacePage key={url.project} url={url} /> : <HomePage />;
+  const page = path === "/settings" ? <SettingsPage /> : url ? <WorkspacePage key={url.project} url={url} /> : <HomePage />;
+  return isDemo ? <div className="demo h-full">{page}</div> : page;
 }

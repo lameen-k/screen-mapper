@@ -4,6 +4,10 @@ import { api } from "@/api/client";
 import { useChange, useProjects } from "@/api/queries";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AboutButton } from "@/demo/about-button";
+import { AboutPanel } from "@/demo/about-panel";
+import { appOnly } from "@/demo/app-only";
+import { isDemo } from "@/demo/is-demo";
 import { navigate } from "@/lib/router";
 import { workspaceHref } from "@/lib/workspace-url";
 import { AgentsButton } from "../connect/agents-button";
@@ -21,9 +25,10 @@ export function HomePage() {
   const [creating, setCreating] = useState(false);
   return (
     <div className="flex h-full flex-col">
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
-        <Logo className="size-5" />
+      <header data-part="home-bar" className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
+        <Logo className="size-5 shrink-0" />
         <span className="font-semibold">Screen Mapper</span>
+        {isDemo && <AboutButton />}
         <div className="ml-auto flex items-center gap-1">
           <AgentsButton />
           <ThemeMenu />
@@ -32,43 +37,46 @@ export function HomePage() {
           </IconButton>
         </div>
       </header>
-      <main className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-6xl px-6 py-8">
-          <UpdateBar />
-          {error ? (
-            <div className="grid justify-items-center gap-3 py-24 text-center">
-              <h1 className="text-base font-semibold">Projects could not be loaded</h1>
-              <p className="text-muted-foreground">{error.message}</p>
-              <Button size="sm" onClick={() => void refetch()}>
-                Try again
-              </Button>
-            </div>
-          ) : !projects ? (
-            <ProjectsSkeleton />
-          ) : projects.length === 0 ? (
-            <FirstProject onCreate={() => setCreating(true)} />
-          ) : (
-            <>
-              <div className="mb-5 flex items-center justify-between">
-                <h1 className="text-lg font-semibold tracking-tight">Projects</h1>
-                <div className="flex gap-2">
-                  <ImportProjectButton />
-                  <Button size="sm" onClick={() => setCreating(true)}>
-                    <Plus /> New project
-                  </Button>
-                </div>
+      <div data-part="body" className="flex min-h-0 flex-1">
+        {isDemo && <AboutPanel />}
+        <main className="min-w-0 flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-6xl px-6 py-8">
+            <UpdateBar />
+            {error ? (
+              <div className="grid justify-items-center gap-3 py-24 text-center">
+                <h1 className="text-base font-semibold">Projects could not be loaded</h1>
+                <p className="text-muted-foreground">{error.message}</p>
+                <Button size="sm" onClick={() => void refetch()}>
+                  Try again
+                </Button>
               </div>
-              <ul className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-5">
-                {projects.map((project) => (
-                  <li key={project.id}>
-                    <ProjectCard project={project} />
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </div>
-      </main>
+            ) : !projects ? (
+              <ProjectsSkeleton />
+            ) : projects.length === 0 ? (
+              <FirstProject onCreate={() => setCreating(true)} />
+            ) : (
+              <>
+                <div className="mb-5 flex items-center justify-between">
+                  <h1 className="text-lg font-semibold tracking-tight">Projects</h1>
+                  <div className="flex gap-2">
+                    <ImportProjectButton />
+                    <Button size="sm" onClick={() => setCreating(true)} {...appOnly}>
+                      <Plus /> New project
+                    </Button>
+                  </div>
+                </div>
+                <ul className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-5">
+                  {projects.map((project) => (
+                    <li key={project.id}>
+                      <ProjectCard project={project} />
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        </main>
+      </div>
       {creating && <ProjectDialog project={null} onClose={() => setCreating(false)} />}
     </div>
   );

@@ -1,5 +1,5 @@
 import { History, Redo2, Undo2 } from "lucide-react";
-import { AppOnly } from "@/demo/app-only";
+import { appOnly } from "@/demo/app-only";
 import { shortcut } from "@/lib/shortcut";
 import { IconButton } from "../shared/icon-button";
 import { useWorkspace } from "../workspace/workspace-context";
@@ -13,14 +13,12 @@ export function HistoryButtons() {
   useUndoShortcuts();
   return (
     <>
-      <AppOnly>
-        <IconButton label="Undo" hint={shortcut("Z")} disabled={!canUndo} onClick={() => travel({ direction: "undo" })}>
-          <Undo2 />
-        </IconButton>
-        <IconButton label="Redo" hint={shortcut("Z", { shift: true })} disabled={!canRedo} onClick={() => travel({ direction: "redo" })}>
-          <Redo2 />
-        </IconButton>
-      </AppOnly>
+      <IconButton label="Undo" hint={shortcut("Z")} disabled={!canUndo} onClick={() => travel({ direction: "undo" })} {...appOnly}>
+        <Undo2 />
+      </IconButton>
+      <IconButton label="Redo" hint={shortcut("Z", { shift: true })} disabled={!canRedo} onClick={() => travel({ direction: "redo" })} {...appOnly}>
+        <Redo2 />
+      </IconButton>
       <IconButton
         label={unseen ? "History, with new changes by an agent" : "History"}
         aria-pressed={historyVisible}

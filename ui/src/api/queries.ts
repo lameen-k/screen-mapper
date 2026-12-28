@@ -60,7 +60,7 @@ export function useChange<Input, Result>(change: (input: Input) => Promise<Resul
 
 /** `watch` while someone waits for an agent to connect. */
 export const useAgents = (watch: boolean) =>
-  useQuery({ queryKey: keys.agents, queryFn: api.agents, refetchInterval: watch ? 1500 : 30_000 });
+  useQuery({ queryKey: keys.agents, queryFn: api.agents, refetchInterval: !isDemo && (watch ? 1500 : 30_000) });
 
 const hour = 60 * 60 * 1000;
 /** The server asks GitHub at most once a day, however often this runs. */
