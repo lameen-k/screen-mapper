@@ -72,9 +72,11 @@ try {
   // As in the Mac app. The real folder is a temporary one on this computer.
   const { links, ...settings } = await json("GET", "/settings");
   const licenses = "third-party-licenses.txt";
+  const reportProblem = new URL(links.reportProblem);
+  reportProblem.searchParams.set("where", `${status.version}, online demo`);
   save("settings.json", JSON.stringify({
     ...settings,
-    links: { ...links, licenses: existsSync(join(output, licenses)) ? licenses : null },
+    links: { ...links, reportProblem: reportProblem.href, licenses: existsSync(join(output, licenses)) ? licenses : null },
     dataFolder: "/Users/you/Library/Application Support/screen-mapper",
     canOpenDataFolder: true,
     canChangeDataFolder: true,

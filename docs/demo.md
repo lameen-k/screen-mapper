@@ -6,7 +6,7 @@ The demo is Screen Mapper's own interface with the sample app, as a folder of pl
 pnpm demo:build     # makes ui/dist-demo
 ```
 
-`scripts/build-demo.mjs` builds the interface in demo mode, starts a server with the sample app, and saves its answers and screenshots as files. The settings are those of the Mac app, with a made-up data folder. The folder works at any address, also in a folder of a website.
+`scripts/build-demo.mjs` builds the interface in demo mode, starts a server with the sample app, and saves its answers and screenshots as files. The settings are those of the Mac app, with a made-up data folder, and "Report a problem" says that it was the online demo. The folder works at any address, also in a folder of a website.
 
 What is different is in `ui/src/demo`:
 
