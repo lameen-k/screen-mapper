@@ -113,6 +113,8 @@ test("the demo has the projects and the settings, with changes disabled", async 
   for (const name of ["Open data folder", "Change data folder…", "Check now"]) {
     await expect(page.getByRole("button", { name })).toBeDisabled();
   }
+  const report = await page.getByRole("region", { name: "About" }).getByRole("link", { name: "Report a problem" }).getAttribute("href");
+  expect(new URL(report!).searchParams.get("where")).toMatch(/^\d+\.\d+\.\d+, online demo$/);
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("link", { name: /Trailhead/ }).click();
   await expect(screens(page).first()).toBeVisible();
