@@ -15,6 +15,7 @@ import { frameSize, layoutInput } from "@/logic/layout";
 import { sectionByGroup } from "@/logic/tree";
 import { isDrawn } from "@/logic/view";
 import { ChangeLegend } from "../history/change-legend";
+import { usePanelWidth } from "../workspace/panel-width";
 import { useWorkspace } from "../workspace/workspace-context";
 import { buildEdges, buildNodes, type FlowEdge, type FlowNode, reuseNodes } from "./build-graph";
 import { CanvasToolbar } from "./canvas-toolbar";
@@ -157,6 +158,17 @@ function Canvas() {
   // The panel beside the demo takes room from the map.
   const aboutOpen = useAbout((state) => state.open);
   useEffect(() => camera.keepAll(), [aboutOpen, camera]);
+
+  // So does a wider panel on the right. The selected screen stays in view if it was.
+  const panelWidth = usePanelWidth((state) => state.width);
+  const shownPanelWidth = useRef(panelWidth);
+  useEffect(() => {
+    const taken = panelWidth - shownPanelWidth.current;
+    shownPanelWidth.current = panelWidth;
+    if (taken === 0) return;
+    if (!selectedId) camera.keepAll();
+    else if (!camera.canSee(selectedId) && camera.canSee(selectedId, taken)) camera.toNodes([selectedId], { maxZoom: 0.7 });
+  }, [panelWidth, selectedId, camera]);
 
   // After opening or closing a screen's details, look at the screen with what is left around it.
   useEffect(() => {

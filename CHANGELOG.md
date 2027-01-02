@@ -5,6 +5,7 @@ What changed for people who use Screen Mapper. Versions follow [semantic version
 ## Unreleased
 
 - An [online demo](https://screenmapper.lameen.co) with the sample app
+- The panel on the right can be made wider by dragging its edge, and the screenshot in it grows along. A double-click goes back to the normal width
 
 ## 0.1.0 (2026-12-27)
 

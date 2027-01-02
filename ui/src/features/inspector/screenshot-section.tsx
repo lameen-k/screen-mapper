@@ -13,6 +13,7 @@ import { IconButton } from "../shared/icon-button";
 import { StateList } from "../shared/state-list";
 import { ShotSlot } from "../shared/shot-slot";
 import { acceptedImages, useUploadShot } from "../shared/use-upload-shot";
+import { PANEL_WIDTH } from "../workspace/panel-width";
 import { useWorkspace } from "../workspace/workspace-context";
 import { HotspotLayer } from "./hotspot-layer";
 
@@ -31,6 +32,8 @@ export function ScreenshotSection({ screen }: { screen: Screen }) {
   const existing = shots.states(screen.id, target.id).map((shot) => shot.state);
   const states = listStates(screen, [...existing, state]);
   const shot = shots.get(screen.id, target.id, state);
+  // At the panel's normal width it is at most 520 pixels high. Any width added to the panel goes to the screenshot.
+  const normalWidth = (520 * (shot?.width ?? target.width)) / (shot?.height ?? target.height);
   const place = { screenId: screen.id, targetId: target.id, state };
 
   const onPaste = useEffectEvent((event: ClipboardEvent) => {
@@ -98,8 +101,8 @@ export function ScreenshotSection({ screen }: { screen: Screen }) {
         target={target}
         state={state}
         shot={shot}
-        className="mx-auto max-h-[520px]"
-        style={{ width: `min(100%, ${(520 * (shot?.width ?? target.width)) / (shot?.height ?? target.height)}px)` }}
+        className="mx-auto"
+        style={{ width: `min(100%, ${normalWidth}px + max(0px, 100cqw - ${PANEL_WIDTH}px))` }}
         overlay={state === DEFAULT_STATE &&
           <HotspotLayer
             connections={connections.filter((c) => c.fromId === screen.id)}
