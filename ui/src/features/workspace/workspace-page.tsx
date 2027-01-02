@@ -17,6 +17,7 @@ import { PlayMode } from "../play/play-mode";
 import { SiteMapView } from "../sitemap/site-map-view";
 import { EmptyProject } from "./empty-project";
 import { LeftColumn } from "./left-column";
+import { RightPanel } from "./right-panel";
 import { TopBar } from "./top-bar";
 import { useFlow } from "./use-flow";
 import { useShortcuts } from "./use-shortcuts";
@@ -132,7 +133,7 @@ function LoadedWorkspace({ map, url }: { map: ProjectMap; url: WorkspaceUrl }) {
         <div data-part="body" className="flex min-h-0 flex-1">
           {isDemo && <AboutPanel />}
           <LeftColumn minimapRef={setMinimapSlot} />
-          <main className="relative min-w-0 flex-1 bg-canvas">
+          <main data-part="map" className="relative min-w-0 flex-[1_1_320px] bg-canvas">
             {map.screens.length === 0 ? (
               <EmptyProject />
             ) : view === "flow" ? (
@@ -143,7 +144,9 @@ function LoadedWorkspace({ map, url }: { map: ProjectMap; url: WorkspaceUrl }) {
               <CompareView />
             )}
           </main>
-          {inspected ? <Inspector key={inspected.id} screen={inspected} /> : historyOpen && <HistoryPanel />}
+          {(inspected || historyOpen) && (
+            <RightPanel>{inspected ? <Inspector key={inspected.id} screen={inspected} /> : <HistoryPanel />}</RightPanel>
+          )}
         </div>
       </div>
       {playing && <PlayMode startId={playing} onClose={() => setPlaying(null)} />}

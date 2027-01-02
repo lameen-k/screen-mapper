@@ -142,8 +142,8 @@ export function useCanvasCamera(container: RefObject<HTMLDivElement | null>, fra
       release: () => {
         held.current = null;
       },
-      /** True when a node is completely inside the canvas. */
-      canSee: (id: string) => {
+      /** True when a node is completely inside the canvas, or would be if that were wider by `extraWidth`. */
+      canSee: (id: string, extraWidth = 0) => {
         const element = container.current;
         const node = getNode(id);
         if (!element || !node) return false;
@@ -152,7 +152,7 @@ export function useCanvasCamera(container: RefObject<HTMLDivElement | null>, fra
         const top = node.position.y * zoom + y;
         const right = left + (node.width ?? 0) * zoom;
         const bottom = top + (node.height ?? 0) * zoom;
-        return left >= 0 && top >= 0 && right <= element.clientWidth && bottom <= element.clientHeight;
+        return left >= 0 && top >= 0 && right <= element.clientWidth + extraWidth && bottom <= element.clientHeight;
       },
     };
   }, [applyZoom, container, getNode, getNodes, getNodesBounds, getViewport, setViewport, sharpen]);

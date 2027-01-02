@@ -53,6 +53,21 @@
     height: 56%;
     border-width: 1px 0 0;
   }
+  .demo [data-part="map"] {
+    flex: 1;
+  }
+  .demo [data-part="panel"] {
+    flex: none;
+    /* Over the width that was chosen on a computer. */
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .demo [data-part="panel"] > * {
+    border-left: 0;
+  }
+  .demo [data-part="panel"] > [role="separator"] {
+    display: none;
+  }
   .demo [data-part="home-bar"] > span {
     display: none;
   }

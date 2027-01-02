@@ -26,7 +26,7 @@ export function Inspector({ screen }: { screen: Screen }) {
   const removed = screen.lifecycle === "removed";
 
   return (
-    <aside aria-label={`Details of ${screen.title}`} className="flex w-[340px] shrink-0 flex-col border-l bg-background">
+    <aside aria-label={`Details of ${screen.title}`} className="flex min-w-0 flex-1 flex-col border-l bg-background">
       {historyOpen && (
         <Button size="sm" variant="ghost" className="m-1 mb-0 self-start text-muted-foreground" onClick={() => select(null)}>
           <ArrowLeft /> Back to history
